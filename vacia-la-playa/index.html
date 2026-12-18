@@ -166,13 +166,27 @@ function marcar(o){o.userData.compartida=true;return o;}
 let scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x87ceeb,.0038);
 let camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,700);
-let renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputEncoding=THREE.sRGBEncoding;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
-document.body.appendChild(renderer.domElement);
+let renderer=null;
+function abrirGraficos(){
+ if(renderer)return true;
+ const opciones=[
+  {antialias:true,alpha:false,powerPreference:'default',failIfMajorPerformanceCaveat:false},
+  {antialias:false,alpha:false,failIfMajorPerformanceCaveat:false}
+ ];
+ for(let i=0;i<opciones.length;i++){
+  try{renderer=new THREE.WebGLRenderer(opciones[i]);break;}
+  catch(e){renderer=null;}
+ }
+ if(!renderer)return false;
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputEncoding=THREE.sRGBEncoding;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+ document.body.insertBefore(renderer.domElement,document.body.firstChild);
+ return true;
+}
+abrirGraficos();
 
 const _m=new THREE.Matrix4(), _p=new THREE.Vector3(), _q=new THREE.Quaternion(), _s=new THREE.Vector3(), _e=new THREE.Euler();
 const _mezcla=new THREE.Color(), _dirSol=new THREE.Vector3(), _dirLuna=new THREE.Vector3();
@@ -186,7 +200,7 @@ function texturaCanvas(tam,dibujar,repX,repY){
  dibujar(c.getContext('2d'),tam);
  let t=new THREE.CanvasTexture(c);
  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repX||1,repY||1);
- t.anisotropy=Math.min(8, renderer.capabilities.getMaxAnisotropy());t.encoding=THREE.sRGBEncoding;
+ t.anisotropy=renderer?Math.min(8, renderer.capabilities.getMaxAnisotropy()):4;t.encoding=THREE.sRGBEncoding;
  return t;
 }
 let texArena=texturaCanvas(512,(g,s)=>{
@@ -1064,6 +1078,10 @@ function construirPlaya(){
  window.__conchas=conchas.length;
 }
 function empezar(clave){
+ if(!abrirGraficos()){
+  msg('No se pudo abrir el gráfico 3D. Recarga la página en Chrome.');
+  return;
+ }
  nivel=NIVELES[clave];TOTAL=nivel.total;
  sacados=0;enMano=0;enBalde=0;enHorno=0;vidrio=0;
  granitoMano.visible=false;pala.getObjectByName('arenita').visible=false;
@@ -1366,6 +1384,7 @@ function animar(){
  camera.position.lerp(_camDest,Math.min(1,1-Math.pow(.94,k)));
  _mirar.set(jugador.position.x,1.4,jugador.position.z-3.5);
  camera.lookAt(_mirar);
+ if(!renderer)return;
  renderer.render(scene,camera);
  window.__ultimoFrame={
   llamadas:renderer.info.render.calls,
@@ -1376,7 +1395,7 @@ function animar(){
 }
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
+ if(renderer)renderer.setSize(innerWidth,innerHeight);
 });
 window.__estado=function(){
  return {x:jugador.position.x,z:jugador.position.z,y:jugador.position.y,mano:enMano,sacados:sacados,

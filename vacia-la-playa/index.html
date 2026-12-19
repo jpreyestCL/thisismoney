@@ -50,6 +50,11 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 #mira{display:none;position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.72);box-shadow:0 0 0 1px rgba(255,255,255,.7);z-index:12;pointer-events:none}
 #trago{display:none;position:fixed;inset:0;background:#020617;z-index:40;opacity:0;pointer-events:none}
 #aguaCiudad{display:none;position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(14,90,130,.05),rgba(2,28,52,.42));z-index:8;pointer-events:none}
+#alertaAire{display:none;position:fixed;inset:0;background:rgba(180,0,0,.38);z-index:18;pointer-events:none;box-shadow:inset 0 0 80px #7f1d1d}
+#alertaAire b{position:absolute;left:12px;right:12px;top:42%;text-align:center;color:#fff;font-size:22px;text-shadow:0 2px 0 #7f1d1d}
+#clavePuerta{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#0f172a;color:#e2e8f0;border:3px solid #f97316;border-radius:18px;padding:16px;z-index:28;text-align:center;min-width:240px}
+#clavePuerta .teclas{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin-top:10px}
+#clavePuerta button{padding:12px;border:none;border-radius:12px;background:#1e293b;color:#fff;font-weight:bold;font-size:18px}
 #barraAspira{display:none;height:12px;border-radius:8px;margin-top:6px;background:#1e293b;overflow:hidden}
 #rellenoAspira{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#facc15);transition:width .08s linear}
 #txtAspira{font-size:13px;margin-top:3px}
@@ -88,6 +93,8 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <div id="mira"></div>
 <div id="trago"></div>
 <div id="aguaCiudad"></div>
+<div id="alertaAire"><b>🔴 SIN AIRE<br>Busca un espacio con aire</b></div>
+<div id="clavePuerta"><div id="claveTitulo">Puerta averiada</div><div id="claveVista">_ _ _</div><div class="teclas" id="claveTeclas"></div><button onclick="cerrarClave()" style="margin-top:10px;background:#7f1d1d">Cerrar</button></div>
 <div id="avisoConcha"></div>
 <div id="joy"><div id="stick"></div></div>
 <button id="accion">✋<br>AGARRAR</button>
@@ -114,8 +121,12 @@ let NIVELES={
  mediana:{nombre:"🏖️🏖️ Playa Mediana",total:2000000,largo:240,ancho:128,maxMejora:8,suerteConchas:1.8,conchas:10},
  extrema:{nombre:"🔥 Playa EXTREMA",total:10000000,largo:360,ancho:168,maxMejora:11,suerteConchas:3.2,conchas:14}
 };
-const NIVEL_CIUDAD={nombre:"🌊 Ciudad hundida",total:250000,largo:108,ancho:78,maxMejora:11,suerteConchas:1,conchas:0};
+const NIVEL_CIUDAD={nombre:"🛸 Nave estrellada",total:250000,largo:108,ancho:78,maxMejora:11,suerteConchas:1,conchas:0};
 let enCiudad=false,ciudadVacia=false,tragando=0,cofresCiudad=[],murosCiudad=[],ciudadGrupo=null,aguaTecho=null,burbujasCiudad=null;
+const TECHO_NAVE=4.05,ARENA_NAVE=3.82,AIRE_TRAJE=55,PRECIO_PUERTA=250;
+const AIRE_INICIO={x:0,z:6,r:9.2};
+const ZONAS_AIRE=[AIRE_INICIO,{x:-28,z:36,r:6.4},{x:28,z:36,r:6.4}];
+let puertasNave=[],puertaClave=null,claveEscrita='',trajeAire=0,sinAireT=0,naveGuardada=false;
 let ROCAS_Z=-10,LIMITE_Z=-7.6;
 let nivel=NIVELES.chica,TOTAL=nivel.total,sacados=0,enMano=0,enBalde=0,enHorno=0,enCinta=0,derritiendo=false,vidrio=0,plata=0;
 let arenaMesh=null,arenaBase=null,arenaCentroZ=0,hoyos=[],hoyoProf={},modoJuego='';
@@ -192,7 +203,10 @@ let mejoras=[
  {id:'cargador',nombre:"🚛 Cargador frontal",nivel:0,costoBase:280,
   desc:n=>descAuto('cargador',n),descSig:n=>sigAuto('cargador',n)},
  {id:'topadora',nombre:"🟧 Topadora",nivel:0,costoBase:460,
-  desc:n=>descAuto('topadora',n),descSig:n=>sigAuto('topadora',n)}
+  desc:n=>descAuto('topadora',n),descSig:n=>sigAuto('topadora',n)},
+ {id:'traje',nombre:"🤿 Traje para respirar",nivel:0,costoBase:3500,
+  desc:n=>n===0?"Bajo el agua respiras mientras tenga batería":"Batería de "+AIRE_TRAJE+" segundos. En el aire se recarga",
+  descSig:n=>"Puedes respirar bajo el agua"}
 ];
 function nivelDe(id){return mejoras.find(m=>m.id===id).nivel;}
 function capacidadBaldeDe(n){return n===0?0:Math.round(20*Math.pow(2.15,n-1));}
@@ -238,7 +252,8 @@ const DESBLOQUEO={
  maquina:{granos:300000,pide:'aspiradora'},
  cargador:{granos:300000,pide:'maquina'},
  retro:{granos:300000,pide:'maquina'},
- topadora:{granos:300000,pide:'retro'}
+ topadora:{granos:300000,pide:'retro'},
+ traje:{granos:0}
 };
 function escalaGranos(){return Math.max(1,Math.sqrt((TOTAL||100000)/100000));}
 function granosDesbloqueo(granos){
@@ -258,6 +273,8 @@ function granosParaMejora(m){
  return base+m.nivel*paso;
 }
 function motivoCandado(m){
+ if(m.id==='traje'&&!enCiudad)return '🔒 El traje se compra en la nave';
+ if(enCiudad&&FICHA_MAQUINA[m.id])return '🔒 En la nave no hay máquinas';
  let d=DESBLOQUEO[m.id]||{};
  if(d.pide&&nivelDe(d.pide)<1){
   let previa=mejoras.find(x=>x.id===d.pide);
@@ -1617,6 +1634,7 @@ function construirPlaya(){
  arenaMesh=arena;arenaCentroZ=ROCAS_Z+A/2;
  arenaL=L;arenaA=A;arenaSegX=segX;arenaSegZ=segZ;
  aplicarHoyos();
+ if(enCiudad)prepararArenaNave();
 
  const lotes=[[],[],[]];
  function agregarRoca(x,y,z,rx,ry,rz,sx,sy,sz){
@@ -1892,7 +1910,8 @@ function datosPartida(){
   aspiraEnergia,aspiraRecarga,enCinta,playaAvisada,
   tiempoJuego:tiempoJuego,tiempoFinal:tiempoFinal,
   ultimo:ultimo?{fase:ultimo.fase,x:ultimo.x,z:ultimo.z}:null,
-  ciudad:enCiudad,ciudadVacia:ciudadVacia,
+  ciudad:enCiudad,ciudadVacia:ciudadVacia,nave:enCiudad,
+  trajeAire:trajeAire,puertas:puertasNave.map(p=>!!p.abierta),
   cofres:cofresCiudad.map(c=>({x:c.x,z:c.z,abierto:!!c.abierto,premio:c.premio}))
  };
 }
@@ -2041,7 +2060,14 @@ function aplicarDatos(d){
  aspiraRecarga=d.aspiraRecarga==null?0:Math.max(0,d.aspiraRecarga);
  playaAvisada=!!d.playaAvisada;
  enCiudad=!!d.ciudad;ciudadVacia=!!d.ciudadVacia;
+ naveGuardada=!!d.nave;
+ trajeAire=Math.max(0,+d.trajeAire||0);
  if(enCiudad){nivel=NIVEL_CIUDAD;TOTAL=nivel.total;}
+ if(enCiudad&&!d.nave){
+  mejoras.forEach(m=>{m.nivel=0;});
+  plata=10000;vidrio=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;
+  maquinasPos=[];hoyoProf={};trajeAire=0;ciudadVacia=false;sacados=0;
+ }
  chupando=false;aspiraAcum=0;
  recalcular();
  if(enHorno>0)derretir();
@@ -2187,6 +2213,7 @@ function chuparArenaHoyo(granos){
  return true;
 }
 function empezarChupar(){
+ if(enCiudad&&!puedeRespirar()){msg('🔴 Sin aire no puedes sacar arena. Busca un espacio con aire.');return false;}
  if(!aspiraApretado)return false;
  if(!palaLista()||nivelDe('aspiradora')<=0)return false;
  if(elMenu.style.display!=='none')return false;
@@ -2590,7 +2617,7 @@ function anunciarPlayaVacia(){
   if(ciudadVacia)return;
   ciudadVacia=true;playaAvisada=true;sincronizarArena();
   cerrarTiempo();
-  msg('🏆 ¡Ciudad hundida vacía! Sacaste toda la arena de las calles y de adentro de las casas.'+fraseTiempo());
+  msg('🏆 ¡Nave vacía! Sacaste toda la arena de los pasadizos.'+fraseTiempo());
   guardarPartida();
   return;
  }
@@ -2810,16 +2837,128 @@ function empezarTrago(){
  msg('🔥 El horno se tragó el último grano... y ahora te traga a ti.');
 }
 function entrarCiudadHundida(){
- enCiudad=true;ciudadVacia=false;playaAvisada=false;
+ enCiudad=true;ciudadVacia=false;playaAvisada=false;naveGuardada=true;
  nivel=NIVEL_CIUDAD;TOTAL=nivel.total;
  sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];
+ mejoras.forEach(m=>{m.nivel=0;});
+ plata=10000;vidrio=0;trajeAire=0;sinAireT=0;
+ limpiarMaquinas();
  ultimo={fase:'horno',x:8,z:12,y:0,vy:0,mesh:null};
  construirPlaya();
- jugador.position.set(0,.32,4);yaw=0;pitch=-.2;
+ jugador.position.set(AIRE_INICIO.x,.8,AIRE_INICIO.z);yaw=0;pitch=-.2;
  document.getElementById('aguaCiudad').style.display='block';
- msg('🌊 El horno te dejó en una ciudad abandonada bajo el mar. Está llena de arena, por dentro también. Vacíala y abre los cofres.');
+ msg('🛸 El horno te dejó en una nave alienígena estrellada. Partes con las manos y $10.000, en un espacio con aire. La arena llega al techo. Compra el traje para respirar y abre las puertas con la clave.');
  actualizar();
  guardarPartida();
+}
+function enCirculo(x,z,c){return Math.hypot(x-c.x,z-c.z)<c.r;}
+function prepararArenaNave(){
+ if(!arenaMesh||!arenaBase)return;
+ let pos=arenaMesh.geometry.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  arenaBase[i]=ARENA_NAVE;
+  pos.setZ(i,ARENA_NAVE);
+ }
+ aplicarHoyos();
+ for(let i=0;i<pos.count;i++){
+  let x=pos.getX(i),z=arenaCentroZ-pos.getY(i);
+  if(!enCirculo(x,z,AIRE_INICIO))continue;
+  if(pos.getZ(i)>0.55){
+   pos.setZ(i,0.48);
+   anotarHoyo(i,0.48);
+  }
+ }
+ pos.needsUpdate=true;
+ arenaMesh.geometry.computeVertexNormals();
+ medirArenaSuma();
+}
+function puedeRespirar(){
+ if(!enCiudad)return true;
+ if(enZonaAire())return true;
+ return nivelDe('traje')>0&&trajeAire>0;
+}
+function enZonaAire(){
+ if(!enCiudad)return false;
+ let x=jugador.position.x,z=jugador.position.z;
+ for(let i=0;i<ZONAS_AIRE.length;i++){
+  if(!enCirculo(x,z,ZONAS_AIRE[i]))continue;
+  let arena=sueloArena(x,z);
+  if(arena!=null&&arena<1.2)return true;
+ }
+ return false;
+}
+function actualizarAire(dt){
+ let alerta=document.getElementById('alertaAire');
+ if(!enCiudad){if(alerta)alerta.style.display='none';sinAireT=0;return;}
+ if(enZonaAire()){
+  if(nivelDe('traje')>0)trajeAire=Math.min(AIRE_TRAJE,trajeAire+dt*8);
+  sinAireT=0;
+ }else if(nivelDe('traje')>0&&trajeAire>0){
+  trajeAire=Math.max(0,trajeAire-dt);
+  sinAireT=0;
+ }else sinAireT+=dt;
+ let falta=!puedeRespirar();
+ if(alerta)alerta.style.display=falta?'block':'none';
+ if(falta&&sinAireT>1&&sinAireT<1+dt)msg('🔴 No puedes respirar. Busca un espacio con aire, o compra el traje y vuelve al aire cuando se acabe la batería.');
+ if(sinAireT>8){
+  jugador.position.set(AIRE_INICIO.x,.8,AIRE_INICIO.z);
+  sinAireT=0;
+  msg('😮‍💨 Te quedaste sin aire. Volviste al espacio con aire del principio.');
+ }
+}
+function puertaCerca(){
+ if(!enCiudad)return null;
+ for(let i=0;i<puertasNave.length;i++){
+  let p=puertasNave[i];
+  if(p.abierta)continue;
+  if(Math.hypot(jugador.position.x-p.x,jugador.position.z-p.z)<3.2)return p;
+ }
+ return null;
+}
+function cerrarClave(){
+ puertaClave=null;claveEscrita='';
+ let caja=document.getElementById('clavePuerta');
+ if(caja)caja.style.display='none';
+}
+function pintarClave(){
+ let vista=document.getElementById('claveVista');
+ if(vista)vista.textContent=(claveEscrita+'___').slice(0,3).split('').join(' ');
+}
+function abrirPanelPuerta(){
+ let p=puertaCerca();
+ if(!p)return false;
+ puertaClave=p;claveEscrita='';
+ document.getElementById('claveTitulo').textContent='Puerta averiada. La clave apenas se lee: '+p.clave;
+ pintarClave();
+ let caja=document.getElementById('claveTeclas');
+ caja.innerHTML='';
+ '1234567890'.split('').forEach(n=>{
+  if(n==='0')return;
+  let b=document.createElement('button');
+  b.textContent=n;b.onclick=()=>tocarClave(n);caja.appendChild(b);
+ });
+ let cero=document.createElement('button');
+ cero.textContent='0';cero.onclick=()=>tocarClave('0');caja.appendChild(cero);
+ document.getElementById('clavePuerta').style.display='block';
+ msg('🚪 La puerta está averiada. Escribe la clave y paga $'+PRECIO_PUERTA+' para abrirla.');
+ return true;
+}
+function tocarClave(n){
+ if(!puertaClave||claveEscrita.length>=3)return;
+ claveEscrita+=n;pintarClave();
+ if(claveEscrita.length<3)return;
+ if(claveEscrita!==puertaClave.clave){
+  msg('🔒 Esa clave no abre la puerta. En la pantalla averiada se lee '+puertaClave.clave+'.');
+  claveEscrita='';pintarClave();return;
+ }
+ if(plata<PRECIO_PUERTA){msg('💵 Abrir esta puerta averiada cuesta $'+PRECIO_PUERTA+'.');cerrarClave();return;}
+ plata-=PRECIO_PUERTA;
+ puertaClave.abierta=true;
+ if(puertaClave.malla)puertaClave.malla.visible=false;
+ murosCiudad=murosCiudad.filter(m=>m.puerta!==puertaClave.id);
+ cerrarClave();
+ msg('🚪 La puerta se abrió. Sigue sacando arena.');
+ actualizar();guardarPartida();
 }
 function muroCiudad(x,z,hw,hd,alto,color){
  let m=new THREE.Mesh(new THREE.BoxGeometry(hw*2,alto,hd*2),new THREE.MeshStandardMaterial({color:color,roughness:.92}));
@@ -2849,25 +2988,62 @@ function hacerCofre(x,z,premio){
  g.position.set(x,0,z);g.visible=false;ciudadGrupo.add(g);
  return {x:x,z:z,premio:premio,abierto:false,grupo:g};
 }
+function ponerPuerta(id,x,z,clave,hw,hd){
+ let abierta=false;
+ let m=new THREE.Mesh(new THREE.BoxGeometry(hw*2,3.3,hd*2),new THREE.MeshStandardMaterial({color:0x334155,metalness:.55,roughness:.35,emissive:0x7c2d12,emissiveIntensity:.25}));
+ m.position.set(x,1.45,z);ciudadGrupo.add(m);
+ let panel=new THREE.Mesh(new THREE.BoxGeometry(.7,.45,.08),new THREE.MeshStandardMaterial({color:0xf97316,emissive:0xea580c,emissiveIntensity:.6}));
+ panel.position.set(x+(hw>hd?0:hw+.2),2.1,z+(hw>hd?hd+.2:0));ciudadGrupo.add(panel);
+ puertasNave.push({id:id,x:x,z:z,clave:clave,abierta:abierta,malla:m});
+ murosCiudad.push({x:x,z:z,hw:hw,hd:hd,puerta:id});
+}
 function armarCiudadHundida(){
- murosCiudad=[];cofresCiudad=[];
+ murosCiudad=[];cofresCiudad=[];puertasNave=[];
  if(ciudadGrupo){scene.remove(ciudadGrupo);ciudadGrupo=null;}
  if(aguaTecho){scene.remove(aguaTecho);aguaTecho=null;}
  if(burbujasCiudad){scene.remove(burbujasCiudad);burbujasCiudad=null;}
  mundo.children.forEach(o=>{if(o!==arenaMesh&&o!==horno)o.visible=false;});
  if(balde)balde.visible=false;
+ limpiarMaquinas();
  ciudadGrupo=new THREE.Group();scene.add(ciudadGrupo);
- let piso=new THREE.Mesh(new THREE.PlaneGeometry(nivel.largo-.4,nivel.ancho-.4),new THREE.MeshStandardMaterial({color:0x6b7280,roughness:.95}));
- piso.rotation.x=-Math.PI/2;piso.position.set(0,-4.22,ROCAS_Z+nivel.ancho/2);piso.receiveShadow=true;ciudadGrupo.add(piso);
- let colores=[0x7c6a58,0x6d5c4d,0x85715c,0x5f6b62,0x74685c,0x6a5a4a];
- let casas=[
-  [-32,8,16,12],[-32,28,16,12],[-32,48,16,12],
-  [32,8,16,12],[32,28,16,12],[32,48,16,12],
-  [-12,50,14,11],[12,50,14,11]
- ];
- casas.forEach((c,i)=>casaCiudad(c[0],c[1],c[2],c[3],colores[i%colores.length]));
- let premios=[800,1200,600,1500,900,2000,700,1100,1800,500];
- let sitios=[[-32,8],[-32,28],[-32,48],[32,8],[32,28],[32,48],[-12,50],[12,50],[0,22],[8,36]];
+ let pisoY=ARENA_NAVE-FONDO_ARENA-.16;
+ let piso=new THREE.Mesh(new THREE.PlaneGeometry(nivel.largo-.4,nivel.ancho-.4),new THREE.MeshStandardMaterial({color:0x1f2937,roughness:.7,metalness:.35}));
+ piso.rotation.x=-Math.PI/2;piso.position.set(0,pisoY,ROCAS_Z+nivel.ancho/2);piso.receiveShadow=true;ciudadGrupo.add(piso);
+ let casco=0x3f4c5a;
+ muroCiudad(0,ROCAS_Z+1.2,nivel.largo/2,.45,TECHO_NAVE,casco);
+ muroCiudad(0,ROCAS_Z+nivel.ancho-1.2,nivel.largo/2,.45,TECHO_NAVE,casco);
+ muroCiudad(-nivel.largo/2+1.2,ROCAS_Z+nivel.ancho/2,.45,nivel.ancho/2,TECHO_NAVE,casco);
+ muroCiudad(nivel.largo/2-1.2,ROCAS_Z+nivel.ancho/2,.45,nivel.ancho/2,TECHO_NAVE,casco);
+ for(let i=0;i<18;i++){
+  let a=i/18*Math.PI*2;
+  if(a>1.15&&a<1.99)continue;
+  let x=AIRE_INICIO.x+Math.cos(a)*AIRE_INICIO.r;
+  let z=AIRE_INICIO.z+Math.sin(a)*AIRE_INICIO.r;
+  muroCiudad(x,z,.7,.7,TECHO_NAVE+.4,0x52606d);
+ }
+ muroCiudad(-4.2,24,.4,8,TECHO_NAVE,casco);
+ muroCiudad(4.2,24,.4,8,TECHO_NAVE,casco);
+ muroCiudad(-16,36,8,.4,TECHO_NAVE,casco);
+ muroCiudad(16,36,8,.4,TECHO_NAVE,casco);
+ muroCiudad(-34,36,.4,7,TECHO_NAVE,casco);
+ muroCiudad(34,36,.4,7,TECHO_NAVE,casco);
+ muroCiudad(-28,42.4,6.4,.4,TECHO_NAVE,casco);
+ muroCiudad(28,42.4,6.4,.4,TECHO_NAVE,casco);
+ ponerPuerta('norte',0,16.4,'314',2.3,.35);
+ ponerPuerta('oeste',-20.2,36,'582',.35,2.2);
+ ponerPuerta('este',20.2,36,'907',.35,2.2);
+ let techo=new THREE.Mesh(new THREE.PlaneGeometry(nivel.largo-2,nivel.ancho-2),new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.55,metalness:.4,side:THREE.DoubleSide}));
+ techo.rotation.x=Math.PI/2;techo.position.set(0,TECHO_NAVE,ROCAS_Z+nivel.ancho/2);ciudadGrupo.add(techo);
+ let domo=new THREE.Mesh(new THREE.SphereGeometry(10.2,18,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x64748b,metalness:.45,roughness:.4,side:THREE.DoubleSide,transparent:true,opacity:.55}));
+ domo.position.set(AIRE_INICIO.x,1.1,AIRE_INICIO.z);ciudadGrupo.add(domo);
+ let morro=new THREE.Mesh(new THREE.SphereGeometry(6,14,10),new THREE.MeshStandardMaterial({color:0x475569,metalness:.5,roughness:.4}));
+ morro.scale.set(1.6,.55,1);morro.position.set(0,1.2,ROCAS_Z+nivel.ancho-3);morro.rotation.z=.18;ciudadGrupo.add(morro);
+ ZONAS_AIRE.forEach(z=>{
+  let luz=new THREE.Mesh(new THREE.CylinderGeometry(z.r*.72,z.r*.72,.08,20),new THREE.MeshBasicMaterial({color:0x7dd3fc,transparent:true,opacity:.28}));
+  luz.position.set(z.x,1.35,z.z);ciudadGrupo.add(luz);
+ });
+ let premios=[800,1200,1500,900,2000,700];
+ let sitios=[[-28,36],[28,36],[-8,48],[8,48],[0,30],[-28,28]];
  sitios.forEach((s,i)=>cofresCiudad.push(hacerCofre(s[0],s[1],premios[i])));
  aguaTecho=new THREE.Mesh(new THREE.PlaneGeometry(nivel.largo+40,nivel.ancho+40),new THREE.MeshBasicMaterial({color:0x1d6f96,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));
  aguaTecho.rotation.x=-Math.PI/2;aguaTecho.position.set(0,15,ROCAS_Z+nivel.ancho/2);scene.add(aguaTecho);
@@ -2941,8 +3117,8 @@ function actualizarCiudad(dt){
   let c=cofresCiudad[i];
   if(c.abierto){c.grupo.visible=true;continue;}
   let arena=sueloArena(c.x,c.z);
-  c.grupo.visible=arena!=null&&arena<-1.15;
-  if(c.grupo.visible)c.grupo.position.y=Math.max(arena+.04,-4.12);
+  c.grupo.visible=arena!=null&&arena<0.15;
+  if(c.grupo.visible)c.grupo.position.y=Math.max(arena+.04,ARENA_NAVE-FONDO_ARENA-.08);
  }
 }
 function cavarHoyo(x,z,granos){
@@ -3018,6 +3194,10 @@ function chocaCosa(x,z){
  if(enCiudad){
   for(let i=0;i<murosCiudad.length;i++){
    let m=murosCiudad[i];
+   if(m.puerta){
+    let p=puertasNave.find(d=>d.id===m.puerta);
+    if(p&&p.abierta)continue;
+   }
    if(Math.abs(x-m.x)<m.hw+CUERPO&&Math.abs(z-m.z)<m.hd+CUERPO)return true;
   }
  }
@@ -3242,6 +3422,7 @@ function puestoLibreMaquina(){
  return null;
 }
 function colocarMaquinasCompradas(){
+ if(enCiudad){limpiarMaquinas();maquinasPos=[];return;}
  // Las que ya compraste aparecen solas en el cemento del puente.
  let ids=tiposMaquina();
  for(let t=0;t<ids.length;t++){
@@ -3313,6 +3494,7 @@ function absorber(m,paso){
 }
 function actualizarMaquinas(dt){
  if(elMenu.style.display!=='none')return;
+ if(enCiudad){if(maquinas.length)limpiarMaquinas();return;}
  if(!palaLista())return;
  let ids=tiposMaquina();
  for(let t=0;t<ids.length;t++){
@@ -3391,7 +3573,8 @@ function empezar(clave,opts){
  let px=jugador.position.x,pz=jugador.position.z,pyaw=yaw,ppitch=pitch;
  construirPlaya();
  montarMaquinas();
- colocarMaquinasCompradas();
+ if(!enCiudad)colocarMaquinasCompradas();
+ else{limpiarMaquinas();maquinasPos=[];}
  if(enCiudad){
   if(ciudadVacia)vaciarArenaDelTodo();
  }else if(opts.datos&&(opts.datos.playaAvisada||opts.datos.sacados>=TOTAL||(opts.datos.ultimo&&opts.datos.ultimo.fase==='horno')||soloQuedaPolvo())){
@@ -3425,7 +3608,17 @@ function empezar(clave,opts){
  }
  elMenu.style.display='none';
  if(enCiudad&&opts.datos&&opts.datos.cofres)restaurarCofres(opts.datos.cofres);
- if(enCiudad)msg(ciudadVacia?'🏆 La ciudad hundida ya estaba vacía.'+fraseTiempo():'🌊 Ciudad hundida. Vacía la arena de las calles y de adentro de las casas. E abre los cofres.');
+ if(enCiudad&&opts.datos&&Array.isArray(opts.datos.puertas)){
+  opts.datos.puertas.forEach((abierta,i)=>{
+   let p=puertasNave[i];
+   if(!p||!abierta)return;
+   p.abierta=true;if(p.malla)p.malla.visible=false;
+  });
+ }
+ if(enCiudad&&(!opts.datos||!opts.datos.nave)){
+  jugador.position.set(AIRE_INICIO.x,.8,AIRE_INICIO.z);
+ }
+ if(enCiudad)msg(ciudadVacia?'🏆 La nave ya estaba vacía.'+fraseTiempo():'🛸 Nave estrellada. Saca la arena con las manos. El traje se compra en la tienda. E abre las puertas con clave.');
  else if(playaAvisada)msg('🏆 '+nivel.nombre+' ya estaba vacía. La gente sigue en las piedras, aplaudiendo y silbando.'+fraseTiempo());
  else msg(nivel.nombre+': al empezar sacas 1 grano con la mano. Clic cava. Con aspiradora, mantén clic para chupar. E deja en el horno.');
  actualizar();guardarPartida();
@@ -3533,7 +3726,8 @@ addEventListener('keydown',e=>{
  if((e.key==='c'||e.key==='C')&&elMenu.style.display==='none'&&!e.repeat)colocarMaquina();
  if((e.key==='b'||e.key==='B')&&elMenu.style.display==='none'&&!e.repeat)alternarBalde();
  if((e.key==='e'||e.key==='E')&&elMenu.style.display==='none'){
-  if(modoJuego==='pc')dejarEnHorno();
+  if(puertaCerca())abrirPanelPuerta();
+  else if(modoJuego==='pc')dejarEnHorno();
   else elAccion.click();
  }
  if(modoJuego==='pc'&&e.key.indexOf('Arrow')===0)e.preventDefault();
@@ -3593,7 +3787,8 @@ function actualizarBoton(forzar){
  let z=zonaActual();
  if(!forzar&&z===zonaVista)return;
  zonaVista=z;
- if(cercaDelUltimo())elAccion.innerHTML='✋<br>TOMAR';
+ if(puertaCerca())elAccion.innerHTML='🚪<br>ABRIR';
+ else if(cercaDelUltimo())elAccion.innerHTML='✋<br>TOMAR';
  else if(modoJuego==='pc')elAccion.innerHTML=(aspiraLista()?'🧹<br>CHUPAR':(nivelDe('pala')>0?'🪏':'✋')+'<br>CAVAR');
  else if(z==='horno')elAccion.innerHTML='🔥<br>ECHAR AL<br>HORNO';
  else if(z==='balde'||(baldeSirve()&&baldeSigue&&enMano>0&&enMano>=capacidadCarga))elAccion.innerHTML='🪣<br>ECHAR AL<br>BALDE';
@@ -3610,6 +3805,7 @@ function manoLlena(){
  return true;
 }
 function cavarConClic(){
+ if(enCiudad&&!puedeRespirar()){msg('🔴 Sin aire no puedes sacar arena. Busca un espacio con aire.');return;}
  if(recogerUltimoMano()){actualizar();return;}
  if(aspiraLista()){empezarChupar();return;}
  if(manoLlena())return;
@@ -3634,6 +3830,7 @@ function cavarConClic(){
  actualizar();
 }
 function dejarEnHorno(){
+ if(abrirPanelPuerta())return;
  if(abrirCofreCerca())return;
  let z=zonaActual();
  if(z!=='horno'&&baldeSirve()&&cercaDelBalde()&&enMano>0)z='balde';
@@ -3672,6 +3869,7 @@ elAccion.addEventListener('pointerup',soltarAspiraBoton);
 elAccion.addEventListener('pointercancel',soltarAspiraBoton);
 elAccion.addEventListener('click',()=>{
  if(aspiraBoton)return;
+ if(puertaCerca()){abrirPanelPuerta();return;}
  if(aspiraLista()&&(modoJuego==='pc'||enArenaDePlaya()))return;
  if(modoJuego==='pc'){cavarConClic();return;}
  let z=zonaActual();
@@ -3737,9 +3935,11 @@ function crearTienda(){
   '<br>⬆️ Mejoras hasta el <b>nivel '+nivel.maxMejora+'</b>'+
   (nivel.maxMejora<11?'<br><small>En una playa más difícil llegan más alto 👀</small>':' 👑');
  let c=document.getElementById('items');c.innerHTML='';
- let orden=mejoras.slice().sort((a,b)=>(a.id==='pala'?-1:b.id==='pala'?1:a.id==='balde'?-1:b.id==='balde'?1:0));
+ let orden=mejoras.slice().sort((a,b)=>(a.id==='traje'?-1:b.id==='traje'?1:a.id==='pala'?-1:b.id==='pala'?1:a.id==='balde'?-1:b.id==='balde'?1:0));
  orden.forEach(m=>{
-  let max=nivel.maxMejora,enMaximo=m.nivel>=max,costo=costoDe(m);
+  if(m.id==='traje'&&!enCiudad)return;
+  if(enCiudad&&FICHA_MAQUINA[m.id])return;
+  let max=m.id==='traje'?1:nivel.maxMejora,enMaximo=m.nivel>=max,costo=costoDe(m);
   let candado=motivoCandado(m);
   let b=document.createElement('button');
   b.className='item'+(m.nivel>=11?' maximo':'')+(candado?' candado':'');b.disabled=!!candado||enMaximo||plata<costo;
@@ -3750,9 +3950,10 @@ function crearTienda(){
    '<div class="barraNivel"><div class="relleno" style="width:'+(m.nivel/max*100)+'%"></div></div>'+
    '<small>'+siguiente+'</small>';
   b.onclick=()=>{
-   if(motivoCandado(m)||m.nivel>=nivel.maxMejora||plata<costoDe(m))return;
+   if(motivoCandado(m)||m.nivel>=(m.id==='traje'?1:nivel.maxMejora)||plata<costoDe(m))return;
    plata-=costoDe(m);m.nivel++;recalcular();actualizarVisuales();
-   if(FICHA_MAQUINA[m.id]){
+   if(m.id==='traje'){trajeAire=AIRE_TRAJE;msg('🤿 Traje listo. La batería dura '+AIRE_TRAJE+' segundos. Vuelve al aire para recargarla.');}
+   else if(FICHA_MAQUINA[m.id]){
     let antes=maquinas.length;
     colocarMaquinasCompradas();
     guardarPartida();
@@ -3775,7 +3976,10 @@ function actualizar(){
  document.getElementById('vidrioTxt').textContent=fmt(vidrio);
  document.getElementById('plataTxt').textContent=fmt(plata);
  let totalConchas=conchasGuardadas.reduce((a,b)=>a+b,0);
- document.getElementById('conchasHud').textContent=totalConchas===0
+ if(enCiudad){
+  let aireTxt=enZonaAire()?'🫧 Aire':(puedeRespirar()?'🤿 Traje '+Math.ceil(trajeAire)+' s':'🔴 Sin aire');
+  document.getElementById('conchasHud').textContent=aireTxt+' • 💵 para el traje y las puertas';
+ }else document.getElementById('conchasHud').textContent=totalConchas===0
   ?'🐚 Conchas: ninguna todavía'
   :'🐚 '+CALIDADES.map((c,i)=>conchasGuardadas[i]>0?c.icono+' '+c.nombre+' x'+conchasGuardadas[i]:'').filter(x=>x).join('  ')+
    '  →  valen $'+fmt(valorConchasGuardadas());
@@ -3806,6 +4010,7 @@ function animar(){
  caerTodo(dt);
  actualizarUltimo(dt);
  actualizarCiudad(dt);
+ actualizarAire(dt);
  if(t-ultimaSalpicadura>.15){ultimaSalpicadura=t;salpicar();}
  actualizarGotas(k);
  for(let i=0;i<nubes.length;i++){

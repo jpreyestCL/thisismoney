@@ -1596,10 +1596,40 @@ function datosPartida(){
   ultimo:ultimo?{fase:ultimo.fase,x:ultimo.x,z:ultimo.z}:null
  };
 }
+function mismosMateriales(a,b){
+ if(!a||!b)return false;
+ let ca=a.conchas||[],cb=b.conchas||[];
+ if((a.plata||0)!==(b.plata||0)||(a.vidrio||0)!==(b.vidrio||0))return false;
+ for(let i=0;i<5;i++)if((ca[i]||0)!==(cb[i]||0))return false;
+ return (a.plata||0)>0||(a.vidrio||0)>0||ca.some(n=>n>0);
+}
+function vaciarMateriales(d){
+ if(!d)return;
+ d.plata=0;d.vidrio=0;d.conchas=[0,0,0,0,0];
+ d.enMano=0;d.enBalde=0;d.enHorno=0;d.enCinta=0;
+}
+function separarMateriales(libro){
+ if(!libro||libro.materialesPropios||!libro.mundos)return libro;
+ let claves=Object.keys(libro.mundos);
+ if(claves.length>1){
+  claves.forEach(k=>{
+   let d=libro.mundos[k];
+   if(!d)return;
+   let copia=claves.some(otro=>{
+    let o=libro.mundos[otro];
+    return otro!==k&&mismosMateriales(d,o)&&(o.sacados||0)>(d.sacados||0);
+   });
+   if(k==='extrema'||copia)vaciarMateriales(d);
+  });
+ }
+ libro.materialesPropios=true;
+ try{localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));}catch(e){}
+ return libro;
+}
 function leerLibro(){
  try{
   let libro=JSON.parse(localStorage.getItem('vacia_playa_mundos')||'null');
-  if(libro&&libro.mundos)return libro;
+  if(libro&&libro.mundos)return separarMateriales(libro);
  }catch(e){}
  try{
   let viejo=JSON.parse(localStorage.getItem('vacia_playa')||'null');

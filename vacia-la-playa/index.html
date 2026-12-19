@@ -1642,9 +1642,6 @@ function partidaDeMundo(libro,clave){
  let copia={};
  for(let k in d)copia[k]=d[k];
  copia.clave=clave;
- copia.plata=libro.plata||0;
- copia.vidrio=libro.vidrio||0;
- if(libro.conchas)copia.conchas=libro.conchas;
  let compartidas=mejorasCompartidas(libro);
  if(compartidas)copia.mejoras=compartidas;
  return copia;
@@ -1673,9 +1670,10 @@ function cargarPartida(){
  return partidaDeMundo(libro,clave);
 }
 function aplicarDatos(d){
- plata=d.plata||0;vidrio=d.vidrio||0;
+ let sinJugar=!(d.sacados>0)&&!d.playaAvisada&&!(d.hoyos&&String(d.hoyos).length);
+ plata=sinJugar?0:(d.plata||0);vidrio=sinJugar?0:(d.vidrio||0);
  enMano=d.enMano||0;enBalde=d.enBalde||0;enHorno=d.enHorno||0;enCinta=d.enCinta||0;sacados=d.sacados||0;
- conchasGuardadas=(d.conchas&&d.conchas.length===5?d.conchas:[0,0,0,0,0]).slice();
+ conchasGuardadas=sinJugar?[0,0,0,0,0]:(d.conchas&&d.conchas.length===5?d.conchas:[0,0,0,0,0]).slice();
  if(d.mejoras)mejoras.forEach((m,i)=>{if(d.mejoras[i]!=null)m.nivel=d.mejoras[i];});
  horaDia=d.horaDia==null?.34:d.horaDia;numeroDia=d.numeroDia||1;
  yaw=d.yaw||0;pitch=d.pitch==null?-.18:d.pitch;
@@ -2611,8 +2609,8 @@ function empezar(clave,opts){
   sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;playaAvisada=false;sitioMaquina=0;ultimo=null;
   let compartidas=mejorasCompartidas(libro);
   if(compartidas)mejoras.forEach((m,i)=>{if(compartidas[i]!=null)m.nivel=compartidas[i];});
-  if(libro.conchas&&libro.conchas.length===5)conchasGuardadas=libro.conchas.slice();
-  plata=libro.plata||plata;vidrio=libro.vidrio||vidrio;
+  conchasGuardadas=[0,0,0,0,0];
+  plata=0;vidrio=0;
   playaClave=clave;nivel=NIVELES[clave];TOTAL=nivel.total;
  }
  granitoMano.visible=false;

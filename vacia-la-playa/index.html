@@ -1625,6 +1625,17 @@ function mundoPendiente(libro){
  }
  return null;
 }
+function mejorasCompartidas(libro){
+ let mejor=null;
+ function tomar(lista){
+  if(!lista||!lista.length)return;
+  if(!mejor)mejor=lista.map(n=>+n||0);
+  else lista.forEach((n,i)=>{mejor[i]=Math.max(mejor[i]||0,+n||0);});
+ }
+ tomar(libro&&libro.mejoras);
+ if(libro&&libro.mundos)Object.keys(libro.mundos).forEach(k=>tomar(libro.mundos[k]&&libro.mundos[k].mejoras));
+ return mejor;
+}
 function partidaDeMundo(libro,clave){
  let d=libro&&libro.mundos&&libro.mundos[clave];
  if(!d)return null;
@@ -1634,7 +1645,8 @@ function partidaDeMundo(libro,clave){
  copia.plata=libro.plata||0;
  copia.vidrio=libro.vidrio||0;
  if(libro.conchas)copia.conchas=libro.conchas;
- if(libro.mejoras)copia.mejoras=libro.mejoras;
+ let compartidas=mejorasCompartidas(libro);
+ if(compartidas)copia.mejoras=compartidas;
  return copia;
 }
 function guardarPartida(){
@@ -1644,8 +1656,8 @@ function guardarPartida(){
   libro.actual=playaClave;
   libro.plata=plata;libro.vidrio=vidrio;
   libro.conchas=conchasGuardadas.slice();
-  libro.mejoras=mejoras.map(m=>m.nivel);
   libro.mundos[playaClave]=datosPartida();
+  libro.mejoras=mejorasCompartidas(libro)||mejoras.map(m=>m.nivel);
   localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));
   localStorage.setItem('vacia_playa',JSON.stringify(datosPartida()));
  }catch(e){msg('No se pudo guardar. El navegador no tiene más espacio.');}
@@ -2597,7 +2609,8 @@ function empezar(clave,opts){
    pintarPlayas();return;
   }
   sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;playaAvisada=false;sitioMaquina=0;ultimo=null;
-  if(libro.mejoras)mejoras.forEach((m,i)=>{if(libro.mejoras[i]!=null)m.nivel=libro.mejoras[i];});
+  let compartidas=mejorasCompartidas(libro);
+  if(compartidas)mejoras.forEach((m,i)=>{if(compartidas[i]!=null)m.nivel=compartidas[i];});
   if(libro.conchas&&libro.conchas.length===5)conchasGuardadas=libro.conchas.slice();
   plata=libro.plata||plata;vidrio=libro.vidrio||vidrio;
   playaClave=clave;nivel=NIVELES[clave];TOTAL=nivel.total;

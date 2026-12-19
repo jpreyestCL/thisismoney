@@ -223,17 +223,27 @@ const DESBLOQUEO={
  puesto:{granos:900,pide:'horno'},
  palaMetal:{granos:1400,pide:'pala'},
  aspiradora:{granos:2200,pide:'palaMetal'},
- maquina:{granos:4000,pide:'aspiradora'},
- cargador:{granos:6500,pide:'maquina'},
- retro:{granos:9000,pide:'maquina'},
- topadora:{granos:13000,pide:'retro'}
+ maquina:{granos:300000,pide:'aspiradora'},
+ cargador:{granos:300000,pide:'maquina'},
+ retro:{granos:300000,pide:'maquina'},
+ topadora:{granos:300000,pide:'retro'}
 };
 function escalaGranos(){return Math.max(1,Math.sqrt((TOTAL||100000)/100000));}
+function granosDesbloqueo(granos){
+ if(!granos)return 0;
+ let total=TOTAL||100000;
+ // 300.000 es para la mediana y la extrema. En la chica se achica: si no, la playa se acaba antes.
+ if(granos>=300000&&total<300000)return Math.max(1,Math.round(granos*total/2000000));
+ if(granos>=300000)return granos;
+ return Math.round(granos*escalaGranos());
+}
 function granosParaMejora(m){
  let d=DESBLOQUEO[m.id]||{granos:0};
- let base=Math.round((d.granos||0)*escalaGranos());
+ let base=granosDesbloqueo(d.granos||0);
  if(m.nivel<=0)return base;
- return base+Math.round(m.nivel*Math.max(60,base*.4+40)*escalaGranos());
+ // Cada mejora pide un poco más, sin saltar de golpe a cientos de miles.
+ let paso=Math.max(Math.round(40*escalaGranos()),Math.round((base||80)*.2));
+ return base+m.nivel*paso;
 }
 function motivoCandado(m){
  let d=DESBLOQUEO[m.id]||{};
@@ -249,11 +259,13 @@ function mejoraLibre(m){return !motivoCandado(m);}
 let puedoAgarrar=1,capacidadCarga=1,tieneBalde=false,capacidadBalde=0,capacidadHorno=10,tiempoDerretir=3000,precioVidrio=5,velocidad=1;
 const ASPIRA_USO=20,ASPIRA_RECARGA=10;
 let aspiraEnergia=ASPIRA_USO,aspiraRecarga=0,chupando=false,aspiraApretado=false,aspiraAcum=0,avisoAspira=0,capacidadAspira=0,ritmoAspira=0;
+function palaLista(){return nivelDe('pala')>0;}
 function modoCarga(){
+ // Sin la pala comprada se cava con la mano: un grano. La aspiradora y la pala de metal no cuentan.
+ if(!palaLista())return 'mano';
  if(nivelDe('aspiradora')>0)return 'aspira';
  if(nivelDe('palaMetal')>0)return 'metal';
- if(nivelDe('pala')>0)return 'pala';
- return 'mano';
+ return 'pala';
 }
 function recalcular(){
  tieneBalde=nivelDe('balde')>0;capacidadBalde=capacidadBaldeDe(nivelDe('balde'));
@@ -1996,7 +2008,7 @@ function chuparArenaHoyo(x,z,granos){
 }
 function empezarChupar(){
  if(!aspiraApretado)return false;
- if(nivelDe('aspiradora')<=0)return false;
+ if(!palaLista()||nivelDe('aspiradora')<=0)return false;
  if(elMenu.style.display!=='none')return false;
  if(aspiraRecarga>0){msg('🔋 La aspiradora se está recargando. Espera '+aspiraRecarga.toFixed(0)+' s.');return false;}
  if(enMano>=capacidadAspira){msg('🧹 La aspiradora está llena ('+fmt(capacidadAspira)+'). Al HORNO con E 🔥');return false;}
@@ -2020,7 +2032,7 @@ function actualizarAspira(dt){
  let real=aspiraReloj?Math.min(1,(ahora-aspiraReloj)/1000):0;
  aspiraReloj=ahora;
  if(!aspiraApretado&&chupando)pararChupar();
- if(nivelDe('aspiradora')<=0){chupando=false;chorroAsp.visible=false;pintarEnergiaAspira();return;}
+ if(!palaLista()||nivelDe('aspiradora')<=0){chupando=false;chorroAsp.visible=false;pintarEnergiaAspira();return;}
  if(aspiraRecarga>0){
   aspiraRecarga=Math.max(0,aspiraRecarga-real);
   chupando=false;chorroAsp.visible=false;chorroAsp.material.opacity=0;
@@ -2753,6 +2765,7 @@ function absorber(m,paso){
 }
 function actualizarMaquinas(dt){
  if(elMenu.style.display!=='none')return;
+ if(!palaLista())return;
  let ids=tiposMaquina();
  for(let t=0;t<ids.length;t++){
   let cupo=nivelDe(ids[t]);
@@ -2987,7 +3000,7 @@ function engancharRaton(){
    return;
   }
   if(modoJuego!=='pc')return;
-  if(nivelDe('aspiradora')>0&&aspiraRecarga<=0){aspiraApretado=true;empezarChupar();}
+  if(palaLista()&&nivelDe('aspiradora')>0&&aspiraRecarga<=0){aspiraApretado=true;empezarChupar();}
   else cavarConClic();
  });
  addEventListener('mouseup',e=>{if(e.button===0)soltarAspira();});
@@ -3021,10 +3034,10 @@ function actualizarBoton(forzar){
  let z=zonaActual();
  if(!forzar&&z===zonaVista)return;
  zonaVista=z;
- if(modoJuego==='pc')elAccion.innerHTML=(nivelDe('aspiradora')>0?'🧹':'')+(nivelDe('aspiradora')>0?'<br>CHUPAR':(nivelDe('pala')>0?'🪏':'✋')+'<br>CAVAR');
+ if(modoJuego==='pc')elAccion.innerHTML=(palaLista()&&nivelDe('aspiradora')>0?'🧹<br>CHUPAR':(nivelDe('pala')>0?'🪏':'✋')+'<br>CAVAR');
  else if(z==='horno')elAccion.innerHTML='🔥<br>ECHAR AL<br>HORNO';
  else if(z==='balde')elAccion.innerHTML='🪣<br>ECHAR AL<br>BALDE';
- else if(nivelDe('aspiradora')>0)elAccion.innerHTML='🧹<br>CHUPAR';
+ else if(palaLista()&&nivelDe('aspiradora')>0)elAccion.innerHTML='🧹<br>CHUPAR';
  else elAccion.innerHTML=(nivelDe('pala')>0?'🪏':'✋')+'<br>AGARRAR';
 }
 let cavando=0,avisoRocas=0,avisoPared=0;
@@ -3038,10 +3051,11 @@ function manoLlena(){
 }
 function cavarConClic(){
  if(recogerUltimoMano()){actualizar();return;}
- if(nivelDe('aspiradora')>0&&aspiraRecarga<=0){empezarChupar();return;}
+ if(palaLista()&&nivelDe('aspiradora')>0&&aspiraRecarga<=0){empezarChupar();return;}
  if(manoLlena())return;
  cavando=1;
  let n=Math.min(puedoAgarrar,capacidadCarga-enMano,granosQueQuedan());
+ if(modoCarga()==='mano')n=Math.min(n,1);
  if(n<=0){manoLlena();return;}
  enMano+=n;
  granitoMano.visible=nivelDe('pala')===0&&nivelDe('palaMetal')===0&&enMano>0;
@@ -3086,7 +3100,7 @@ function dejarEnHorno(){
 }
 let aspiraBoton=false;
 elAccion.addEventListener('pointerdown',e=>{
- if(zonaActual()!=='playa'||nivelDe('aspiradora')<=0)return;
+ if(zonaActual()!=='playa'||!palaLista()||nivelDe('aspiradora')<=0)return;
  aspiraBoton=true;aspiraApretado=true;empezarChupar();
 });
 function soltarAspiraBoton(){if(!aspiraBoton)return;aspiraBoton=false;soltarAspira();}
@@ -3094,7 +3108,7 @@ elAccion.addEventListener('pointerup',soltarAspiraBoton);
 elAccion.addEventListener('pointercancel',soltarAspiraBoton);
 elAccion.addEventListener('click',()=>{
  if(aspiraBoton)return;
- if(nivelDe('aspiradora')>0&&aspiraRecarga<=0&&(modoJuego==='pc'||zonaActual()==='playa'))return;
+ if(palaLista()&&nivelDe('aspiradora')>0&&aspiraRecarga<=0&&(modoJuego==='pc'||zonaActual()==='playa'))return;
  if(modoJuego==='pc'){cavarConClic();return;}
  let z=zonaActual();
  if(z==='playa'){

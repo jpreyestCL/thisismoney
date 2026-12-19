@@ -44,6 +44,9 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
  background:rgba(255,255,255,.96);border-radius:24px;padding:18px 24px;text-align:center;font-weight:bold;
  font-size:22px;box-shadow:0 12px 34px rgba(0,0,0,.45);pointer-events:none;transition:transform .22s}
 #avisoConcha.muestra{transform:translate(-50%,-50%) scale(1)}
+#barraAspira{display:none;height:12px;border-radius:8px;margin-top:6px;background:#1e293b;overflow:hidden}
+#rellenoAspira{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#facc15);transition:width .08s linear}
+#txtAspira{font-size:13px;margin-top:3px}
 </style>
 </head>
 <body>
@@ -51,8 +54,8 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <h1>🏖️ VACÍA LA PLAYA 3D</h1>
 <p>✨ GRÁFICOS ULTRA ✨ 🌅 Día y noche 🌙<br>🪨 Las rocas son tu límite • 🐚 ¡Busca conchas!</p>
 <div id="eligeModo">
-<button class="nivel" id="modoPc" onclick="elegirModo('pc')">💻 COMPUTADOR<small>WASD camina • Flechas mueven la cámara • Espacio salta • Clic cava • E deja en el horno</small></button>
-<button class="nivel" id="modoCel" onclick="elegirModo('celular')">📱 CELULAR<small>Joystick para caminar • Arrastra para mirar • Botón para cavar</small></button>
+<button class="nivel" id="modoPc" onclick="elegirModo('pc')">💻 COMPUTADOR<small>WASD camina • Flechas mueven la cámara • Espacio salta • Clic cava • Mantén clic para chupar • E deja en el horno</small></button>
+<button class="nivel" id="modoCel" onclick="elegirModo('celular')">📱 CELULAR<small>Joystick para caminar • Arrastra para mirar • Botón para cavar • Mantén para chupar</small></button>
 </div>
 <div id="eligePlaya">
 <button class="nivel" id="btnContinuar" style="display:none;background:linear-gradient(90deg,#0f766e,#115e59)" onclick="continuarPartida()">▶️ CONTINUAR<small>Retoma la playa, la plata, las herramientas y las conchas guardadas</small></button>
@@ -71,6 +74,8 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 ✋ <span id="manoTxt">0</span> | 🪣 <span id="baldeTxt">sin balde</span> | 🔥 <span id="hornoTxt">0</span> |
 🥛 <span id="vidrioTxt">0</span> | 💵 $<span id="plataTxt">0</span> | ⬆️ Máx <span id="maxTxt">5</span><br>
 <span id="conchasHud">🐚 Conchas: ninguna todavía</span>
+<div id="barraAspira"><div id="rellenoAspira"></div></div>
+<div id="txtAspira"></div>
 </div>
 <div id="msg">👀 Primera persona. Las conchas están enterradas: párate encima y cava. Esc guarda y sale.</div>
 <div id="avisoConcha"></div>
@@ -157,8 +162,8 @@ let mejoras=[
   desc:n=>n===0?"Encuentras conchas más seguido cavando":"Suerte de conchas x"+suerteLupaDe(n).toFixed(1),
   descSig:n=>"Suerte de conchas x"+suerteLupaDe(n).toFixed(1)},
  {id:'aspiradora',nombre:"🧹 Aspiradora de arena",nivel:0,costoBase:110,
-  desc:n=>n===0?"La arrastras y chupa más arena":"Chupa "+fmt(poderAspiraDe(n))+" por vez",
-  descSig:n=>"Chupa "+fmt(poderAspiraDe(n))+" por vez"},
+  desc:n=>n===0?"Chupa arena 20 s y se recarga en 10 s":"Chupa "+fmt(ritmoAspiraDe(n))+" granitos por segundo",
+  descSig:n=>"Chupa "+fmt(ritmoAspiraDe(n))+" granitos por segundo"},
  {id:'palaMetal',nombre:"⛏️ Pala de metal",nivel:0,costoBase:150,
   desc:n=>n===0?"Pala de acero en la mano":"Sacas "+fmt(poderMetalDe(n))+" por vez",
   descSig:n=>"Sacas "+fmt(poderMetalDe(n))+" por vez"},
@@ -170,7 +175,8 @@ function nivelDe(id){return mejoras.find(m=>m.id===id).nivel;}
 function capacidadBaldeDe(n){return n===0?0:Math.round(20*Math.pow(2.15,n-1));}
 function poderPalaDe(n){return n===0?0:Math.round(3*Math.pow(2.3,n-1));}
 function poderGuantesDe(n){return n===0?0:Math.round(Math.pow(2,n-1));}
-function poderAspiraDe(n){return n===0?0:Math.round(6*Math.pow(1.9,n-1));}
+function ritmoAspiraDe(n){return n===0?0:Math.round(12*Math.pow(1.45,n-1));}
+function capacidadAspiraDe(n){return n===0?0:Math.round(240*Math.pow(1.55,n-1));}
 function poderMetalDe(n){return n===0?0:Math.round(12*Math.pow(2.05,n-1));}
 function poderMaquinaDe(n){return n===0?0:Math.round(40*Math.pow(2.2,n-1));}
 function capacidadHornoDe(n){return Math.round(10*Math.pow(2.2,n));}
@@ -180,9 +186,12 @@ function velocidadDe(n){return 1+n*.16;}
 function suerteLupaDe(n){return 1+n*.55;}
 function costoDe(m){return Math.round(m.costoBase*Math.pow(2.6,m.nivel));}
 let puedoAgarrar=1,tieneBalde=false,capacidadBalde=0,capacidadHorno=10,tiempoDerretir=3000,precioVidrio=5,velocidad=1;
+const ASPIRA_USO=20,ASPIRA_RECARGA=10;
+let aspiraEnergia=ASPIRA_USO,aspiraRecarga=0,chupando=false,aspiraAcum=0,avisoAspira=0,capacidadAspira=0,ritmoAspira=0;
 function recalcular(){
  tieneBalde=nivelDe('balde')>0;capacidadBalde=capacidadBaldeDe(nivelDe('balde'));
- puedoAgarrar=1+poderPalaDe(nivelDe('pala'))+poderGuantesDe(nivelDe('guantes'))+poderAspiraDe(nivelDe('aspiradora'))+poderMetalDe(nivelDe('palaMetal'))+poderMaquinaDe(nivelDe('maquina'));
+ puedoAgarrar=1+poderPalaDe(nivelDe('pala'))+poderGuantesDe(nivelDe('guantes'))+poderMetalDe(nivelDe('palaMetal'))+poderMaquinaDe(nivelDe('maquina'));
+ capacidadAspira=capacidadAspiraDe(nivelDe('aspiradora'));ritmoAspira=ritmoAspiraDe(nivelDe('aspiradora'));
  capacidadHorno=capacidadHornoDe(nivelDe('horno'));tiempoDerretir=tiempoDe(nivelDe('rapido'));
  precioVidrio=precioDe(nivelDe('puesto'));velocidad=velocidadDe(nivelDe('botas'));
 }
@@ -959,10 +968,19 @@ vista.add(manoVisible(-.2));vista.add(manoVisible(.16));
 let palaFP=crearPala();
 palaFP.scale.setScalar(.38);palaFP.position.set(.22,-.08,-.05);palaFP.rotation.set(1.15,.15,.35);palaFP.visible=false;vista.add(palaFP);
 let mangoAspira=new THREE.Group();
-let tuboAsp=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.62,8),new THREE.MeshStandardMaterial({color:0xe5e7eb,metalness:.45,roughness:.28}));
-tuboAsp.rotation.x=1.15;tuboAsp.position.set(0,-.02,-.05);mangoAspira.add(tuboAsp);
-let gripAsp=new THREE.Mesh(new THREE.BoxGeometry(.05,.12,.08),plastico(0x111827));gripAsp.position.set(0,-.02,.16);mangoAspira.add(gripAsp);
-mangoAspira.position.set(-.16,-.04,.02);mangoAspira.visible=false;vista.add(mangoAspira);
+let tuboAsp=new THREE.Mesh(new THREE.CylinderGeometry(.028,.032,.58,10),new THREE.MeshStandardMaterial({color:0xcbd5e1,metalness:.55,roughness:.24}));
+tuboAsp.rotation.x=1.22;tuboAsp.position.set(0,-.04,-.08);mangoAspira.add(tuboAsp);
+let gripAsp=new THREE.Mesh(new THREE.BoxGeometry(.055,.13,.09),plastico(0x111827));gripAsp.position.set(0,-.01,.18);mangoAspira.add(gripAsp);
+let gatilloAsp=new THREE.Mesh(new THREE.BoxGeometry(.03,.07,.04),plastico(0xfacc15));gatilloAsp.position.set(0,-.08,.14);mangoAspira.add(gatilloAsp);
+let boquillaAsp=new THREE.Mesh(new THREE.CylinderGeometry(.07,.11,.16,12),new THREE.MeshStandardMaterial({color:0x334155,metalness:.4,roughness:.35}));
+boquillaAsp.rotation.x=1.22;boquillaAsp.position.set(0,-.16,-.34);mangoAspira.add(boquillaAsp);
+let bocaAsp=new THREE.Mesh(new THREE.TorusGeometry(.09,.018,8,16),new THREE.MeshStandardMaterial({color:0xfacc15,metalness:.35,roughness:.3}));
+bocaAsp.rotation.x=1.22;bocaAsp.position.set(0,-.22,-.42);mangoAspira.add(bocaAsp);
+let remolinoAsp=new THREE.Mesh(new THREE.TorusGeometry(.055,.01,6,14),new THREE.MeshBasicMaterial({color:0xfde68a,transparent:true,opacity:.0}));
+remolinoAsp.rotation.x=1.22;remolinoAsp.position.set(0,-.23,-.43);mangoAspira.add(remolinoAsp);
+mangoAspira.position.set(.18,-.16,-.22);mangoAspira.scale.setScalar(1.45);mangoAspira.visible=false;vista.add(mangoAspira);
+let chorroAsp=new THREE.Mesh(new THREE.CylinderGeometry(.03,.16,.9,10,1,true),new THREE.MeshBasicMaterial({color:0xf6e2a8,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
+chorroAsp.rotation.x=1.15;chorroAsp.position.set(.18,-.42,-.62);chorroAsp.visible=false;vista.add(chorroAsp);
 let lupaFP=new THREE.Group();
 let aroLupa=new THREE.Mesh(new THREE.TorusGeometry(.11,.018,8,18),new THREE.MeshStandardMaterial({color:0xe5e7eb,metalness:.7,roughness:.25}));
 let cristalLupa=new THREE.Mesh(new THREE.CircleGeometry(.09,16),new THREE.MeshStandardMaterial({color:0x7dd3fc,transparent:true,opacity:.45,side:THREE.DoubleSide,roughness:.05,metalness:.1}));
@@ -976,6 +994,11 @@ function crearCuerpoAspiradora(){
  tanque.rotation.z=Math.PI/2;tanque.position.y=.34;tanque.castShadow=true;g.add(tanque);
  let tapa=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.16,12),plastico(0x1f2937));
  tapa.rotation.z=Math.PI/2;tapa.position.set(.34,.34,0);g.add(tapa);
+ let ventilador=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.04,10),new THREE.MeshStandardMaterial({color:0xf8fafc,metalness:.6,roughness:.25}));
+ ventilador.rotation.z=Math.PI/2;ventilador.position.set(-.34,.34,0);ventilador.name='ventilador';g.add(ventilador);
+ let aspa=new THREE.Mesh(new THREE.BoxGeometry(.02,.2,.04),plastico(0x111827));aspa.position.set(-.36,.34,0);aspa.name='aspa';g.add(aspa);
+ let luz=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshStandardMaterial({color:0x22c55e,emissive:0x16a34a,emissiveIntensity:.8}));
+ luz.position.set(0,.62,.12);luz.name='luzAspira';g.add(luz);
  [-.2,.2].forEach(x=>{
   let rueda=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.08,12),new THREE.MeshStandardMaterial({color:0x111827,roughness:.7}));
   rueda.rotation.z=Math.PI/2;rueda.position.set(x,.11,.16);g.add(rueda);
@@ -1016,6 +1039,12 @@ for(let i=0;i<14;i++){
  let m=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),new THREE.MeshStandardMaterial({color:0xe8c98a,roughness:1}));
  m.visible=false;scene.add(m);arenaFx.push({m:m,v:new THREE.Vector3(),vida:0});
 }
+let succionFx=[];
+for(let i=0;i<42;i++){
+ let m=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),new THREE.MeshStandardMaterial({color:0xf0d59a,roughness:.85,emissive:0xc4a15a,emissiveIntensity:.18}));
+ m.visible=false;scene.add(m);succionFx.push({m:m,vida:0,t:0});
+}
+const _boquillaMundo=new THREE.Vector3();
 let hoyoCreciendo=null;
 
 function actualizarVisuales(){
@@ -1028,11 +1057,13 @@ function actualizarVisuales(){
   palaFP.userData.matPala.metalness=metal?.88:.22;
   palaFP.userData.matPala.roughness=metal?.24:.32;
   if(metal)palaFP.userData.matPala.color.set(np>=6?0xf8fafc:0xc5ced8);}
- palaMetalFP.visible=nivelDe('palaMetal')>0;
+ let aspiraOn=nivelDe('aspiradora')>0;
+ palaFP.visible=!aspiraOn&&nivelDe('pala')>0;
+ palaMetalFP.visible=!aspiraOn&&nivelDe('palaMetal')>0;
  maquinaArena.visible=nivelDe('maquina')>0;
- mangoAspira.visible=nivelDe('aspiradora')>0;
+ mangoAspira.visible=aspiraOn;
  lupaFP.visible=nivelDe('lupa')>0;
- aspiraCuerpo.visible=nivelDe('aspiradora')>0;
+ aspiraCuerpo.visible=aspiraOn;
  matPiel.color.set(nivelDe('guantes')>0?0xfbbf24:0xf2b183);
  if(balde){balde.visible=tieneBalde;balde.scale.setScalar(.85+nivelDe('balde')*.17);}
  if(horno)horno.scale.setScalar(.85+nivelDe('horno')*.11);
@@ -1329,7 +1360,8 @@ function datosPartida(){
   clave:playaClave,sacados,enMano,enBalde,enHorno,vidrio,plata,
   conchas:conchasGuardadas.slice(),mejoras:mejoras.map(m=>m.nivel),
   x:jugador.position.x,z:jugador.position.z,yaw,pitch,horaDia,numeroDia,
-  hoyos:hoyos.slice(0,420)
+  hoyos:hoyos.slice(0,420),
+  aspiraEnergia,aspiraRecarga
  };
 }
 function guardarPartida(){
@@ -1351,6 +1383,9 @@ function aplicarDatos(d){
  horaDia=d.horaDia==null?.34:d.horaDia;numeroDia=d.numeroDia||1;
  yaw=d.yaw||0;pitch=d.pitch==null?-.18:d.pitch;
  hoyos=Array.isArray(d.hoyos)?d.hoyos.slice(0,420):[];
+ aspiraEnergia=d.aspiraEnergia==null?ASPIRA_USO:Math.max(0,Math.min(ASPIRA_USO,d.aspiraEnergia));
+ aspiraRecarga=d.aspiraRecarga==null?0:Math.max(0,d.aspiraRecarga);
+ chupando=false;aspiraAcum=0;
  recalcular();
  if(enHorno>0)derretir();
 }
@@ -1408,15 +1443,146 @@ function arrastrarAspiradora(){
  let destZ=jugador.position.z-Math.cos(yaw)*1.2-Math.sin(yaw)*1.15;
  aspiraCuerpo.position.x+=(destX-aspiraCuerpo.position.x)*.08;
  aspiraCuerpo.position.z+=(destZ-aspiraCuerpo.position.z)*.08;
- aspiraCuerpo.position.y=Math.abs(Math.sin(paso))*.04;
+ aspiraCuerpo.position.y=Math.abs(Math.sin(paso))*.04+(chupando?Math.sin(performance.now()*.04)*.02:0);
  aspiraCuerpo.rotation.y=yaw;
+ let vent=aspiraCuerpo.getObjectByName('ventilador'),aspa=aspiraCuerpo.getObjectByName('aspa'),luz=aspiraCuerpo.getObjectByName('luzAspira');
+ if(vent)vent.rotation.x+=chupando?.55:.04;
+ if(aspa)aspa.rotation.x+=chupando?.7:.05;
+ if(luz){
+  if(aspiraRecarga>0){luz.material.color.set(0xf97316);luz.material.emissive.set(0xea580c);}
+  else if(chupando){luz.material.color.set(0x38bdf8);luz.material.emissive.set(0x0ea5e9);}
+  else{luz.material.color.set(0x22c55e);luz.material.emissive.set(0x16a34a);}
+ }
  _aspira.set(aspiraCuerpo.position.x,.52,aspiraCuerpo.position.z);
  _manoMundo.set(jugador.position.x-Math.sin(yaw)*.25,1.12,jugador.position.z-Math.cos(yaw)*.25);
  for(let i=0;i<manguera.length;i++){
   let u=(i+1)/(manguera.length+1);
   manguera[i].position.lerpVectors(_aspira,_manoMundo,u);
-  manguera[i].position.y+=Math.sin(u*Math.PI)*.22;
+  manguera[i].position.y+=Math.sin(u*Math.PI)*.22+(chupando?Math.sin(performance.now()*.02+i)*.04:0);
+  manguera[i].scale.setScalar(chupando?1.15:1);
  }
+}
+function topeMano(){return nivelDe('aspiradora')>0?capacidadAspira:puedoAgarrar;}
+function pintarEnergiaAspira(){
+ let barra=document.getElementById('barraAspira'),txt=document.getElementById('txtAspira'),rel=document.getElementById('rellenoAspira');
+ if(!barra)return;
+ if(nivelDe('aspiradora')<=0){barra.style.display='none';txt.textContent='';return;}
+ barra.style.display='block';
+ if(aspiraRecarga>0){
+  rel.style.width=Math.max(0,100*(1-aspiraRecarga/ASPIRA_RECARGA))+'%';
+  rel.style.background='linear-gradient(90deg,#f97316,#facc15)';
+  txt.textContent='🔋 Recargando aspiradora: '+aspiraRecarga.toFixed(1)+' s';
+ }else{
+  rel.style.width=Math.max(0,100*aspiraEnergia/ASPIRA_USO)+'%';
+  rel.style.background='linear-gradient(90deg,#22c55e,#38bdf8)';
+  txt.textContent='🧹 Energía: '+aspiraEnergia.toFixed(1)+' / '+ASPIRA_USO+' s';
+ }
+}
+function lanzarSuccionFx(){
+ let libres=0;
+ for(let i=0;i<succionFx.length&&libres<7;i++){
+  let f=succionFx[i];
+  if(f.m.visible)continue;
+  f.m.visible=true;f.vida=.5;f.t=0;
+  f.m.position.set(jugador.position.x-Math.sin(yaw)*1.35+(Math.random()-.5)*1.05,.1,jugador.position.z-Math.cos(yaw)*1.35+(Math.random()-.5)*1.05);
+  libres++;
+ }
+}
+function actualizarSuccionFx(dt){
+ mangoAspira.getWorldPosition(_boquillaMundo);
+ _boquillaMundo.y-=.18;_boquillaMundo.z-=.12;
+ for(let i=0;i<succionFx.length;i++){
+  let f=succionFx[i];
+  if(!f.m.visible)continue;
+  f.t=Math.min(1,f.t+dt*3.4);f.vida-=dt;
+  f.m.position.lerp(_boquillaMundo,Math.min(1,dt*7));
+  f.m.position.y+=Math.sin(f.t*Math.PI)*.08;
+  f.m.scale.setScalar(1-f.t*.7);
+  if(f.vida<=0||f.t>=1){f.m.visible=false;f.m.scale.setScalar(1);}
+ }
+}
+function chuparArenaHoyo(x,z,granos){
+ let g=Math.max(1,granos||1);
+ let r=.7+Math.min(1.3,Math.log(g+1)*.18);
+ let p=.06+Math.min(.28,Math.log(g+1)*.04);
+ let cerca=null;
+ for(let i=0;i<hoyos.length;i++){
+  if(Math.hypot(hoyos[i].x-x,hoyos[i].z-z)<.9){cerca=hoyos[i];break;}
+ }
+ let o=cerca;
+ if(cerca){cerca.r=Math.min(2.1,cerca.r+.04);cerca.p=Math.min(.42,cerca.p+p*.28);}
+ else{
+  if(hoyos.length>420)hoyos.shift();
+  o={x:x,z:z,r:r,p:p};hoyos.push(o);
+ }
+ pintarHoyo(o);
+}
+function empezarChupar(){
+ if(nivelDe('aspiradora')<=0)return false;
+ if(elMenu.style.display!=='none')return false;
+ if(aspiraRecarga>0){msg('🔋 La aspiradora se está recargando. Espera '+aspiraRecarga.toFixed(0)+' s.');return false;}
+ if(enMano>=capacidadAspira){msg('🧹 La aspiradora está llena. Al HORNO con E 🔥');return false;}
+ if(sacados>=TOTAL)return false;
+ chupando=true;cavando=0;
+ msg('🧹 Chupando arena… suelta para parar.');
+ return true;
+}
+function pararChupar(){
+ if(!chupando)return;
+ chupando=false;
+ if(enMano>0)msg('🧹 Llevas '+fmt(enMano)+' granito(s) en la aspiradora. '+(tieneBalde?'Al BALDE 🪣 o al HORNO con E':'Al HORNO con E 🔥'));
+ actualizar();
+}
+let aspiraReloj=0;
+function actualizarAspira(dt){
+ let ahora=performance.now();
+ let real=aspiraReloj?Math.min(1,(ahora-aspiraReloj)/1000):0;
+ aspiraReloj=ahora;
+ if(nivelDe('aspiradora')<=0){chupando=false;chorroAsp.visible=false;pintarEnergiaAspira();return;}
+ if(aspiraRecarga>0){
+  aspiraRecarga=Math.max(0,aspiraRecarga-real);
+  chupando=false;chorroAsp.visible=false;chorroAsp.material.opacity=0;
+  if(aspiraRecarga<=0){aspiraEnergia=ASPIRA_USO;msg('🔋 ¡Aspiradora recargada! Mantén clic para chupar.');}
+  pintarEnergiaAspira();
+  actualizarSuccionFx(dt);
+  return;
+ }
+ if(chupando){
+  if(zonaActual()!=='playa'||enMano>=capacidadAspira||sacados>=TOTAL){pararChupar();}
+  else{
+   aspiraEnergia=Math.max(0,aspiraEnergia-real);
+   aspiraAcum+=ritmoAspira*real;
+   let n=Math.floor(aspiraAcum);
+   if(n>0){
+    n=Math.min(n,capacidadAspira-enMano,TOTAL-sacados);
+    if(n>0){
+     aspiraAcum-=n;enMano+=n;sacados+=n;
+     chuparArenaHoyo(jugador.position.x-Math.sin(yaw)*1.1,jugador.position.z-Math.cos(yaw)*1.1,n);
+     desenterrarCerca();
+     if(Math.random()<.04*suerteLupaDe(nivelDe('lupa')))recogerConcha(sortearCalidad(),'¡La aspiradora la sacó de la arena!');
+     if(sacados>=TOTAL){msg('🏆 ¡PLAYA VACÍA en el día '+numeroDia+'! Ya puedes elegir otra playa.');guardarPartida();chupando=false;}
+    }
+   }
+   lanzarSuccionFx();
+   remolinoAsp.material.opacity=.55+Math.sin(performance.now()*.02)*.25;
+   remolinoAsp.rotation.z+=.4;
+   mangoAspira.rotation.x=.28+Math.sin(performance.now()*.03)*.05;
+   chorroAsp.visible=true;
+   chorroAsp.material.opacity=.28+Math.sin(performance.now()*.02)*.1;
+   chorroAsp.rotation.z+=.18;
+   actualizar();
+   if(aspiraEnergia<=0){
+    chupando=false;aspiraRecarga=ASPIRA_RECARGA;chorroAsp.visible=false;chorroAsp.material.opacity=0;
+    msg('🔋 Se acabó la energía. La aspiradora se recarga en 10 segundos.');
+   }
+  }
+ }else{
+  remolinoAsp.material.opacity=0;
+  mangoAspira.rotation.x=0;
+  chorroAsp.visible=false;chorroAsp.material.opacity=0;
+ }
+ actualizarSuccionFx(dt);
+ pintarEnergiaAspira();
 }
 function profundidadHoyo(x,z){
  let h=0;
@@ -1540,7 +1706,7 @@ function empezar(clave,opts){
    pintarPlayas();return;
   }
   reanudar=clave===playaClave&&sacados>0&&sacados<TOTAL;
-  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;hoyos=[];}
+  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;hoyos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;}
   playaClave=clave;nivel=NIVELES[clave];TOTAL=nivel.total;
  }
  granitoMano.visible=false;
@@ -1557,7 +1723,7 @@ function empezar(clave,opts){
  }
  if(camera.fov!==72){camera.fov=72;camera.updateProjectionMatrix();}
  elMenu.style.display='none';
- msg(nivel.nombre+': al empezar sacas 1 grano con la mano. Clic cava y se ve el hoyo. E deja en el horno.');
+ msg(nivel.nombre+': al empezar sacas 1 grano con la mano. Clic cava. Con aspiradora, mantén clic para chupar. E deja en el horno.');
  actualizar();guardarPartida();
 }
 
@@ -1678,14 +1844,18 @@ addEventListener('keyup',e=>teclas[e.key.toLowerCase()]=false);
 let ratonListo=false,mirarId=null,mirarX=0,mirarY=0;
 function engancharRaton(){
  if(ratonListo||!renderer)return;ratonListo=true;
- renderer.domElement.addEventListener('click',()=>{
+ renderer.domElement.addEventListener('mousedown',e=>{
+  if(e.button!==0)return;
   if(elMenu.style.display!=='none')return;
   if(document.pointerLockElement!==renderer.domElement){
    if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();
    return;
   }
-  if(modoJuego==='pc')cavarConClic();
+  if(modoJuego!=='pc')return;
+  if(nivelDe('aspiradora')>0&&aspiraRecarga<=0)empezarChupar();
+  else cavarConClic();
  });
+ addEventListener('mouseup',e=>{if(e.button===0)pararChupar();});
 }
 addEventListener('mousemove',e=>{
  if(!renderer||document.pointerLockElement!==renderer.domElement)return;
@@ -1715,13 +1885,15 @@ function actualizarBoton(forzar){
  let z=zonaActual();
  if(!forzar&&z===zonaVista)return;
  zonaVista=z;
- if(modoJuego==='pc')elAccion.innerHTML=(nivelDe('pala')>0?'🪏':'✋')+'<br>CAVAR';
+ if(modoJuego==='pc')elAccion.innerHTML=(nivelDe('aspiradora')>0?'🧹':'')+(nivelDe('aspiradora')>0?'<br>CHUPAR':(nivelDe('pala')>0?'🪏':'✋')+'<br>CAVAR');
  else if(z==='horno')elAccion.innerHTML='🔥<br>ECHAR AL<br>HORNO';
  else if(z==='balde')elAccion.innerHTML='🪣<br>ECHAR AL<br>BALDE';
+ else if(nivelDe('aspiradora')>0)elAccion.innerHTML='🧹<br>CHUPAR';
  else elAccion.innerHTML=(nivelDe('pala')>0?'🪏':'✋')+'<br>AGARRAR';
 }
 let cavando=0,avisoRocas=0;
 function cavarConClic(){
+ if(nivelDe('aspiradora')>0&&aspiraRecarga<=0){empezarChupar();return;}
  cavando=1;
  if(enMano>0){
   if(!desenterrarCerca())msg(tieneBalde?'Ya llevas arena. Al BALDE 🪣 o al HORNO con E':'Ya llevas granitos. Al HORNO con E 🔥');
@@ -1754,7 +1926,7 @@ function dejarEnHorno(){
   actualizar();
   return;
  }
- if(z!=='horno'){msg('🔥 Acércate al horno y aprieta E para dejar la arena.');return;}
+ if(z!=='horno'){msg(nivelDe('aspiradora')>0?'🔥 Acércate al horno y aprieta E para dejar la arena.':'🔥 Acércate al horno y aprieta E para dejar la arena.');return;}
  let desdeBalde=tieneBalde&&enBalde>0;
  let cantidad=desdeBalde?enBalde:enMano;
  if(cantidad<=0){msg(tieneBalde?'🪣 Balde vacío.':'✋ Cava con clic primero.');return;}
@@ -1768,7 +1940,17 @@ function dejarEnHorno(){
  derretir();
  actualizar();
 }
+let aspiraBoton=false;
+elAccion.addEventListener('pointerdown',e=>{
+ if(zonaActual()!=='playa'||nivelDe('aspiradora')<=0)return;
+ aspiraBoton=true;empezarChupar();
+});
+function soltarAspiraBoton(){if(!aspiraBoton)return;aspiraBoton=false;pararChupar();}
+elAccion.addEventListener('pointerup',soltarAspiraBoton);
+elAccion.addEventListener('pointercancel',soltarAspiraBoton);
 elAccion.addEventListener('click',()=>{
+ if(aspiraBoton)return;
+ if(nivelDe('aspiradora')>0&&aspiraRecarga<=0&&(modoJuego==='pc'||zonaActual()==='playa'))return;
  if(modoJuego==='pc'){cavarConClic();return;}
  let z=zonaActual();
  if(z==='playa'){
@@ -1877,6 +2059,7 @@ function actualizar(){
    '  →  valen $'+fmt(valorConchasGuardadas());
  document.getElementById('venderBtn').textContent=
   '💵 VENDER $'+fmt(vidrio*precioVidrio+valorConchasGuardadas());
+ pintarEnergiaAspira();
  if(balde&&tieneBalde&&capacidadBalde>0){
   let n=Math.max(.02,Math.min(1,enBalde/capacidadBalde));
   arenaBalde.scale.y=n;arenaBalde.position.y=.08+n*.68;
@@ -1967,6 +2150,7 @@ function animar(){
   if(jugador.position.y<=suelo){jugador.position.y=suelo;enAire=false;velSalto=0;}
  }else jugador.position.y=suelo;
  actualizarCavarFx(dt);
+ actualizarAspira(dt);
  seguirMaquina();
  actualizarBoton(false);
  arrastrarAspiradora();
@@ -1974,9 +2158,9 @@ function animar(){
  camera.position.set(jugador.position.x,jugador.position.y+1.28,jugador.position.z);
  camera.rotation.order='YXZ';
  camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=0;
- vista.position.y=-.2+Math.sin(paso)*.02-(cavando>0?Math.sin((1-Math.max(0,cavando))*Math.PI)*.16:0);
- vista.position.z=cavando>0?-.48-Math.sin((1-Math.max(0,cavando))*Math.PI)*.1:-.48;
- vista.rotation.x=cavando>0?-1.05*Math.sin((1-Math.max(0,cavando))*Math.PI):Math.sin(paso)*.04;
+ vista.position.y=-.2+Math.sin(paso)*.02-(cavando>0?Math.sin((1-Math.max(0,cavando))*Math.PI)*.16:0)-(chupando?.04:0);
+ vista.position.z=cavando>0?-.48-Math.sin((1-Math.max(0,cavando))*Math.PI)*.1:(chupando?-.56:-.48);
+ vista.rotation.x=cavando>0?-1.05*Math.sin((1-Math.max(0,cavando))*Math.PI):(chupando?-.22:Math.sin(paso)*.04);
  if(!renderer)return;
  renderer.render(scene,camera);
  window.__ultimoFrame={
@@ -1992,8 +2176,18 @@ addEventListener('resize',()=>{
 });
 window.__estado=function(){
  return {x:jugador.position.x,z:jugador.position.z,y:jugador.position.y,mano:enMano,sacados:sacados,
-  conchas:conchasGuardadas.slice(),viva:conchas.filter(c=>c.viva).length};
+  conchas:conchasGuardadas.slice(),viva:conchas.filter(c=>c.viva).length,
+  aspira:nivelDe('aspiradora'),energia:aspiraEnergia,recarga:aspiraRecarga,chupando:chupando,
+  palaVisible:palaFP.visible,mangoVisible:mangoAspira.visible};
 };
+window.__darAspira=function(){
+ let m=mejoras.find(x=>x.id==='aspiradora');
+ if(m.nivel<1)m.nivel=1;
+ plata=Math.max(plata,500);recalcular();actualizarVisuales();actualizar();
+};
+window.__empezarChupar=empezarChupar;
+window.__pararChupar=pararChupar;
+window.__ponerEnergiaAspira=function(e,r){aspiraEnergia=e;aspiraRecarga=r||0;};
 recalcular();actualizar();
 try{let m=localStorage.getItem('vacia_modo');if(m==='pc'||m==='celular')elegirModo(m);}catch(e){}
 pintarPlayas();animar();

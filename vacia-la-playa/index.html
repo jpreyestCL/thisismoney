@@ -2006,11 +2006,14 @@ function medirArenaSuma(){
 }
 function soloQuedaPolvo(){
  if(!arenaMesh||!arenaBase)return false;
- let pos=arenaMesh.geometry.attributes.position;
+ let pos=arenaMesh.geometry.attributes.position,max=0;
  for(let i=0;i<pos.count;i++){
-  if(pos.getZ(i)-(arenaBase[i]-FONDO_ARENA)>0.03)return false;
+  let queda=pos.getZ(i)-(arenaBase[i]-FONDO_ARENA);
+  if(queda>max)max=queda;
  }
- return true;
+ if(max<=0.06)return true;
+ let g=granosEnArena();
+ return g>0&&g<=Math.max(2500,Math.round(TOTAL*0.012))&&max<=0.12;
 }
 function vaciarArenaDelTodo(){
  if(!arenaMesh||!arenaBase)return;
@@ -2570,7 +2573,7 @@ function empezar(clave,opts){
  let px=jugador.position.x,pz=jugador.position.z,pyaw=yaw,ppitch=pitch;
  construirPlaya();
  montarMaquinas();
- if(opts.datos&&(opts.datos.playaAvisada||opts.datos.sacados>=TOTAL||(opts.datos.ultimo&&opts.datos.ultimo.fase==='horno')||(soloQuedaPolvo()&&opts.datos.sacados>=TOTAL*0.99))){
+ if(opts.datos&&(opts.datos.playaAvisada||opts.datos.sacados>=TOTAL||(opts.datos.ultimo&&opts.datos.ultimo.fase==='horno')||soloQuedaPolvo())){
   vaciarArenaDelTodo();
   playaAvisada=true;
  }

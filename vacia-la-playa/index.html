@@ -23,7 +23,7 @@ body{overflow:hidden;background:#87ceeb}canvas{display:block}
 #colocarBtn{position:fixed;left:14px;bottom:70px;padding:12px 16px;border:none;border-radius:20px;background:#c2410c;color:#fff;font-weight:bold;font-size:15px;z-index:11}
 #tienda{display:none;position:fixed;inset:56px 12px 60px;background:rgba(255,255,255,.97);border-radius:22px;z-index:20;padding:16px;overflow-y:auto;text-align:center}
 .item{width:100%;margin:7px 0;padding:13px;border:none;border-radius:16px;background:linear-gradient(#fff7d6,#ffe29a);font-weight:bold;font-size:16px;box-shadow:0 3px 0 #b45309;text-align:left}
-.item:disabled{opacity:.5}.item small{display:block;color:#555;margin-top:3px;font-weight:normal}
+.item:disabled{opacity:.5}.item.candado{background:linear-gradient(#e5e7eb,#cbd5e1);box-shadow:0 3px 0 #64748b}.item small{display:block;color:#555;margin-top:3px;font-weight:normal}
 .item .barraNivel{background:#e5e7eb;height:13px;border-radius:10px;margin-top:7px;overflow:hidden}
 .item .relleno{height:100%;background:linear-gradient(90deg,#22c55e,#f59e0b,#dc2626)}
 .item.maximo{background:linear-gradient(#fef08a,#facc15)}
@@ -212,6 +212,40 @@ function precioDe(n){return 1;}
 function velocidadDe(n){return 1+n*.16;}
 function suerteLupaDe(n){return 1+n*.55;}
 function costoDe(m){return Math.round(m.costoBase*Math.pow(2.6,m.nivel));}
+const DESBLOQUEO={
+ pala:{granos:0},
+ balde:{granos:30,pide:'pala'},
+ guantes:{granos:80,pide:'pala'},
+ botas:{granos:180,pide:'balde'},
+ horno:{granos:260,pide:'balde'},
+ rapido:{granos:450,pide:'horno'},
+ lupa:{granos:600,pide:'balde'},
+ puesto:{granos:900,pide:'horno'},
+ palaMetal:{granos:1400,pide:'pala'},
+ aspiradora:{granos:2200,pide:'palaMetal'},
+ maquina:{granos:4000,pide:'aspiradora'},
+ cargador:{granos:6500,pide:'maquina'},
+ retro:{granos:9000,pide:'maquina'},
+ topadora:{granos:13000,pide:'retro'}
+};
+function escalaGranos(){return Math.max(1,Math.sqrt((TOTAL||100000)/100000));}
+function granosParaMejora(m){
+ let d=DESBLOQUEO[m.id]||{granos:0};
+ let base=Math.round((d.granos||0)*escalaGranos());
+ if(m.nivel<=0)return base;
+ return base+Math.round(m.nivel*Math.max(60,base*.4+40)*escalaGranos());
+}
+function motivoCandado(m){
+ let d=DESBLOQUEO[m.id]||{};
+ if(d.pide&&nivelDe(d.pide)<1){
+  let previa=mejoras.find(x=>x.id===d.pide);
+  return '🔒 Primero compra '+(previa?previa.nombre:'lo anterior');
+ }
+ let falta=granosParaMejora(m)-sacados;
+ if(falta>0)return '🔒 Saca '+fmt(granosParaMejora(m))+' granitos';
+ return '';
+}
+function mejoraLibre(m){return !motivoCandado(m);}
 let puedoAgarrar=1,capacidadCarga=1,tieneBalde=false,capacidadBalde=0,capacidadHorno=10,tiempoDerretir=3000,precioVidrio=5,velocidad=1;
 const ASPIRA_USO=20,ASPIRA_RECARGA=10;
 let aspiraEnergia=ASPIRA_USO,aspiraRecarga=0,chupando=false,aspiraApretado=false,aspiraAcum=0,avisoAspira=0,capacidadAspira=0,ritmoAspira=0;
@@ -1159,57 +1193,91 @@ function pieza(g,geo,mat,x,y,z,nombre){
  if(nombre)m.name=nombre;
  g.add(m);return m;
 }
+function rueda(g,x,y,z,radio,ancho,negro,rin){
+ let goma=pieza(g,new THREE.CylinderGeometry(radio,radio,ancho,16),negro,x,y,z);
+ goma.rotation.z=Math.PI/2;
+ let tapa=pieza(g,new THREE.CylinderGeometry(radio*.55,radio*.55,ancho+.04,12),rin,x,y,z);
+ tapa.rotation.z=Math.PI/2;
+}
+function oruga(g,x,negro,fierro){
+ pieza(g,new THREE.BoxGeometry(.7,.72,4.3),negro,x,.42,0);
+ for(let i=0;i<7;i++)pieza(g,new THREE.BoxGeometry(.78,.16,.38),fierro,x,.12,-1.8+i*.6);
+ pieza(g,new THREE.CylinderGeometry(.34,.34,.74,12),fierro,x,.42,1.85).rotation.z=Math.PI/2;
+ pieza(g,new THREE.CylinderGeometry(.34,.34,.74,12),fierro,x,.42,-1.85).rotation.z=Math.PI/2;
+}
+function cabina(g,pintura,vidrio,fierro,y,z){
+ pieza(g,new THREE.BoxGeometry(1.7,1.35,1.55),pintura,0,y,z);
+ pieza(g,new THREE.BoxGeometry(1.45,.85,1.3),vidrio,0,y+.12,z+.04);
+ pieza(g,new THREE.BoxGeometry(1.85,.12,1.7),fierro,0,y+.74,z);
+ pieza(g,new THREE.CylinderGeometry(.08,.1,.7,8),fierro,.7,y+.7,z-.55);
+}
 function crearMaquina(tipo){
  let f=FICHA_MAQUINA[tipo]||FICHA_MAQUINA.maquina;
  let id=FICHA_MAQUINA[tipo]?tipo:'maquina';
  let g=new THREE.Group();
  g.userData.tipo=id;
- let pintura=new THREE.MeshStandardMaterial({color:f.color,roughness:.42,metalness:.22});
- let metal=new THREE.MeshStandardMaterial({color:0xd5dde6,metalness:.82,roughness:.28});
- let fierro=new THREE.MeshStandardMaterial({color:0x4b5563,metalness:.65,roughness:.4});
- let vidrio=new THREE.MeshStandardMaterial({color:0xbae6fd,transparent:true,opacity:.4,roughness:.08,metalness:.1});
- let negro=new THREE.MeshStandardMaterial({color:0x111827,roughness:.8});
+ let pintura=new THREE.MeshStandardMaterial({color:f.color,roughness:.38,metalness:.28});
+ let metal=new THREE.MeshStandardMaterial({color:0xcfd6de,metalness:.85,roughness:.24});
+ let fierro=new THREE.MeshStandardMaterial({color:0x3f4754,metalness:.7,roughness:.36});
+ let vidrio=new THREE.MeshStandardMaterial({color:0x9fd4ef,transparent:true,opacity:.45,roughness:.06,metalness:.15});
+ let negro=new THREE.MeshStandardMaterial({color:0x1a1f27,roughness:.86});
+ let luz=new THREE.MeshStandardMaterial({color:0xfff4c2,emissive:0xffe08a,emissiveIntensity:.55,roughness:.3});
  if(id==='retro'){
-  pieza(g,new THREE.BoxGeometry(2.2,1.05,3.5),pintura,0,1.25,0,'cuerpo');
-  pieza(g,new THREE.BoxGeometry(1.55,1.55,1.45),pintura,0,2.45,.15);
-  pieza(g,new THREE.BoxGeometry(1.35,1.05,1.25),vidrio,0,2.55,.2);
-  let brazo=pieza(g,new THREE.BoxGeometry(.28,.32,2.7),fierro,0,1.7,-2.3,'brazo');
-  brazo.rotation.x=.55;
-  pieza(g,new THREE.BoxGeometry(1.15,.55,.7),metal,0,.7,-3.55);
-  pieza(g,new THREE.BoxGeometry(2.35,.75,.6),metal,0,.7,2.55);
-  [[-1.05,1.2],[1.05,1.2],[-1.05,-1.2],[1.05,-1.2]].forEach(p=>{
-   let r=pieza(g,new THREE.CylinderGeometry(.68,.68,.42,14),negro,p[0],.68,p[1]);
-   r.rotation.z=Math.PI/2;
-  });
- }else if(id==='cargador'){
-  pieza(g,new THREE.BoxGeometry(2.3,1.35,3.8),pintura,0,1.85,-.2,'cuerpo');
-  pieza(g,new THREE.BoxGeometry(1.8,1.6,1.7),pintura,0,2.7,-.35);
-  pieza(g,new THREE.BoxGeometry(1.55,1.15,1.45),vidrio,0,2.85,-.2);
-  let brazo=pieza(g,new THREE.BoxGeometry(.32,.34,2.6),fierro,0,1.9,1.7,'brazo');
-  pieza(g,new THREE.BoxGeometry(2.9,1.15,.95),metal,0,1.05,3.55);
-  [[-1.2,1.55],[1.2,1.55],[-1.2,-1.7],[1.2,-1.7]].forEach(p=>{
-   let r=pieza(g,new THREE.CylinderGeometry(.88,.88,.55,16),negro,p[0],.88,p[1]);
-   r.rotation.z=Math.PI/2;
-  });
- }else if(id==='topadora'){
-  [-1.25,1.25].forEach(x=>{
-   pieza(g,new THREE.BoxGeometry(.72,.95,3.7),negro,x,.5,0);
-  });
-  pieza(g,new THREE.BoxGeometry(2.15,1.15,3.2),pintura,0,1.45,-.1,'cuerpo');
-  pieza(g,new THREE.BoxGeometry(1.6,1.35,1.5),pintura,0,2.45,-.2);
-  pieza(g,new THREE.BoxGeometry(1.35,.95,1.25),vidrio,0,2.55,-.1);
-  pieza(g,new THREE.BoxGeometry(.28,.22,1.3),fierro,0,1.15,1.7,'brazo');
-  pieza(g,new THREE.BoxGeometry(3.6,1.25,.2),metal,0,.85,2.55);
- }else{
+  pieza(g,new THREE.BoxGeometry(1.7,.7,3.3),pintura,0,1.15,.1,'cuerpo');
+  pieza(g,new THREE.BoxGeometry(1.5,.55,1.1),fierro,0,1.05,-1.35);
+  cabina(g,pintura,vidrio,fierro,2.15,.15);
+  rueda(g,-.95,.55,1.25,.48,.38,negro,metal);
+  rueda(g,.95,.55,1.25,.48,.38,negro,metal);
+  rueda(g,-1.05,.78,-1.15,.78,.5,negro,metal);
+  rueda(g,1.05,.78,-1.15,.78,.5,negro,metal);
+  let brazo=pieza(g,new THREE.BoxGeometry(.28,.3,2.2),fierro,0,1.55,2.15,'brazo');
+  brazo.rotation.x=-.35;
+  pieza(g,new THREE.CylinderGeometry(.07,.07,1.5,8),metal,.22,1.7,1.7).rotation.x=.7;
+  pieza(g,new THREE.BoxGeometry(1.7,.7,.85),metal,0,.7,3.35);
+  pieza(g,new THREE.BoxGeometry(.22,.28,1.8),fierro,0,1.85,-2.15).rotation.x=.8;
+  pieza(g,new THREE.BoxGeometry(.18,.22,1.5),fierro,0,1.15,-3.15).rotation.x=-.4;
+  pieza(g,new THREE.BoxGeometry(.95,.55,.7),metal,0,.55,-3.85);
   [-1.15,1.15].forEach(x=>{
-   pieza(g,new THREE.BoxGeometry(.62,.9,4.6),negro,x,.48,0);
+   pieza(g,new THREE.BoxGeometry(.16,.16,1.1),fierro,x,.7,-1.7).rotation.z=x>0?-.5:.5;
+   pieza(g,new THREE.BoxGeometry(.55,.12,.4),metal,x*1.25,.18,-2.15);
   });
-  pieza(g,new THREE.BoxGeometry(2.25,1.2,3.1),pintura,0,1.5,-.2,'cuerpo');
-  pieza(g,new THREE.BoxGeometry(1.7,1.4,1.65),pintura,0,2.55,-.15);
-  pieza(g,new THREE.BoxGeometry(1.45,1.0,1.4),vidrio,0,2.65,0);
-  let brazo=pieza(g,new THREE.BoxGeometry(.34,.38,3.5),fierro,0,2.15,1.8,'brazo');
-  brazo.rotation.x=-.45;
-  pieza(g,new THREE.BoxGeometry(1.45,.75,.85),metal,0,1.15,4.15);
+  pieza(g,new THREE.BoxGeometry(.22,.16,.12),luz,-.55,1.55,1.7);
+  pieza(g,new THREE.BoxGeometry(.22,.16,.12),luz,.55,1.55,1.7);
+ }else if(id==='cargador'){
+  pieza(g,new THREE.BoxGeometry(2.15,1.05,3.4),pintura,0,1.55,-.15,'cuerpo');
+  pieza(g,new THREE.BoxGeometry(1.3,.8,1.1),fierro,0,1.45,-1.7);
+  cabina(g,pintura,vidrio,fierro,2.7,-.2);
+  [[-1.15,1.35],[1.15,1.35],[-1.15,-1.45],[1.15,-1.45]].forEach(p=>rueda(g,p[0],.82,p[1],.82,.52,negro,metal));
+  let brazo=pieza(g,new THREE.BoxGeometry(1.7,.22,2.3),fierro,0,1.85,1.55,'brazo');
+  brazo.rotation.x=-.25;
+  pieza(g,new THREE.CylinderGeometry(.08,.08,1.6,8),metal,-.55,1.7,1.2).rotation.x=.9;
+  pieza(g,new THREE.CylinderGeometry(.08,.08,1.6,8),metal,.55,1.7,1.2).rotation.x=.9;
+  pieza(g,new THREE.BoxGeometry(2.7,.95,1.05),metal,0,1.05,3.35);
+  pieza(g,new THREE.BoxGeometry(2.5,.12,.2),fierro,0,.62,3.8);
+  pieza(g,new THREE.BoxGeometry(.24,.18,.12),luz,-.7,2.15,1.45);
+  pieza(g,new THREE.BoxGeometry(.24,.18,.12),luz,.7,2.15,1.45);
+ }else if(id==='topadora'){
+  oruga(g,-1.2,negro,fierro);oruga(g,1.2,negro,fierro);
+  pieza(g,new THREE.BoxGeometry(2.05,1.0,3.0),pintura,0,1.4,-.15,'cuerpo');
+  cabina(g,pintura,vidrio,fierro,2.4,-.25);
+  pieza(g,new THREE.BoxGeometry(.9,.7,.8),fierro,0,1.35,-1.7);
+  let brazo=pieza(g,new THREE.BoxGeometry(.22,.2,1.4),fierro,-.7,1.05,1.55,'brazo');
+  pieza(g,new THREE.BoxGeometry(.22,.2,1.4),fierro,.7,1.05,1.55);
+  pieza(g,new THREE.BoxGeometry(3.5,1.15,.22),metal,0,.85,2.45);
+  pieza(g,new THREE.BoxGeometry(3.5,.18,.35),fierro,0,.32,2.5);
+  pieza(g,new THREE.CylinderGeometry(.07,.07,.8,8),fierro,0,2.9,-.7);
+ }else{
+  oruga(g,-1.15,negro,fierro);oruga(g,1.15,negro,fierro);
+  pieza(g,new THREE.BoxGeometry(2.15,.85,2.6),pintura,0,1.25,-.35,'cuerpo');
+  pieza(g,new THREE.BoxGeometry(1.5,.7,1.1),fierro,0,1.2,-1.7);
+  cabina(g,pintura,vidrio,fierro,2.25,-.15);
+  let brazo=pieza(g,new THREE.BoxGeometry(.32,.34,2.6),fierro,0,2.05,1.35,'brazo');
+  brazo.rotation.x=-.55;
+  pieza(g,new THREE.CylinderGeometry(.08,.08,1.8,8),metal,.28,2.15,.7).rotation.x=-.2;
+  pieza(g,new THREE.BoxGeometry(.26,.28,1.7),fierro,0,1.35,2.85).rotation.x=.7;
+  pieza(g,new THREE.BoxGeometry(1.25,.7,.9),metal,0,.85,3.7);
+  for(let i=-2;i<=2;i++)pieza(g,new THREE.BoxGeometry(.12,.28,.18),fierro,i*.22,.48,4.15);
+  pieza(g,new THREE.CylinderGeometry(.07,.07,.75,8),fierro,.55,2.85,-.8);
  }
  return g;
 }
@@ -1242,12 +1310,12 @@ function actualizarVisuales(){
  let aspiraOn=nivelDe('aspiradora')>0;
  palaFP.visible=!aspiraOn&&nivelDe('pala')>0;
  palaMetalFP.visible=!aspiraOn&&nivelDe('palaMetal')>0;
- maquinaArena.visible=tiposMaquina().some(id=>nivelDe(id)>0);
+ maquinaArena.visible=false;
  mangoAspira.visible=aspiraOn;
  lupaFP.visible=nivelDe('lupa')>0;
  aspiraCuerpo.visible=aspiraOn;
  matPiel.color.set(nivelDe('guantes')>0?0xfbbf24:0xf2b183);
- if(balde){balde.visible=tieneBalde;balde.scale.setScalar(.85+nivelDe('balde')*.17);}
+ if(balde){balde.visible=tieneBalde;balde.scale.setScalar(.48+nivelDe('balde')*.035);}
  if(horno)horno.scale.setScalar(.85+nivelDe('horno')*.11);
 }
 
@@ -1469,9 +1537,7 @@ function construirPlaya(){
  let banderita=new THREE.Mesh(new THREE.ConeGeometry(.2,.42,4),plastico(0xff3355));
  banderita.rotation.z=-Math.PI/2;banderita.position.set(.2,1.02,0);castilloArena.add(banderita);
  castilloArena.position.y=1.55;castilloArena.visible=false;balde.add(castilloArena);
- balde.position.copy(posBalde);mundo.add(balde);apoyar(balde,0);
- let baseBalde=new THREE.Mesh(new THREE.BoxGeometry(3.4,.18,2.4),plastico(0x00b4d8));
- baseBalde.position.set(11,.09,7);baseBalde.receiveShadow=true;mundo.add(baseBalde);apoyar(baseBalde,.09);
+ balde.position.copy(posBalde);balde.scale.setScalar(.55);mundo.add(balde);apoyar(balde,0);
 
  horno=new THREE.Group();
  let hornoCuerpo=new THREE.Mesh(new THREE.BoxGeometry(4.4,4.4,4),
@@ -2545,15 +2611,22 @@ function ponerMaquinaEn(p,tipo){
  maquinas.push({x:p.x,z:p.z,tipo:tipo,mesh:mesh,aviso:0,chupando:false,cavaX:sitio?sitio.x:null,cavaZ:sitio?sitio.z:null});
 }
 function seguirMaquina(){
- let on=!!siguienteTipoLibre()&&elMenu.style.display==='none';
- maquinaArena.visible=on;
- if(!on)return;
- let destX=jugador.position.x-Math.sin(yaw)*5.2+Math.cos(yaw)*2.4;
- let destZ=jugador.position.z-Math.cos(yaw)*5.2-Math.sin(yaw)*2.4;
- maquinaArena.position.x+=(destX-maquinaArena.position.x)*.1;
- maquinaArena.position.z+=(destZ-maquinaArena.position.z)*.1;
- maquinaArena.position.y=Math.max(0,sueloEn(maquinaArena.position.x,maquinaArena.position.z));
- maquinaArena.rotation.y=yaw;
+ maquinaArena.visible=false;
+ seguidoraChupa=false;
+ seguidoraEstado.chupando=false;
+}
+function seguirBalde(){
+ if(!balde||!tieneBalde){if(balde)balde.visible=false;return;}
+ balde.visible=true;
+ let destX=jugador.position.x+Math.cos(yaw)*1.7-Math.sin(yaw)*.3;
+ let destZ=jugador.position.z-Math.sin(yaw)*1.7-Math.cos(yaw)*.3;
+ balde.position.x+=(destX-balde.position.x)*.18;
+ balde.position.z+=(destZ-balde.position.z)*.18;
+ posBalde.set(balde.position.x,0,balde.position.z);
+ balde.rotation.y=yaw;
+ for(let i=0;i<apoyos.length;i++){
+  if(apoyos[i].obj===balde){apoyos[i].x=balde.position.x;apoyos[i].z=balde.position.z;break;}
+ }
 }
 function limpiarMaquinas(){
  for(let i=0;i<maquinas.length;i++)scene.remove(maquinas[i].mesh);
@@ -2653,16 +2726,7 @@ function actualizarMaquinas(dt){
  if(acumMaquina<0.45)return;
  let paso=acumMaquina;acumMaquina=0;
  for(let i=0;i<maquinas.length;i++)absorber(maquinas[i],paso);
- if(maquinaArena.visible){
-  let tipo=siguienteTipoLibre();
-  seguidoraEstado.mesh=maquinaArena;
-  seguidoraEstado.tipo=tipo||seguidoraEstado.tipo;
-  seguidoraEstado.x=maquinaArena.position.x;
-  seguidoraEstado.z=maquinaArena.position.z;
-  if(tipo)absorber(seguidoraEstado,paso);
-  else seguidoraEstado.chupando=false;
-  seguidoraChupa=seguidoraEstado.chupando;
- }else{seguidoraChupa=false;seguidoraEstado.chupando=false;}
+ seguidoraChupa=false;seguidoraEstado.chupando=false;
  vaciarCinta();
 }
 function vaciarCinta(){
@@ -3046,21 +3110,24 @@ function vender(){
 function abrirTienda(){crearTienda();document.getElementById('tienda').style.display='block';}
 function crearTienda(){
  document.getElementById('infoTienda').innerHTML='💵 $'+fmt(plata)+' | '+nivel.nombre+
+  '<br>Sacaste <b>'+fmt(sacados)+'</b> granitos. Algunas cosas tienen candado hasta que saques más.'+
   '<br>⬆️ Mejoras hasta el <b>nivel '+nivel.maxMejora+'</b>'+
   (nivel.maxMejora<11?'<br><small>En una playa más difícil llegan más alto 👀</small>':' 👑');
  let c=document.getElementById('items');c.innerHTML='';
- mejoras.forEach(m=>{
+ let orden=mejoras.slice().sort((a,b)=>(a.id==='pala'?-1:b.id==='pala'?1:a.id==='balde'?-1:b.id==='balde'?1:0));
+ orden.forEach(m=>{
   let max=nivel.maxMejora,enMaximo=m.nivel>=max,costo=costoDe(m);
+  let candado=motivoCandado(m);
   let b=document.createElement('button');
-  b.className='item'+(m.nivel>=11?' maximo':'');b.disabled=enMaximo||plata<costo;
-  let siguiente=enMaximo?(m.nivel>=11?'👑 ¡NIVEL 11 MÁXIMO!':'🔒 Máximo aquí. Ve a una playa más difícil')
-   :('⬆️ Nivel '+(m.nivel+1)+': '+m.descSig(m.nivel+1)+' — $'+fmt(costo));
+  b.className='item'+(m.nivel>=11?' maximo':'')+(candado?' candado':'');b.disabled=!!candado||enMaximo||plata<costo;
+  let siguiente=candado?candado:(enMaximo?(m.nivel>=11?'👑 ¡NIVEL 11 MÁXIMO!':'🔒 Máximo aquí. Ve a una playa más difícil')
+   :('⬆️ Nivel '+(m.nivel+1)+': '+m.descSig(m.nivel+1)+' — $'+fmt(costo)));
   b.innerHTML=m.nombre+'<br><small><b>'+(m.nivel===0?'Sin comprar':'Nivel '+m.nivel+' / '+max+' '+'⭐'.repeat(m.nivel))+
    '</b> • '+m.desc(m.nivel)+'</small>'+
    '<div class="barraNivel"><div class="relleno" style="width:'+(m.nivel/max*100)+'%"></div></div>'+
    '<small>'+siguiente+'</small>';
   b.onclick=()=>{
-   if(m.nivel>=nivel.maxMejora||plata<costoDe(m))return;
+   if(motivoCandado(m)||m.nivel>=nivel.maxMejora||plata<costoDe(m))return;
    plata-=costoDe(m);m.nivel++;recalcular();actualizarVisuales();
    msg(m.nivel>=11?'👑 ¡¡'+m.nombre+' NIVEL 11!!':'⬆️ ¡'+m.nombre+' NIVEL '+m.nivel+'!');
    crearTienda();actualizar();
@@ -3201,6 +3268,7 @@ function animar(){
  actualizarCavarFx(dt);
  actualizarAspira(dt);
  seguirMaquina();
+ seguirBalde();
  actualizarMaquinas(dt);
  actualizarCinta(dt);
  actualizarBoton(false);

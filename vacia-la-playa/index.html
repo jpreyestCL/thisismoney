@@ -104,7 +104,9 @@ let NIVELES={
 };
 let ROCAS_Z=-10,LIMITE_Z=-7.6;
 let nivel=NIVELES.chica,TOTAL=nivel.total,sacados=0,enMano=0,enBalde=0,enHorno=0,derritiendo=false,vidrio=0,plata=0;
-let arenaMesh=null,arenaBase=null,arenaCentroZ=0,hoyos=[],modoJuego='';
+let arenaMesh=null,arenaBase=null,arenaCentroZ=0,hoyos=[],hoyoProf={},modoJuego='';
+let arenaL=78,arenaA=52,arenaSegX=96,arenaSegZ=48;
+const FONDO_ARENA=12,PASO_POZO=1.65,SUBIDA_MAX=.46;
 let enAire=false,velSalto=0;
 
 // ===== CONCHAS Y SU CALIDAD =====
@@ -1125,9 +1127,12 @@ function construirPlaya(){
     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.55,0.66,0.72),orilla);`);
  };
  let arena=new THREE.Mesh(arenaGeo,matSuelo);
+ arena.material.side=THREE.DoubleSide;
  arena.rotation.x=-Math.PI/2;arena.position.set(0,0,ROCAS_Z+A/2);
  arena.receiveShadow=true;mundo.add(arena);
- arenaMesh=arena;arenaCentroZ=ROCAS_Z+A/2;aplicarHoyos();
+ arenaMesh=arena;arenaCentroZ=ROCAS_Z+A/2;
+ arenaL=L;arenaA=A;arenaSegX=segX;arenaSegZ=segZ;
+ aplicarHoyos();
 
  const lotes=[[],[],[]];
  function agregarRoca(x,y,z,rx,ry,rz,sx,sy,sz){
@@ -1360,7 +1365,7 @@ function datosPartida(){
   clave:playaClave,sacados,enMano,enBalde,enHorno,vidrio,plata,
   conchas:conchasGuardadas.slice(),mejoras:mejoras.map(m=>m.nivel),
   x:jugador.position.x,z:jugador.position.z,yaw,pitch,horaDia,numeroDia,
-  hoyos:hoyos.slice(0,420),
+  hoyos:Object.keys(hoyoProf).map(k=>({i:+k,b:+(+hoyoProf[k]).toFixed(3)})),
   aspiraEnergia,aspiraRecarga
  };
 }
@@ -1382,7 +1387,9 @@ function aplicarDatos(d){
  if(d.mejoras)mejoras.forEach((m,i)=>{if(d.mejoras[i]!=null)m.nivel=d.mejoras[i];});
  horaDia=d.horaDia==null?.34:d.horaDia;numeroDia=d.numeroDia||1;
  yaw=d.yaw||0;pitch=d.pitch==null?-.18:d.pitch;
- hoyos=Array.isArray(d.hoyos)?d.hoyos.slice(0,420):[];
+ hoyos=Array.isArray(d.hoyos)?d.hoyos.slice(0,6000):[];
+ hoyoProf={};
+ hoyos.forEach(h=>{if(h&&h.i!=null)hoyoProf[h.i]=h.b;});
  aspiraEnergia=d.aspiraEnergia==null?ASPIRA_USO:Math.max(0,Math.min(ASPIRA_USO,d.aspiraEnergia));
  aspiraRecarga=d.aspiraRecarga==null?0:Math.max(0,d.aspiraRecarga);
  chupando=false;aspiraAcum=0;
@@ -1503,19 +1510,9 @@ function actualizarSuccionFx(dt){
 }
 function chuparArenaHoyo(x,z,granos){
  let g=Math.max(1,granos||1);
- let r=.7+Math.min(1.3,Math.log(g+1)*.18);
- let p=.06+Math.min(.28,Math.log(g+1)*.04);
- let cerca=null;
- for(let i=0;i<hoyos.length;i++){
-  if(Math.hypot(hoyos[i].x-x,hoyos[i].z-z)<.9){cerca=hoyos[i];break;}
- }
- let o=cerca;
- if(cerca){cerca.r=Math.min(2.1,cerca.r+.04);cerca.p=Math.min(.42,cerca.p+p*.28);}
- else{
-  if(hoyos.length>420)hoyos.shift();
-  o={x:x,z:z,r:r,p:p};hoyos.push(o);
- }
- pintarHoyo(o);
+ let paredChupa=puntoPared();
+ if(paredChupa)tocarArena(paredChupa.x,paredChupa.z,1.25,Math.min(.5,.06*g),zEn(jugador.position.x,jugador.position.z)+.15);
+ else tocarArena(jugador.position.x,jugador.position.z,1.05,Math.min(.55,.045*g),null);
 }
 function empezarChupar(){
  if(!aspiraApretado)return false;
@@ -1588,20 +1585,79 @@ function actualizarAspira(dt){
  actualizarSuccionFx(dt);
  pintarEnergiaAspira();
 }
-function profundidadHoyo(x,z){
- let h=0;
- for(let i=0;i<hoyos.length;i++){
-  let o=hoyos[i],d=Math.hypot(x-o.x,z-o.z);
-  if(d<o.r)h=Math.max(h,o.p*(1-d/o.r));
- }
- return h;
+function localArena(x,z){return {lx:x,ly:z-arenaCentroZ};}
+function idxArena(lx,ly){
+ let ix=Math.round((lx+arenaL/2)/arenaL*arenaSegX);
+ let iy=Math.round((ly+arenaA/2)/arenaA*arenaSegZ);
+ ix=Math.max(0,Math.min(arenaSegX,ix));
+ iy=Math.max(0,Math.min(arenaSegZ,iy));
+ return iy*(arenaSegX+1)+ix;
 }
-function sueloEn(x,z){return .32-profundidadHoyo(x,z);}
+function zEn(x,z){
+ if(!arenaMesh||!arenaBase)return 0;
+ let p=localArena(x,z);
+ return arenaMesh.geometry.attributes.position.getZ(idxArena(p.lx,p.ly));
+}
+function baseEn(x,z){
+ if(!arenaBase)return 0;
+ let p=localArena(x,z);
+ return arenaBase[idxArena(p.lx,p.ly)]||0;
+}
+function sueloEn(x,z){return .32-(baseEn(x,z)-zEn(x,z));}
+function anotarHoyo(i,z){
+ let b=arenaBase[i]-z;
+ if(b<0.02){delete hoyoProf[i];return;}
+ hoyoProf[i]=b;
+}
+function puntoPared(){
+ let fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+ let pies=sueloEn(jugador.position.x,jugador.position.z);
+ for(let d=.65;d<=1.15;d+=.25){
+  let x=jugador.position.x+fx*d,z=jugador.position.z+fz*d;
+  if(sueloEn(x,z)>pies+.55)return {x:x,z:z};
+ }
+ return null;
+}
+function hayParedAdelante(){return !!puntoPared();}
+function tocarArena(cx,cz,radio,cuanto,soloSobre){
+ if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
+ let pos=arenaMesh.geometry.attributes.position;
+ let col=arenaMesh.geometry.attributes.color;
+ let c=localArena(cx,cz);
+ let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ;
+ let ix0=Math.max(0,Math.floor((c.lx-radio+arenaL/2)/pasoX));
+ let ix1=Math.min(arenaSegX,Math.ceil((c.lx+radio+arenaL/2)/pasoX));
+ let iy0=Math.max(0,Math.floor((c.ly-radio+arenaA/2)/pasoY));
+ let iy1=Math.min(arenaSegZ,Math.ceil((c.ly+radio+arenaA/2)/pasoY));
+ let bajo=0,n=0,enFondo=0,mirados=0;
+ for(let iy=iy0;iy<=iy1;iy++){
+  for(let ix=ix0;ix<=ix1;ix++){
+   let lx=-arenaL/2+ix*pasoX,ly=-arenaA/2+iy*pasoY;
+   if(Math.hypot(lx-c.lx,ly-c.ly)>radio)continue;
+   let i=iy*(arenaSegX+1)+ix;
+   let z=pos.getZ(i);
+   if(soloSobre!=null&&z<soloSobre)continue;
+   mirados++;
+   let minZ=arenaBase[i]-FONDO_ARENA;
+   if(z<=minZ+.04){enFondo++;continue;}
+   let nz=Math.max(minZ,z-cuanto);
+   if(nz>=z-.01)continue;
+   pos.setZ(i,nz);
+   let t=Math.min(1,(arenaBase[i]-nz)/FONDO_ARENA);
+   let osc=1-t*.72;
+   col.setXYZ(i,osc*.72,osc*.58,osc*.42);
+   anotarHoyo(i,nz);
+   bajo=Math.max(bajo,z-nz);n++;
+  }
+ }
+ if(n){pos.needsUpdate=true;col.needsUpdate=true;arenaMesh.geometry.computeVertexNormals();}
+ return {bajo:bajo,fondo:mirados>0&&n===0&&enFondo===mirados,n:n};
+}
 function pintarHoyo(o){
  if(!arenaMesh||!arenaBase)return;
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
- let lx=o.x, ly=-(o.z-arenaCentroZ);
+ let lx=o.x, ly=o.z-arenaCentroZ;
  for(let i=0;i<pos.count;i++){
   let d=Math.hypot(pos.getX(i)-lx,pos.getY(i)-ly);
   if(d>=o.r)continue;
@@ -1619,34 +1675,38 @@ function aplicarHoyos(){
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
  for(let i=0;i<pos.count;i++){pos.setZ(i,arenaBase[i]);col.setXYZ(i,1,1,1);}
- for(let i=0;i<hoyos.length;i++)pintarHoyo(hoyos[i]);
+ Object.keys(hoyoProf).forEach(k=>{
+  let i=+k; if(i<0||i>=pos.count)return;
+  let nz=Math.max(arenaBase[i]-FONDO_ARENA,arenaBase[i]-hoyoProf[i]);
+  pos.setZ(i,nz);
+  let t=Math.min(1,(arenaBase[i]-nz)/FONDO_ARENA);
+  let osc=1-t*.72;
+  col.setXYZ(i,osc*.72,osc*.58,osc*.42);
+ });
+ for(let i=0;i<hoyos.length;i++)if(hoyos[i]&&hoyos[i].i==null&&hoyos[i].r)pintarHoyo(hoyos[i]);
  pos.needsUpdate=true;col.needsUpdate=true;
  arenaMesh.geometry.computeVertexNormals();
 }
 function cavarHoyo(x,z,granos){
- if(hoyoCreciendo){hoyoCreciendo.o.r=hoyoCreciendo.r1;hoyoCreciendo.o.p=hoyoCreciendo.p1;pintarHoyo(hoyoCreciendo.o);hoyoCreciendo=null;}
- let g=Math.max(1,granos||1);
- let r=1.05+Math.min(3.1,Math.log(g+1)*.5);
- let p=.32+Math.min(1.45,Math.log(g+1)*.3);
- let cerca=null;
- for(let i=0;i<hoyos.length;i++){
-  if(Math.hypot(hoyos[i].x-x,hoyos[i].z-z)<.7){cerca=hoyos[i];break;}
+ let px=jugador.position.x,pz=jugador.position.z;
+ let pared=puntoPared();
+ if(pared){
+  let r=tocarArena(pared.x,pared.z,1.35,1.2,zEn(px,pz)+.25);
+  lanzarArenaFx(pared.x,pared.z,jugador.position.y+.4);
+  msg(r.n? '🪨 Sacaste arena del lado. Avanza y sigue cavando la pared para subir.':'🪨 Ese lado ya está a la altura de tus pies.');
+  return;
  }
- let o=cerca;
- if(cerca){cerca.r=Math.min(3.6,cerca.r+.16);cerca.p=Math.min(1.7,cerca.p+p*.4);}
- else{
-  if(hoyos.length>420)hoyos.shift();
-  o={x:x,z:z,r:r,p:p};hoyos.push(o);
- }
- hoyoCreciendo={o:o,r0:Math.max(.25,o.r*.25),p0:Math.max(.06,o.p*.2),r1:o.r,p1:o.p,t:0};
- o.r=hoyoCreciendo.r0;o.p=hoyoCreciendo.p0;pintarHoyo(o);
- lanzarArenaFx(x,z);
+ let r=tocarArena(px,pz,1.05,PASO_POZO,null);
+ lanzarArenaFx(px,pz,jugador.position.y);
+ if(r.fondo||r.n===0)msg('🪨 Llegaste al fondo. Aquí se acaba la arena.');
+ else msg('🕳️ Cavaste hacia abajo. Para subir, mira una pared y cava los lados.');
 }
-function lanzarArenaFx(x,z){
+function lanzarArenaFx(x,z,y){
+ let alto=y==null?0.2:y+0.05;
  for(let i=0;i<arenaFx.length;i++){
   let f=arenaFx[i];
   f.m.visible=true;f.vida=.55+Math.random()*.25;
-  f.m.position.set(x+(Math.random()-.5)*.4,.12,z+(Math.random()-.5)*.4);
+  f.m.position.set(x+(Math.random()-.5)*.4,alto,z+(Math.random()-.5)*.4);
   f.v.set((Math.random()-.5)*1.6,1.4+Math.random()*1.3,(Math.random()-.5)*1.6);
  }
 }
@@ -1710,7 +1770,7 @@ function empezar(clave,opts){
    pintarPlayas();return;
   }
   reanudar=clave===playaClave&&sacados>0&&sacados<TOTAL;
-  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;hoyos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;}
+  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;hoyos=[];hoyoProf={};aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;}
   playaClave=clave;nivel=NIVELES[clave];TOTAL=nivel.total;
  }
  granitoMano.visible=false;
@@ -1896,20 +1956,16 @@ function actualizarBoton(forzar){
  else if(nivelDe('aspiradora')>0)elAccion.innerHTML='🧹<br>CHUPAR';
  else elAccion.innerHTML=(nivelDe('pala')>0?'🪏':'✋')+'<br>AGARRAR';
 }
-let cavando=0,avisoRocas=0;
+let cavando=0,avisoRocas=0,avisoPared=0;
 function cavarConClic(){
  if(nivelDe('aspiradora')>0&&aspiraRecarga<=0){empezarChupar();return;}
  cavando=1;
- if(enMano>0){
-  if(!desenterrarCerca())msg(tieneBalde?'Ya llevas arena. Al BALDE 🪣 o al HORNO con E':'Ya llevas granitos. Al HORNO con E 🔥');
-  actualizar();
-  return;
- }
- enMano=Math.min(puedoAgarrar,TOTAL-sacados);sacados+=enMano;
- cavarHoyo(jugador.position.x,jugador.position.z,enMano);
- granitoMano.visible=nivelDe('pala')===0;
- if(nivelDe('pala')>0)palaFP.getObjectByName('arenita').visible=true;
- msg(enMano===1&&puedoAgarrar===1?'Sacaste 1 grano con la mano. Al HORNO con E 🔥':'Agarraste '+fmt(enMano)+' granito(s). '+(tieneBalde?'Al BALDE 🪣':'Al HORNO con E 🔥'));
+ let cupo=Math.max(0,puedoAgarrar-enMano);
+ let n=Math.min(cupo,TOTAL-sacados);
+ if(n>0){enMano+=n;sacados+=n;}
+ granitoMano.visible=nivelDe('pala')===0&&enMano>0;
+ if(nivelDe('pala')>0&&enMano>0)palaFP.getObjectByName('arenita').visible=true;
+ cavarHoyo(jugador.position.x,jugador.position.z,Math.max(1,n));
  desenterrarCerca();
  let probabilidad=.13*suerteLupaDe(nivelDe('lupa'));
  if(Math.random()<probabilidad){
@@ -1960,15 +2016,12 @@ elAccion.addEventListener('click',()=>{
  let z=zonaActual();
  if(z==='playa'){
   cavando=1;
-  if(enMano>0){
-   if(!desenterrarCerca())msg(tieneBalde?'Ya llevas arena. Al BALDE 🪣':'Ya llevas granitos. Al HORNO 🔥');
-   return;
-  }
-  enMano=Math.min(puedoAgarrar,TOTAL-sacados);sacados+=enMano;
-  cavarHoyo(jugador.position.x,jugador.position.z,enMano);
-  granitoMano.visible=nivelDe('pala')===0;
-  if(nivelDe('pala')>0)palaFP.getObjectByName('arenita').visible=true;
-  msg(enMano===1&&puedoAgarrar===1?'Sacaste 1 grano con la mano.':'Agarraste '+fmt(enMano)+' granito(s). '+(tieneBalde?'Al BALDE 🪣':'Al HORNO 🔥'));
+  let cupo=Math.max(0,puedoAgarrar-enMano);
+  let n=Math.min(cupo,TOTAL-sacados);
+  if(n>0){enMano+=n;sacados+=n;}
+  granitoMano.visible=nivelDe('pala')===0&&enMano>0;
+  if(nivelDe('pala')>0&&enMano>0)palaFP.getObjectByName('arenita').visible=true;
+  cavarHoyo(jugador.position.x,jugador.position.z,Math.max(1,n));
   desenterrarCerca();
   let probabilidad=.13*suerteLupaDe(nivelDe('lupa'));
   if(Math.random()<probabilidad){
@@ -2127,13 +2180,25 @@ function animar(){
    nuevoZ=LIMITE_Z;
    if(t-avisoRocas>4){avisoRocas=t;msg('🪨 ¡Hasta aquí! Las rocas son tu límite con el mar 🌊');}
   }
-  jugador.position.x=Math.max(-nivel.largo/2+1.6,Math.min(nivel.largo/2-1.6,nuevoX));
-  jugador.position.z=Math.min(ROCAS_Z+nivel.ancho-2.2,nuevoZ);
+  nuevoX=Math.max(-nivel.largo/2+1.6,Math.min(nivel.largo/2-1.6,nuevoX));
+  nuevoZ=Math.min(ROCAS_Z+nivel.ancho-2.2,nuevoZ);
+  let pisoAqui=sueloEn(jugador.position.x,jugador.position.z);
+  if(sueloEn(nuevoX,nuevoZ)>pisoAqui+SUBIDA_MAX){
+   let soloZ=sueloEn(jugador.position.x,nuevoZ)<=pisoAqui+SUBIDA_MAX;
+   let soloX=sueloEn(nuevoX,jugador.position.z)<=pisoAqui+SUBIDA_MAX;
+   if(soloZ&&!soloX)nuevoX=jugador.position.x;
+   else if(soloX&&!soloZ)nuevoZ=jugador.position.z;
+   else if(!soloX&&!soloZ){
+    nuevoX=jugador.position.x;nuevoZ=jugador.position.z;
+    if(t-avisoPared>3.5){avisoPared=t;msg('🧱 La pared está muy alta. Mira el lado y cava para poder subir.');}
+   }
+  }
+  jugador.position.x=nuevoX;
+  jugador.position.z=nuevoZ;
   jugador.rotation.y=yaw;
   paso+=.34*velocidad*k;
   brazoIzq.rotation.x=Math.sin(paso)*.9;brazoDer.rotation.x=-Math.sin(paso)*.9;
   piernaIzq.rotation.x=-Math.sin(paso)*.85;piernaDer.rotation.x=Math.sin(paso)*.85;
-  jugador.position.y=.32+Math.abs(Math.sin(paso))*.1;
   jugador.rotation.z=Math.sin(paso)*.035;
  }else if(cavando>0){
   cavando-=.028*k;
@@ -2145,15 +2210,17 @@ function animar(){
   const d=Math.pow(.85,k);
   brazoIzq.rotation.x*=d;brazoDer.rotation.x*=d;
   piernaIzq.rotation.x*=d;piernaDer.rotation.x*=d;
-  jugador.position.y=.32+Math.sin(t*2.2)*.018;
   jugador.rotation.z*=Math.pow(.9,k);
  }
  let suelo=sueloEn(jugador.position.x,jugador.position.z);
+ let bob=largo>.12?Math.abs(Math.sin(paso))*.08:Math.sin(t*2.2)*.018;
  if(enAire){
   velSalto-=.02*k;
   jugador.position.y+=velSalto*k;
-  if(jugador.position.y<=suelo){jugador.position.y=suelo;enAire=false;velSalto=0;}
- }else jugador.position.y=suelo;
+  if(jugador.position.y<=suelo+bob){jugador.position.y=suelo+bob;enAire=false;velSalto=0;}
+ }else if(jugador.position.y>suelo+.4){
+  enAire=true;velSalto=0;
+ }else jugador.position.y=suelo+bob;
  actualizarCavarFx(dt);
  actualizarAspira(dt);
  seguirMaquina();

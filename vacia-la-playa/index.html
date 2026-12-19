@@ -61,6 +61,7 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <div id="eligePlaya">
 <button class="nivel" id="btnContinuar" style="display:none;background:linear-gradient(90deg,#0f766e,#115e59)" onclick="continuarPartida()">▶️ CONTINUAR<small>Retoma la playa, la plata, las herramientas y las conchas guardadas</small></button>
 <p id="avisoPlayas" style="display:none">Termina la playa que empezaste para elegir otro tamaño.</p>
+<div id="listaMundos"></div>
 <button class="nivel" id="nivelChica" onclick="empezar('chica')">🏖️ PLAYA CHICA<small>100.000 granitos • Cada grano vale $1 • Mejoras hasta NIVEL 5<br>🐚 Conchas bajo la arena</small></button>
 <button class="nivel" id="nivelMediana" onclick="empezar('mediana')">🏖️🏖️ PLAYA MEDIANA<small>2.000.000 de granitos • Cada grano vale $1 • Mejoras hasta NIVEL 8<br>🐚 Más conchas raras 💜</small></button>
 <button class="nivel" id="nivelExtrema" onclick="empezar('extrema')">🔥 PLAYA EXTREMADAMENTE DIFÍCIL<small>10.000.000 de granitos • Cada grano vale $1 • Mejoras hasta NIVEL 11 👑<br>🐚 ¡Conchas épicas y legendarias! ✨👑</small></button>
@@ -790,6 +791,7 @@ function botarMundo(){
  meshPerla=[];meshAnillo=[];meshDisco=[];llamas=[];botellas=[];faroles=[];conchas=[];espumaDatos=[];palmas=[];
  apoyos=[];rocaLista=[];pastoLista=[];estrellaLista=[];
  if(ultimo&&ultimo.mesh){scene.remove(ultimo.mesh);ultimo.mesh=null;}
+ ultimo=null;
  if(gentePlaya){scene.remove(gentePlaya);gentePlaya=null;}
 }
 
@@ -1593,16 +1595,69 @@ function datosPartida(){
   ultimo:ultimo?{fase:ultimo.fase,x:ultimo.x,z:ultimo.z}:null
  };
 }
+function leerLibro(){
+ try{
+  let libro=JSON.parse(localStorage.getItem('vacia_playa_mundos')||'null');
+  if(libro&&libro.mundos)return libro;
+ }catch(e){}
+ try{
+  let viejo=JSON.parse(localStorage.getItem('vacia_playa')||'null');
+  if(viejo&&viejo.clave&&NIVELES[viejo.clave]){
+   let libro={actual:viejo.clave,plata:viejo.plata||0,vidrio:viejo.vidrio||0,conchas:viejo.conchas,mejoras:viejo.mejoras,mundos:{}};
+   libro.mundos[viejo.clave]=viejo;
+   return libro;
+  }
+ }catch(e){}
+ return {actual:null,plata:0,vidrio:0,conchas:[0,0,0,0,0],mejoras:null,mundos:{}};
+}
+function mundoTerminado(d){
+ if(!d)return false;
+ let total=NIVELES[d.clave]?NIVELES[d.clave].total:0;
+ return !!(d.playaAvisada||(d.ultimo&&d.ultimo.fase==='horno')||(total&&d.sacados>=total));
+}
+function mundoPendiente(libro){
+ if(!libro||!libro.mundos)return null;
+ let claves=Object.keys(libro.mundos);
+ for(let i=0;i<claves.length;i++){
+  let d=libro.mundos[claves[i]];
+  if(d&&!mundoTerminado(d))return claves[i];
+ }
+ return null;
+}
+function partidaDeMundo(libro,clave){
+ let d=libro&&libro.mundos&&libro.mundos[clave];
+ if(!d)return null;
+ let copia={};
+ for(let k in d)copia[k]=d[k];
+ copia.clave=clave;
+ copia.plata=libro.plata||0;
+ copia.vidrio=libro.vidrio||0;
+ if(libro.conchas)copia.conchas=libro.conchas;
+ if(libro.mejoras)copia.mejoras=libro.mejoras;
+ return copia;
+}
 function guardarPartida(){
  if(!playaClave)return;
- try{localStorage.setItem('vacia_playa',JSON.stringify(datosPartida()));}catch(e){}
+ try{
+  let libro=leerLibro();
+  libro.actual=playaClave;
+  libro.plata=plata;libro.vidrio=vidrio;
+  libro.conchas=conchasGuardadas.slice();
+  libro.mejoras=mejoras.map(m=>m.nivel);
+  libro.mundos[playaClave]=datosPartida();
+  localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));
+  localStorage.setItem('vacia_playa',JSON.stringify(datosPartida()));
+ }catch(e){msg('No se pudo guardar. El navegador no tiene más espacio.');}
 }
 function cargarPartida(){
- try{
-  let d=JSON.parse(localStorage.getItem('vacia_playa')||'null');
-  if(!d||!d.clave||!NIVELES[d.clave])return null;
-  return d;
- }catch(e){return null;}
+ let libro=leerLibro();
+ let clave=libro.actual;
+ if(!clave||!libro.mundos[clave]){
+  let claves=Object.keys(libro.mundos||{});
+  clave=claves.length?claves[0]:null;
+ }
+ if(!clave)return null;
+ return partidaDeMundo(libro,clave);
 }
 function aplicarDatos(d){
  plata=d.plata||0;vidrio=d.vidrio||0;
@@ -1621,21 +1676,31 @@ function aplicarDatos(d){
  if(enHorno>0)derretir();
 }
 function pintarPlayas(){
+ let libro=leerLibro();
  let d=cargarPartida();
  let btn=document.getElementById('btnContinuar');
  if(btn)btn.style.display=d?'block':'none';
- let bloqueado=!!(playaClave&&sacados<TOTAL);
+ let pendiente=mundoPendiente(libro);
  ['chica','mediana','extrema'].forEach(id=>{
   let b=document.getElementById('nivel'+id.charAt(0).toUpperCase()+id.slice(1));
   if(!b)return;
-  let otra=playaClave&&id!==playaClave;
-  b.disabled=!!(bloqueado&&otra);
-  b.style.opacity=(bloqueado&&otra)?'.4':'1';
+  let guardado=libro.mundos[id];
+  let bloquear=!!(pendiente&&pendiente!==id&&!guardado);
+  b.disabled=bloquear;
+  b.style.opacity=bloquear?'.4':'1';
+  let chico=b.querySelector('small');
+  if(chico){
+   if(!chico.dataset.base)chico.dataset.base=chico.textContent;
+   if(guardado&&mundoTerminado(guardado))chico.textContent='Mundo guardado • playa vacía. Tócala para volver.';
+   else if(guardado)chico.textContent='Mundo guardado • quedan granos. Tócala para seguir.';
+   else chico.textContent=chico.dataset.base;
+  }
  });
  let aviso=document.getElementById('avisoPlayas');
  if(aviso){
-  aviso.style.display=bloqueado?'block':'none';
-  aviso.textContent='Termina '+(nivel&&nivel.nombre?nivel.nombre:'esta playa')+' para elegir otro tamaño.';
+  aviso.style.display=pendiente?'block':'none';
+  let nom=pendiente&&NIVELES[pendiente]?NIVELES[pendiente].nombre:'esta playa';
+  aviso.textContent='Termina '+nom+' para empezar otro tamaño. Los mundos que ya tienes se quedan guardados.';
  }
 }
 function abrirMenuPlayas(){
@@ -2483,13 +2548,21 @@ function empezar(clave,opts){
   nivel=NIVELES[clave];TOTAL=nivel.total;
   aplicarDatos(opts.datos);
  }else{
-  if(playaClave&&clave!==playaClave&&sacados<TOTAL){
-   msg('Vacía esta playa antes de elegir otra de otro tamaño.');
+  if(playaClave)guardarPartida();
+  let libro=leerLibro();
+  if(libro.mundos[clave]){
+   empezar(clave,{continuar:true,datos:partidaDeMundo(libro,clave)});
+   return;
+  }
+  let pendiente=mundoPendiente(libro);
+  if(pendiente&&pendiente!==clave){
+   msg('Termina '+(NIVELES[pendiente]?NIVELES[pendiente].nombre:'esta playa')+' antes de empezar otra. Los mundos guardados no se borran.');
    pintarPlayas();return;
   }
-  reanudar=clave===playaClave&&sacados>0&&sacados<TOTAL;
-  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;playaAvisada=false;sitioMaquina=0;ultimo=null;}
-  else maquinasPos=maquinas.map(m=>({x:m.x,z:m.z}));
+  sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;playaAvisada=false;sitioMaquina=0;ultimo=null;
+  if(libro.mejoras)mejoras.forEach((m,i)=>{if(libro.mejoras[i]!=null)m.nivel=libro.mejoras[i];});
+  if(libro.conchas&&libro.conchas.length===5)conchasGuardadas=libro.conchas.slice();
+  plata=libro.plata||plata;vidrio=libro.vidrio||vidrio;
   playaClave=clave;nivel=NIVELES[clave];TOTAL=nivel.total;
  }
  granitoMano.visible=false;

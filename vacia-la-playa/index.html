@@ -1474,7 +1474,7 @@ function actualizarVisuales(){
 }
 
 function ponerSitioHorno(){
- if(enCiudad)posHorno.set(-5.4,0,2.2);
+ if(enCiudad)posHorno.set(-7.2,0,10.4);
  else posHorno.set(20,0,7);
 }
 function construirPlaya(){
@@ -3315,6 +3315,21 @@ function alturaPuente(x,z){
 function pisoDe(x,z){let a=alturaPuente(x,z);return a==null?sueloEn(x,z):a;}
 const CUERPO=.4;
 function pegaEn(x,z,cx,cz,radio){return Math.hypot(x-cx,z-cz)<radio+CUERPO;}
+function sacarDelHorno(){
+ if(!horno||!jugador)return;
+ let r=2.7*(horno.scale.x||1)+CUERPO+.08;
+ let dx=jugador.position.x-posHorno.x,dz=jugador.position.z-posHorno.z,d=Math.hypot(dx,dz);
+ if(d>=r)return;
+ if(d<.05){dx=1;dz=0;d=1;}
+ let nx=posHorno.x+dx/d*r, nz=posHorno.z+dz/d*r;
+ if(chocaCosa(nx,nz)){
+  let cx=enCiudad?AIRE_INICIO.x-posHorno.x:0, cz=enCiudad?AIRE_INICIO.z-posHorno.z:1;
+  let cd=Math.hypot(cx,cz)||1;
+  nx=posHorno.x+cx/cd*r; nz=posHorno.z+cz/cd*r;
+ }
+ jugador.position.x=nx;
+ jugador.position.z=nz;
+}
 function chocaCosa(x,z){
  if(horno&&pegaEn(x,z,posHorno.x,posHorno.z,2.7*(horno.scale.x||1)))return true;
  if(balde&&balde.visible&&pegaEn(x,z,balde.position.x,balde.position.z,.78))return true;
@@ -4180,6 +4195,7 @@ function animar(){
   if(teclas['arrowup'])pitch=Math.min(.9,pitch+.03*k);
   if(teclas['arrowdown'])pitch=Math.max(-1.15,pitch-.03*k);
  }
+ sacarDelHorno();
  let adel=-joyY,lad=joyX;
  if(teclas['w'])adel+=1;
  if(teclas['s'])adel-=1;

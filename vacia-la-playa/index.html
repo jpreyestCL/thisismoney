@@ -20,9 +20,12 @@ body{overflow:hidden;background:#87ceeb}canvas{display:block}
 #tiendaBtn{position:fixed;right:14px;bottom:14px;padding:14px 20px;border:none;border-radius:24px;background:#15803d;color:#fff;font-weight:bold;font-size:17px;z-index:11}
 #venderBtn{position:fixed;left:14px;bottom:14px;padding:14px 18px;border:none;border-radius:24px;background:#2563eb;color:#fff;font-weight:bold;font-size:16px;z-index:11}
 #menuBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;padding:14px 16px;border:none;border-radius:24px;background:#7c3aed;color:#fff;font-weight:bold;z-index:11}
+#colocarBtn{position:fixed;left:14px;bottom:70px;padding:12px 16px;border:none;border-radius:20px;background:#c2410c;color:#fff;font-weight:bold;font-size:15px;z-index:11}
+#baldeBtn{display:none;position:fixed;left:14px;bottom:118px;padding:12px 16px;border:none;border-radius:20px;background:#be123c;color:#fff;font-weight:bold;font-size:15px;z-index:11}
+body.celular #baldeBtn{bottom:228px}
 #tienda{display:none;position:fixed;inset:56px 12px 60px;background:rgba(255,255,255,.97);border-radius:22px;z-index:20;padding:16px;overflow-y:auto;text-align:center}
 .item{width:100%;margin:7px 0;padding:13px;border:none;border-radius:16px;background:linear-gradient(#fff7d6,#ffe29a);font-weight:bold;font-size:16px;box-shadow:0 3px 0 #b45309;text-align:left}
-.item:disabled{opacity:.5}.item small{display:block;color:#555;margin-top:3px;font-weight:normal}
+.item:disabled{opacity:.5}.item.candado{background:linear-gradient(#e5e7eb,#cbd5e1);box-shadow:0 3px 0 #64748b}.item small{display:block;color:#555;margin-top:3px;font-weight:normal}
 .item .barraNivel{background:#e5e7eb;height:13px;border-radius:10px;margin-top:7px;overflow:hidden}
 .item .relleno{height:100%;background:linear-gradient(90deg,#22c55e,#f59e0b,#dc2626)}
 .item.maximo{background:linear-gradient(#fef08a,#facc15)}
@@ -44,6 +47,17 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
  background:rgba(255,255,255,.96);border-radius:24px;padding:18px 24px;text-align:center;font-weight:bold;
  font-size:22px;box-shadow:0 12px 34px rgba(0,0,0,.45);pointer-events:none;transition:transform .22s}
 #avisoConcha.muestra{transform:translate(-50%,-50%) scale(1)}
+#mira{display:none;position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.72);box-shadow:0 0 0 1px rgba(255,255,255,.7);z-index:12;pointer-events:none}
+#trago{display:none;position:fixed;inset:0;background:#020617;z-index:40;opacity:0;pointer-events:none}
+#aguaCiudad{display:none;position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(14,90,130,.05),rgba(2,28,52,.42));z-index:8;pointer-events:none}
+#alertaAire{display:none;position:fixed;inset:0;background:rgba(180,0,0,.38);z-index:18;pointer-events:none;box-shadow:inset 0 0 80px #7f1d1d}
+#alertaAire b{position:absolute;left:12px;right:12px;top:42%;text-align:center;color:#fff;font-size:22px;text-shadow:0 2px 0 #7f1d1d}
+#clavePuerta{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#0f172a;color:#e2e8f0;border:3px solid #f97316;border-radius:18px;padding:16px;z-index:28;text-align:center;min-width:240px}
+#clavePuerta .teclas{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin-top:10px}
+#clavePuerta button{padding:12px;border:none;border-radius:12px;background:#1e293b;color:#fff;font-weight:bold;font-size:18px}
+#barraAspira{display:none;height:12px;border-radius:8px;margin-top:6px;background:#1e293b;overflow:hidden}
+#rellenoAspira{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#facc15);transition:width .08s linear}
+#txtAspira{font-size:13px;margin-top:3px}
 </style>
 </head>
 <body>
@@ -51,12 +65,13 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <h1>🏖️ VACÍA LA PLAYA 3D</h1>
 <p>✨ GRÁFICOS ULTRA ✨ 🌅 Día y noche 🌙<br>🪨 Las rocas son tu límite • 🐚 ¡Busca conchas!</p>
 <div id="eligeModo">
-<button class="nivel" id="modoPc" onclick="elegirModo('pc')">💻 COMPUTADOR<small>WASD camina • Flechas mueven la cámara • Espacio salta • Clic cava • E deja en el horno</small></button>
-<button class="nivel" id="modoCel" onclick="elegirModo('celular')">📱 CELULAR<small>Joystick para caminar • Arrastra para mirar • Botón para cavar</small></button>
+<button class="nivel" id="modoPc" onclick="elegirModo('pc')">💻 COMPUTADOR<small>WASD camina • Flechas mueven la cámara • Espacio salta • El puntito del centro es la mira • Clic cava donde apuntas • Mantén clic para chupar • E deja en el horno • B: el balde te sigue o se queda • las máquinas aparecen en el puente</small></button>
+<button class="nivel" id="modoCel" onclick="elegirModo('celular')">📱 CELULAR<small>Joystick para caminar • Arrastra para mirar • El puntito del centro es la mira • Botón para cavar donde apuntas • Mantén para chupar • el botón del balde lo deja seguirte o quieto</small></button>
 </div>
 <div id="eligePlaya">
 <button class="nivel" id="btnContinuar" style="display:none;background:linear-gradient(90deg,#0f766e,#115e59)" onclick="continuarPartida()">▶️ CONTINUAR<small>Retoma la playa, la plata, las herramientas y las conchas guardadas</small></button>
 <p id="avisoPlayas" style="display:none">Termina la playa que empezaste para elegir otro tamaño.</p>
+<div id="listaMundos"></div>
 <button class="nivel" id="nivelChica" onclick="empezar('chica')">🏖️ PLAYA CHICA<small>100.000 granitos • Cada grano vale $1 • Mejoras hasta NIVEL 5<br>🐚 Conchas bajo la arena</small></button>
 <button class="nivel" id="nivelMediana" onclick="empezar('mediana')">🏖️🏖️ PLAYA MEDIANA<small>2.000.000 de granitos • Cada grano vale $1 • Mejoras hasta NIVEL 8<br>🐚 Más conchas raras 💜</small></button>
 <button class="nivel" id="nivelExtrema" onclick="empezar('extrema')">🔥 PLAYA EXTREMADAMENTE DIFÍCIL<small>10.000.000 de granitos • Cada grano vale $1 • Mejoras hasta NIVEL 11 👑<br>🐚 ¡Conchas épicas y legendarias! ✨👑</small></button>
@@ -71,12 +86,21 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 ✋ <span id="manoTxt">0</span> | 🪣 <span id="baldeTxt">sin balde</span> | 🔥 <span id="hornoTxt">0</span> |
 🥛 <span id="vidrioTxt">0</span> | 💵 $<span id="plataTxt">0</span> | ⬆️ Máx <span id="maxTxt">5</span><br>
 <span id="conchasHud">🐚 Conchas: ninguna todavía</span>
+<div id="barraAspira"><div id="rellenoAspira"></div></div>
+<div id="txtAspira"></div>
 </div>
 <div id="msg">👀 Primera persona. Las conchas están enterradas: párate encima y cava. Esc guarda y sale.</div>
+<div id="mira"></div>
+<div id="trago"></div>
+<div id="aguaCiudad"></div>
+<div id="alertaAire"><b>🔴 SIN AIRE<br>Busca un espacio con aire</b></div>
+<div id="clavePuerta"><div id="claveTitulo">Puerta averiada</div><div id="claveVista">_ _ _</div><div class="teclas" id="claveTeclas"></div><button onclick="cerrarClave()" style="margin-top:10px;background:#7f1d1d">Cerrar</button></div>
 <div id="avisoConcha"></div>
 <div id="joy"><div id="stick"></div></div>
 <button id="accion">✋<br>AGARRAR</button>
 <button id="venderBtn" onclick="vender()">💵 VENDER</button>
+<button id="colocarBtn" onclick="colocarMaquina()">🚜 COLOCAR</button>
+<button id="baldeBtn" onclick="alternarBalde()">🪣 ME SIGUE</button>
 <button id="menuBtn" onclick="abrirMenuPlayas()">🏖️ PLAYAS</button>
 <button id="tiendaBtn" onclick="abrirTienda()">🛒 TIENDA</button>
 <div id="tienda"><h2>🛒 MEJORAS</h2><p id="infoTienda" style="font-weight:bold;margin:6px"></p>
@@ -93,13 +117,23 @@ const elAccion=document.getElementById('accion');
 let textoReloj='', pctSol=-1, lamparaEncendida=null, zonaVista='';
 
 let NIVELES={
- chica:{nombre:"🏖️ Playa Chica",total:100000,largo:78,ancho:52,maxMejora:5,suerteConchas:1},
- mediana:{nombre:"🏖️🏖️ Playa Mediana",total:2000000,largo:150,ancho:78,maxMejora:8,suerteConchas:1.8},
- extrema:{nombre:"🔥 Playa EXTREMA",total:10000000,largo:240,ancho:108,maxMejora:11,suerteConchas:3.2}
+ chica:{nombre:"🏖️ Playa Chica",total:100000,largo:128,ancho:86,maxMejora:5,suerteConchas:1,conchas:6},
+ mediana:{nombre:"🏖️🏖️ Playa Mediana",total:2000000,largo:240,ancho:128,maxMejora:8,suerteConchas:1.8,conchas:10},
+ extrema:{nombre:"🔥 Playa EXTREMA",total:10000000,largo:360,ancho:168,maxMejora:11,suerteConchas:3.2,conchas:14}
 };
+const NIVEL_CIUDAD={nombre:"🛸 Nave estrellada",total:250000,largo:108,ancho:78,maxMejora:11,suerteConchas:1,conchas:0};
+let enCiudad=false,ciudadVacia=false,tragando=0,cofresCiudad=[],murosCiudad=[],ciudadGrupo=null,aguaTecho=null,burbujasCiudad=null;
+const TECHO_NAVE=4.05,ARENA_NAVE=3.82,AIRE_TRAJE=55,PRECIO_PUERTA=250;
+const AIRE_INICIO={x:0,z:6,r:9.2};
+const ZONAS_AIRE=[AIRE_INICIO,{x:-28,z:36,r:6.4},{x:28,z:36,r:6.4}];
+let puertasNave=[],puertaClave=null,claveEscrita='',trajeAire=0,sinAireT=0,naveGuardada=false;
 let ROCAS_Z=-10,LIMITE_Z=-7.6;
-let nivel=NIVELES.chica,TOTAL=nivel.total,sacados=0,enMano=0,enBalde=0,enHorno=0,derritiendo=false,vidrio=0,plata=0;
-let arenaMesh=null,arenaBase=null,arenaCentroZ=0,hoyos=[],modoJuego='';
+let nivel=NIVELES.chica,TOTAL=nivel.total,sacados=0,enMano=0,enBalde=0,enHorno=0,enCinta=0,derritiendo=false,vidrio=0,plata=0;
+let arenaMesh=null,arenaBase=null,arenaCentroZ=0,hoyos=[],hoyoProf={},modoJuego='';
+let arenaL=78,arenaA=52,arenaSegX=96,arenaSegZ=48,arenaSuma=0,arenaLleno=1,playaAvisada=false;
+let tiempoJuego=0,tiempoFinal=null,tiempoMarca=0;
+const FONDO_ARENA=4,SUBIDA_MAX=.46;
+let maquinas=[],maquinasPos=[],acumMaquina=0,avisoMaquina=0;
 let enAire=false,velSalto=0;
 
 // ===== CONCHAS Y SU CALIDAD =====
@@ -146,48 +180,194 @@ function recogerConcha(indiceCalidad,comoFue){
 }
 
 let mejoras=[
- {id:'balde',nombre:"🪣 Balde de castillo",nivel:0,costoBase:15,desc:n=>n===0?"Balde rojo de playa":"Caben "+fmt(capacidadBaldeDe(n)),descSig:n=>"Caben "+fmt(capacidadBaldeDe(n))},
+ {id:'balde',nombre:"🪣 Balde de castillo",nivel:0,costoBase:15,desc:n=>n===0?"Solo con la pala. B o el botón: te sigue o se queda":"Caben "+fmt(capacidadBaldeDe(n))+" • solo con la pala",descSig:n=>"Caben "+fmt(capacidadBaldeDe(n))},
  {id:'pala',nombre:"🪏 Pala",nivel:0,costoBase:40,desc:n=>n===0?"Pala de playa":(n>=3?"Pala de metal: sacas "+fmt(poderPalaDe(n)):"Sacas "+fmt(poderPalaDe(n))+" por vez"),descSig:n=>n>=3?"Pala de metal: sacas "+fmt(poderPalaDe(n))+" por vez":"Sacas "+fmt(poderPalaDe(n))+" por vez"},
- {id:'guantes',nombre:"🧤 Guantes",nivel:0,costoBase:25,desc:n=>"+"+fmt(poderGuantesDe(n))+" por vez",descSig:n=>"+"+fmt(poderGuantesDe(n))+" por vez"},
+ {id:'guantes',nombre:"🧤 Guantes",nivel:0,costoBase:25,desc:n=>n===0?"1 clic saca 1 grano. Luego al horno":"La mano lleva "+fmt(capacidadManoDe(n))+", 1 por clic",descSig:n=>"La mano lleva "+fmt(capacidadManoDe(n))+" granitos"},
  {id:'horno',nombre:"🔥 Horno grande",nivel:0,costoBase:60,desc:n=>"Caben "+fmt(capacidadHornoDe(n)),descSig:n=>"Caben "+fmt(capacidadHornoDe(n))},
  {id:'rapido',nombre:"⚡ Horno rápido",nivel:0,costoBase:90,desc:n=>"Derrite en "+(tiempoDe(n)/1000).toFixed(1)+" seg",descSig:n=>"Derrite en "+(tiempoDe(n)/1000).toFixed(1)+" seg"},
  {id:'puesto',nombre:"🏪 Puesto bonito",nivel:0,costoBase:80,desc:n=>"Cada grano vale $1",descSig:n=>"Cada grano sigue valiendo $1"},
  {id:'botas',nombre:"🩴 Chalas rápidas",nivel:0,costoBase:50,desc:n=>"Velocidad x"+velocidadDe(n).toFixed(1),descSig:n=>"Velocidad x"+velocidadDe(n).toFixed(1)},
  {id:'lupa',nombre:"🔍 Ojo para conchas",nivel:0,costoBase:70,
-  desc:n=>n===0?"Encuentras conchas más seguido cavando":"Suerte de conchas x"+suerteLupaDe(n).toFixed(1),
-  descSig:n=>"Suerte de conchas x"+suerteLupaDe(n).toFixed(1)},
+  desc:n=>n===0?"Encuentras conchas enterradas un poco más lejos":"Alcance para desenterrar x"+suerteLupaDe(n).toFixed(1),
+  descSig:n=>"Alcance para desenterrar x"+suerteLupaDe(n).toFixed(1)},
  {id:'aspiradora',nombre:"🧹 Aspiradora de arena",nivel:0,costoBase:110,
-  desc:n=>n===0?"La arrastras y chupa más arena":"Chupa "+fmt(poderAspiraDe(n))+" por vez",
-  descSig:n=>"Chupa "+fmt(poderAspiraDe(n))+" por vez"},
+  desc:n=>n===0?"Mantén apretado para chupar. Caben 1.200":"Caben "+fmt(capacidadAspiraDe(n))+" • chupa "+fmt(ritmoAspiraDe(n))+" por segundo",
+  descSig:n=>"Chupa "+fmt(ritmoAspiraDe(n))+"/s • caben "+fmt(capacidadAspiraDe(n))},
  {id:'palaMetal',nombre:"⛏️ Pala de metal",nivel:0,costoBase:150,
   desc:n=>n===0?"Pala de acero en la mano":"Sacas "+fmt(poderMetalDe(n))+" por vez",
   descSig:n=>"Sacas "+fmt(poderMetalDe(n))+" por vez"},
- {id:'maquina',nombre:"🚜 Máquina de arena",nivel:0,costoBase:220,
-  desc:n=>n===0?"Una máquina que saca mucha arena":"Saca "+fmt(poderMaquinaDe(n))+" por vez",
-  descSig:n=>"Saca "+fmt(poderMaquinaDe(n))+" por vez"}
+ {id:'maquina',nombre:"🚜 Excavadora",nivel:0,costoBase:220,
+  desc:n=>descAuto('maquina',n),descSig:n=>sigAuto('maquina',n)},
+ {id:'retro',nombre:"🏗️ Retroexcavadora",nivel:0,costoBase:340,
+  desc:n=>descAuto('retro',n),descSig:n=>sigAuto('retro',n)},
+ {id:'cargador',nombre:"🚛 Cargador frontal",nivel:0,costoBase:280,
+  desc:n=>descAuto('cargador',n),descSig:n=>sigAuto('cargador',n)},
+ {id:'topadora',nombre:"🟧 Topadora",nivel:0,costoBase:460,
+  desc:n=>descAuto('topadora',n),descSig:n=>sigAuto('topadora',n)},
+ {id:'traje',nombre:"🤿 Traje para respirar",nivel:0,costoBase:3500,
+  desc:n=>n===0?"Bajo el agua respiras mientras tenga batería":"Batería de "+AIRE_TRAJE+" segundos. En el aire se recarga",
+  descSig:n=>"Puedes respirar bajo el agua"}
 ];
 function nivelDe(id){return mejoras.find(m=>m.id===id).nivel;}
 function capacidadBaldeDe(n){return n===0?0:Math.round(20*Math.pow(2.15,n-1));}
 function poderPalaDe(n){return n===0?0:Math.round(3*Math.pow(2.3,n-1));}
 function poderGuantesDe(n){return n===0?0:Math.round(Math.pow(2,n-1));}
-function poderAspiraDe(n){return n===0?0:Math.round(6*Math.pow(1.9,n-1));}
+function ritmoAspiraDe(n){return n===0?0:Math.round(28*Math.pow(1.72,n-1));}
+function capacidadManoDe(n){return 1+Math.max(0,n)*4;}
+function capacidadMaquinaDe(n){return n<=0?0:Math.round(1000*Math.pow(1.6,n-1));}
+function capacidadAspiraDe(n){return n<=0?0:Math.round(1200*Math.pow(1.7,n-1));}
 function poderMetalDe(n){return n===0?0:Math.round(12*Math.pow(2.05,n-1));}
 function poderMaquinaDe(n){return n===0?0:Math.round(40*Math.pow(2.2,n-1));}
+const FICHA_MAQUINA={
+ maquina:{nombre:'Excavadora',emoji:'🚜',base:10,mul:1.62,color:0xf59e0b,radio:1.5,hoyo:.014},
+ retro:{nombre:'Retroexcavadora',emoji:'🏗️',base:16,mul:1.68,color:0xeab308,radio:1.9,hoyo:.02},
+ cargador:{nombre:'Cargador frontal',emoji:'🚛',base:13,mul:1.64,color:0x0284c7,radio:1.4,hoyo:.012},
+ topadora:{nombre:'Topadora',emoji:'🟧',base:20,mul:1.6,color:0xc2410c,radio:2.2,hoyo:.01}
+};
+function tiposMaquina(){return ['maquina','retro','cargador','topadora'];}
+function ritmoTipo(id,n){let f=FICHA_MAQUINA[id];return !f||n<=0?0:Math.round(f.base*Math.pow(f.mul,n-1));}
+function ritmoMaquinaDe(n){return ritmoTipo('maquina',n);}
+function descAuto(id,n){
+ if(n===0)return 'Al comprarla aparece en el puente, detrás de las rocas. Chupa arena y la cinta la lleva al horno';
+ return 'Colocas '+n+' • chupa '+fmt(ritmoTipo(id,n))+' granitos/s y la cinta los lleva al horno';
+}
+function sigAuto(id,n){return n+' • chupa '+fmt(ritmoTipo(id,n))+'/s hacia la cinta';}
 function capacidadHornoDe(n){return Math.round(10*Math.pow(2.2,n));}
 function tiempoDe(n){return Math.max(250,3000*Math.pow(.78,n));}
 function precioDe(n){return 1;}
 function velocidadDe(n){return 1+n*.16;}
 function suerteLupaDe(n){return 1+n*.55;}
 function costoDe(m){return Math.round(m.costoBase*Math.pow(2.6,m.nivel));}
-let puedoAgarrar=1,tieneBalde=false,capacidadBalde=0,capacidadHorno=10,tiempoDerretir=3000,precioVidrio=5,velocidad=1;
+const DESBLOQUEO={
+ pala:{granos:0},
+ balde:{granos:30,pide:'pala'},
+ guantes:{granos:80,pide:'pala'},
+ botas:{granos:180,pide:'balde'},
+ horno:{granos:260,pide:'balde'},
+ rapido:{granos:450,pide:'horno'},
+ lupa:{granos:600,pide:'balde'},
+ puesto:{granos:900,pide:'horno'},
+ palaMetal:{granos:1400,pide:'pala'},
+ aspiradora:{granos:2200,pide:'palaMetal'},
+ maquina:{granos:300000,pide:'aspiradora'},
+ cargador:{granos:300000,pide:'maquina'},
+ retro:{granos:300000,pide:'maquina'},
+ topadora:{granos:300000,pide:'retro'},
+ traje:{granos:0}
+};
+function escalaGranos(){return Math.max(1,Math.sqrt((TOTAL||100000)/100000));}
+function granosDesbloqueo(granos){
+ if(!granos)return 0;
+ let total=TOTAL||100000;
+ // 300.000 es para la mediana y la extrema. En la chica se achica: si no, la playa se acaba antes.
+ if(granos>=300000&&total<300000)return Math.max(1,Math.round(granos*total/2000000));
+ if(granos>=300000)return granos;
+ return Math.round(granos*escalaGranos());
+}
+function granosParaMejora(m){
+ let d=DESBLOQUEO[m.id]||{granos:0};
+ let base=granosDesbloqueo(d.granos||0);
+ if(m.nivel<=0)return base;
+ // Cada mejora pide un poco más, sin saltar de golpe a cientos de miles.
+ let paso=Math.max(Math.round(40*escalaGranos()),Math.round((base||80)*.2));
+ return base+m.nivel*paso;
+}
+function motivoCandado(m){
+ if(m.id==='traje'&&!enCiudad)return '🔒 El traje se compra en la nave';
+ if(enCiudad&&FICHA_MAQUINA[m.id])return '🔒 En la nave no hay máquinas';
+ let d=DESBLOQUEO[m.id]||{};
+ if(d.pide&&nivelDe(d.pide)<1){
+  let previa=mejoras.find(x=>x.id===d.pide);
+  return '🔒 Primero compra '+(previa?previa.nombre:'lo anterior');
+ }
+ let falta=granosParaMejora(m)-sacados;
+ if(falta>0)return '🔒 Saca '+fmt(granosParaMejora(m))+' granitos';
+ return '';
+}
+function mejoraLibre(m){return !motivoCandado(m);}
+let puedoAgarrar=1,capacidadCarga=1,tieneBalde=false,capacidadBalde=0,capacidadHorno=10,tiempoDerretir=3000,precioVidrio=5,velocidad=1;
+let baldeSigue=true;
+const ASPIRA_USO=20,ASPIRA_RECARGA=10;
+let aspiraEnergia=ASPIRA_USO,aspiraRecarga=0,chupando=false,aspiraApretado=false,aspiraAcum=0,avisoAspira=0,capacidadAspira=0,ritmoAspira=0;
+function palaLista(){return nivelDe('pala')>0;}
+function aspiraLista(){return palaLista()&&nivelDe('aspiradora')>0&&aspiraRecarga<=0;}
+function baldeSirve(){return tieneBalde&&palaLista()&&!aspiraLista();}
+function cercaDelBalde(){return !!(balde&&Math.hypot(jugador.position.x-posBalde.x,jugador.position.z-posBalde.z)<4.2);}
+function enArenaDePlaya(){
+ let p=jugador.position;
+ if(Math.hypot(p.x-posHorno.x,p.z-posHorno.z)<5.4)return false;
+ return p.z>LIMITE_Z-1&&p.z<ROCAS_Z+nivel.ancho;
+}
+function pintarBotonBalde(){
+ let b=document.getElementById('baldeBtn');
+ if(!b)return;
+ b.style.display=tieneBalde?'block':'none';
+ b.textContent=baldeSigue?'🪣 ME SIGUE':'🪣 QUIETO';
+}
+function alternarBalde(){
+ if(!tieneBalde)return;
+ baldeSigue=!baldeSigue;
+ pintarBotonBalde();
+ msg(baldeSigue?'🪣 El balde te sigue. Con la pala, E lo llena.':'🪣 El balde se queda quieto. Acércate con la pala para echarle arena.');
+ guardarPartida();
+}
+function modoCarga(){
+ // Sin la pala comprada se cava con la mano: un grano. La aspiradora y la pala de metal no cuentan.
+ if(!palaLista())return 'mano';
+ // Mientras la aspiradora se recarga, el clic vuelve a ser la pala.
+ if(aspiraLista())return 'aspira';
+ if(nivelDe('palaMetal')>0)return 'metal';
+ return 'pala';
+}
+function granosPorClic(){
+ if(!palaLista())return 1;
+ if(aspiraLista())return ritmoAspira;
+ if(nivelDe('palaMetal')>0)return poderMetalDe(nivelDe('palaMetal'));
+ return poderPalaDe(nivelDe('pala'));
+}
 function recalcular(){
  tieneBalde=nivelDe('balde')>0;capacidadBalde=capacidadBaldeDe(nivelDe('balde'));
- puedoAgarrar=1+poderPalaDe(nivelDe('pala'))+poderGuantesDe(nivelDe('guantes'))+poderAspiraDe(nivelDe('aspiradora'))+poderMetalDe(nivelDe('palaMetal'))+poderMaquinaDe(nivelDe('maquina'));
+ capacidadAspira=capacidadAspiraDe(nivelDe('aspiradora'));ritmoAspira=ritmoAspiraDe(nivelDe('aspiradora'));
+ let modo=modoCarga();
+ if(palaLista()&&nivelDe('aspiradora')>0){
+  // La bolsa sigue siendo la de la aspiradora. El clic, mientras se recarga, es de la pala.
+  capacidadCarga=capacidadAspira;
+  puedoAgarrar=granosPorClic();
+ }else if(modo==='metal'){puedoAgarrar=poderMetalDe(nivelDe('palaMetal'));capacidadCarga=puedoAgarrar;}
+ else if(modo==='pala'){puedoAgarrar=poderPalaDe(nivelDe('pala'));capacidadCarga=puedoAgarrar;}
+ else{puedoAgarrar=1;capacidadCarga=capacidadManoDe(nivelDe('guantes'));}
  capacidadHorno=capacidadHornoDe(nivelDe('horno'));tiempoDerretir=tiempoDe(nivelDe('rapido'));
  precioVidrio=precioDe(nivelDe('puesto'));velocidad=velocidadDe(nivelDe('botas'));
 }
 function fmt(n){return Math.floor(n).toLocaleString('es-CL')}
 function msg(t){document.getElementById('msg').textContent=t;}
+function sumarTiempoJuego(){
+ let ahora=performance.now();
+ if(tiempoMarca&&elMenu.style.display==='none'&&!document.hidden&&tiempoFinal==null){
+  tiempoJuego+=Math.min(1,(ahora-tiempoMarca)/1000);
+ }
+ tiempoMarca=ahora;
+}
+function cerrarTiempo(){
+ sumarTiempoJuego();
+ if(tiempoFinal==null)tiempoFinal=tiempoJuego;
+}
+function textoTiempo(seg){
+ let t=Math.max(0,Math.floor(seg==null?0:seg));
+ let h=Math.floor(t/3600),m=Math.floor((t%3600)/60),s=t%60;
+ let horas=h===1?'1 hora':h+' horas';
+ let minutos=m===1?'1 minuto':m+' minutos';
+ let segundos=s===1?'1 segundo':s+' segundos';
+ let totalMin=Math.floor(t/60);
+ let minTot=totalMin===1?'1 minuto':totalMin+' minutos';
+ let segTot=t===1?'1 segundo':t+' segundos';
+ let cuando=totalMin===0?'Lo pasaste en menos de un minuto.':'Lo pasaste en el minuto '+totalMin+'.';
+ return cuando+' Tiempo: '+horas+', '+minutos+' y '+segundos+'. En total: '+minTot+' y '+segTot+'.';
+}
+function fraseTiempo(){
+ if(tiempoFinal==null&&!(tiempoJuego>0))return '';
+ return ' '+textoTiempo(tiempoFinal!=null?tiempoFinal:tiempoJuego);
+}
 function plastico(c){return new THREE.MeshPhysicalMaterial({color:c,roughness:.24,clearcoat:.85,clearcoatRoughness:.25});}
 function marcar(o){o.userData.compartida=true;return o;}
 
@@ -236,23 +416,31 @@ function texturaCanvas(tam,dibujar,repX,repY,lineal){
 const ARENA_S=512;
 const lienzoArena=document.createElement('canvas');lienzoArena.width=lienzoArena.height=ARENA_S;
 const ga=lienzoArena.getContext('2d');
-ga.fillStyle='#e4bc72';ga.fillRect(0,0,ARENA_S,ARENA_S);
-for(let i=0;i<28;i++){
- const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=40+Math.random()*110;
+ga.fillStyle='#d2b483';ga.fillRect(0,0,ARENA_S,ARENA_S);
+for(let i=0;i<14;i++){
+ const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=40+Math.random()*80;
  const grd=ga.createRadialGradient(x,y,0,x,y,r);
- grd.addColorStop(0,['#f6de9a','#d7a45a','#f3c56a','#c4893c'][i%4]);
- grd.addColorStop(1,'rgba(228,188,114,0)');
+ grd.addColorStop(0,['rgba(226,196,140,.4)','rgba(176,142,96,.28)','rgba(210,176,124,.32)'][i%3]);
+ grd.addColorStop(1,'rgba(210,180,131,0)');
  ga.fillStyle=grd;ga.beginPath();ga.arc(x,y,r,0,7);ga.fill();
 }
-for(let i=0;i<14000;i++){
- const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=.7+Math.random()*2.1;
- ga.fillStyle=Math.random()<.45?'#fff0c2':(Math.random()<.5?'#c9843a':'#f0d08a');
- ga.globalAlpha=.28+Math.random()*.55;
+const imgArena=ga.getImageData(0,0,ARENA_S,ARENA_S);
+for(let y=0;y<ARENA_S;y++){
+ for(let x=0;x<ARENA_S;x++){
+  const o=(y*ARENA_S+x)*4;
+  const grano=(Math.random()-.5)*46;
+  const onda=Math.sin(y*.22+Math.sin(x*.035)*1.8)*11+Math.sin(x*.05+y*.02)*4;
+  imgArena.data[o]=Math.max(0,Math.min(255,imgArena.data[o]+grano+onda));
+  imgArena.data[o+1]=Math.max(0,Math.min(255,imgArena.data[o+1]+grano*.9+onda*.75));
+  imgArena.data[o+2]=Math.max(0,Math.min(255,imgArena.data[o+2]+grano*.65+onda*.4));
+ }
+}
+ga.putImageData(imgArena,0,0);
+for(let i=0;i<2200;i++){
+ const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=.6+Math.random()*1.3;
+ ga.fillStyle=Math.random()<.45?'rgba(138,108,68,.45)':(Math.random()<.5?'rgba(244,226,186,.5)':'rgba(168,132,84,.4)');
  ga.beginPath();ga.arc(x,y,r,0,7);ga.fill();
 }
-ga.globalAlpha=.22;ga.strokeStyle='#a56b2e';ga.lineWidth=2;
-for(let i=0;i<16;i++){ga.beginPath();for(let x=0;x<=ARENA_S;x+=8)ga.lineTo(x,i*32+Math.sin(x*.03+i)*6);ga.stroke();}
-ga.globalAlpha=1;
 const pixelesArena=ga.getImageData(0,0,ARENA_S,ARENA_S).data;
 function texDeLienzo(canvas,repX,repY,lineal){
  let t=new THREE.CanvasTexture(canvas);
@@ -261,7 +449,7 @@ function texDeLienzo(canvas,repX,repY,lineal){
  t.encoding=lineal?THREE.LinearEncoding:THREE.sRGBEncoding;
  return t;
 }
-let texArena=texDeLienzo(lienzoArena,10,5,false);
+let texArena=texDeLienzo(lienzoArena,16,10,false);
 const lienzoNormal=document.createElement('canvas');lienzoNormal.width=lienzoNormal.height=ARENA_S;
 const lienzoRug=document.createElement('canvas');lienzoRug.width=lienzoRug.height=ARENA_S;
 const gn=lienzoNormal.getContext('2d'), gr=lienzoRug.getContext('2d');
@@ -277,13 +465,41 @@ for(let y=0;y<ARENA_S;y++)for(let x=0;x<ARENA_S;x++){
  const len=Math.hypot(nx,ny,nz)||1; nx/=len;ny/=len;nz/=len;
  const o=(y*ARENA_S+x)*4;
  imgN.data[o]=(nx*.5+.5)*255; imgN.data[o+1]=(ny*.5+.5)*255; imgN.data[o+2]=(nz*.5+.5)*255; imgN.data[o+3]=255;
- const grano=Math.min(1,Math.abs(dx)+Math.abs(dy))/40;
- const rug=Math.round((.78-grano*.35)*255);
+ const grano=Math.min(1,Math.abs(dx)+Math.abs(dy))/28;
+ const rug=Math.round((.86-grano*.22)*255);
  imgR.data[o]=imgR.data[o+1]=imgR.data[o+2]=rug; imgR.data[o+3]=255;
 }
 gn.putImageData(imgN,0,0);gr.putImageData(imgR,0,0);
-let texArenaNormal=texDeLienzo(lienzoNormal,10,5,true);
-let texArenaRug=texDeLienzo(lienzoRug,10,5,true);
+let texArenaNormal=texDeLienzo(lienzoNormal,16,10,true);
+let texArenaRug=texDeLienzo(lienzoRug,16,10,true);
+// Tierra del fondo: terrones cafés, no grano de arena.
+const lienzoTierra=document.createElement('canvas');lienzoTierra.width=lienzoTierra.height=256;
+const gt=lienzoTierra.getContext('2d');
+gt.fillStyle='#6a4328';gt.fillRect(0,0,256,256);
+for(let i=0;i<90;i++){
+ const x=Math.random()*256,y=Math.random()*256,r=8+Math.random()*28;
+ const grd=gt.createRadialGradient(x,y,0,x,y,r);
+ grd.addColorStop(0,['rgba(92,56,30,.55)','rgba(122,78,42,.4)','rgba(74,46,26,.5)'][i%3]);
+ grd.addColorStop(1,'rgba(106,67,40,0)');
+ gt.fillStyle=grd;gt.beginPath();gt.arc(x,y,r,0,7);gt.fill();
+}
+const imgTierra=gt.getImageData(0,0,256,256);
+for(let y=0;y<256;y++){
+ for(let x=0;x<256;x++){
+  const o=(y*256+x)*4;
+  const grano=(Math.random()-.5)*28;
+  imgTierra.data[o]=Math.max(0,Math.min(255,imgTierra.data[o]+grano));
+  imgTierra.data[o+1]=Math.max(0,Math.min(255,imgTierra.data[o+1]+grano*.7));
+  imgTierra.data[o+2]=Math.max(0,Math.min(255,imgTierra.data[o+2]+grano*.4));
+ }
+}
+gt.putImageData(imgTierra,0,0);
+for(let i=0;i<700;i++){
+ const x=Math.random()*256,y=Math.random()*256,r=.7+Math.random()*1.8;
+ gt.fillStyle=Math.random()<.5?'rgba(58,36,20,.45)':'rgba(138,92,52,.35)';
+ gt.beginPath();gt.arc(x,y,r,0,7);gt.fill();
+}
+let texTierra=texDeLienzo(lienzoTierra,7,5,false);
 let texRoca=texturaCanvas(256,(g,s)=>{
  g.fillStyle='#6e7683';g.fillRect(0,0,s,s);
  for(let i=0;i<260;i++){g.fillStyle=['#565e6b','#858e9c','#454c58','#98a2b0','#3f6b4f'][Math.floor(Math.random()*5)];g.globalAlpha=.25+Math.random()*.5;g.beginPath();g.ellipse(Math.random()*s,Math.random()*s,6+Math.random()*30,4+Math.random()*18,Math.random()*3,0,7);g.fill();}
@@ -391,7 +607,7 @@ solLuz.shadow.camera.top=55;solLuz.shadow.camera.bottom=-55;
 solLuz.shadow.camera.near=1;solLuz.shadow.camera.far=220;
 solLuz.shadow.bias=-0.0006;solLuz.shadow.radius=2;
 scene.add(solLuz);scene.add(solLuz.target);
-let lunaLuz=new THREE.DirectionalLight(0x93c5fd,0);lunaLuz.position.set(-30,45,-45);scene.add(lunaLuz);
+let lunaLuz=new THREE.DirectionalLight(0xc5d7f5,0);lunaLuz.position.set(-30,45,-45);scene.add(lunaLuz);scene.add(lunaLuz.target);
 let sol=new THREE.Mesh(new THREE.SphereGeometry(9,24,16),new THREE.MeshBasicMaterial({color:0xfff3b0,fog:false}));scene.add(sol);
 let luna=new THREE.Group();
 luna.add(new THREE.Mesh(new THREE.SphereGeometry(6.5,24,16),new THREE.MeshBasicMaterial({color:0xf8fafc,fog:false})));
@@ -442,6 +658,7 @@ function actualizarCielo(dt){
  mezclarHacia(cieloUniforms.colorArriba.value,a.cArriba,b.cArriba,u);
  mezclarHacia(cieloUniforms.colorHorizonte.value,a.cHoriz,b.cHoriz,u);
  scene.fog.color.copy(cieloUniforms.colorHorizonte.value);
+ if(enCiudad)pintarAmbienteCiudad();
  luzCielo.intensity=a.luz+(b.luz-a.luz)*u;
  mezclarHacia(matNube.color,a.cNube,b.cNube,u);
  let anguloSol=(horaDia-.25)/.5*Math.PI;
@@ -462,8 +679,16 @@ function actualizarCielo(dt){
  let anguloLuna=((horaDia+.25)%1)/.5*Math.PI;
  _dirLuna.set(Math.cos(anguloLuna),Math.sin(anguloLuna),-.55).normalize();
  luna.position.copy(_dirLuna).multiplyScalar(375);luna.lookAt(0,0,0);luna.visible=_dirLuna.y>-.05;
+ lunaLuz.position.set(jugador.position.x+_dirLuna.x*90,Math.max(10,_dirLuna.y*90),jugador.position.z+_dirLuna.z*90);
+ lunaLuz.target.position.copy(jugador.position);
  oscuridadActual=THREE.MathUtils.clamp(1-(luzCielo.intensity-.17)/.72,0,1);
- lunaLuz.intensity=oscuridadActual*.42;
+ lunaLuz.intensity=oscuridadActual*.58;
+ // De noche la luna viene de lado y el relieve fuerte del grano se vuelve un ruido áspero.
+ // Se baja solo de noche; de día la arena sigue igual.
+ if(arenaMesh){
+  let relieve=1.15-oscuridadActual*.82;
+  arenaMesh.material.normalScale.set(relieve,relieve);
+ }
  estrellasMat.opacity=oscuridadActual;estrellas.rotation.y+=dt*.004;
  if(M.matAmpolleta){
   M.matBrilloFarol.opacity=oscuridadActual*.55;
@@ -486,18 +711,19 @@ function actualizarCielo(dt){
  if(pct!==pctSol){pctSol=pct;elSol.style.left=(horaDia*100)+'%';}
  if(fase!==faseAnterior){
   if(faseAnterior!==''){
-   if(fase==='Atardecer')msg('🌇 ¡Atardecer! Las conchas brillan en la arena...');
-   else if(fase==='Noche')msg('🌙 Noche: las conchas buenas se ven brillando ✨');
-   else if(fase==='Amanecer')msg('🌅 ¡Amanecer del día '+numeroDia+'! El mar dejó conchas nuevas 🐚');
+   if(fase==='Atardecer')msg('🌇 ¡Atardecer! Las conchas siguen escondidas bajo la arena.');
+   else if(fase==='Noche')msg('🌙 Noche: hay que cavar para encontrar las conchas.');
+   else if(fase==='Amanecer')msg('🌅 ¡Amanecer del día '+numeroDia+'! El mar dejó conchas enterradas 🐚');
   }
   faseAnterior=fase;
  }
 }
 
 const M={};
-let mundo=null,espumaDatos=[],palmas=[],faroles=[],aguaUniforms=null;
+let mundo=null,espumaDatos=[],palmas=[],faroles=[],postesFarol=[],aguaUniforms=null;
 let balde,arenaBalde,castilloArena,horno,llamas=[],fuegoLuz=null,boca=null,botellas=[];
 let rocasMeshes=[],espumaMesh=null,monticuloMesh=null,pastoMesh=null,estrellaMallas=[];
+let apoyos=[],rocaLista=[],pastoLista=[],estrellaLista=[];
 let palmaTronco=null,palmaHojas=null,palmaCocos=null;
 let meshCapa=[],meshRayas=[],meshBisagra=[],meshPerla=[],meshAnillo=[],meshDisco=[];
 let puntosDestellos=null,destelloPos=null,destelloCol=null;
@@ -651,7 +877,7 @@ function asegurarModelos(){
   sombra.rotation.x=-Math.PI/2;sombra.position.y=.025;s.add(sombra);
   const toalla=new THREE.Mesh(M.geoToalla,M.matsColor[i]);
   toalla.position.set(1.8,.04,.8);toalla.receiveShadow=true;s.add(toalla);
-  s.rotation.z=.04;M.plantillas.push(s);
+  s.rotation.z=.04;s.userData.poste=true;M.plantillas.push(s);
  }
  M.geoPoste=marcar(new THREE.CylinderGeometry(.09,.12,3.6,10));
  M.matPoste=marcar(new THREE.MeshStandardMaterial({color:0x374151,metalness:.75,roughness:.35}));
@@ -741,7 +967,12 @@ function botarMundo(){
  palmaTronco=palmaHojas=palmaCocos=null;espumaMesh=null;monticuloMesh=null;pastoMesh=null;
  puntosDestellos=null;destelloPos=null;destelloCol=null;
  rocasMeshes=[];estrellaMallas=[];meshCapa=[];meshRayas=[];meshBisagra=[];
- meshPerla=[];meshAnillo=[];meshDisco=[];llamas=[];botellas=[];faroles=[];conchas=[];espumaDatos=[];palmas=[];
+ meshPerla=[];meshAnillo=[];meshDisco=[];llamas=[];botellas=[];faroles=[];postesFarol=[];conchas=[];espumaDatos=[];palmas=[];
+ apoyos=[];rocaLista=[];pastoLista=[];estrellaLista=[];
+ if(ultimo&&ultimo.mesh){scene.remove(ultimo.mesh);ultimo.mesh=null;}
+ ultimo=null;
+ if(gentePlaya){scene.remove(gentePlaya);gentePlaya=null;}
+ if(flechasUltimo)flechasUltimo.visible=false;
 }
 
 function crearFarol(x,z){
@@ -754,7 +985,7 @@ function crearFarol(x,z){
  brillo.scale.set(3.4,3.4,1);brillo.position.y=3.75;g.add(brillo);
  const techoF=new THREE.Mesh(M.geoTechoFarol,M.matTechoFarol);techoF.position.y=4.16;g.add(techoF);
  const luz=new THREE.PointLight(0xffcc77,0,18,1.6);luz.position.y=3.75;g.add(luz);
- g.position.set(x,0,z);mundo.add(g);faroles.push(luz);
+ g.position.set(x,0,z);mundo.add(g);faroles.push(luz);postesFarol.push({x:x,z:z});apoyar(g,0);
 }
 function pintarDestello(i,q){
  if(!destelloCol)return;
@@ -768,7 +999,7 @@ function apagarDestello(i){
 }
 function escribirConcha(c,inst,t){
  const q=c.calidad, esc=.85+q*.22;
- const y=-.78+Math.sin(t*1.1+c.fase)*.01;
+ const y=c.y;
  const pulso=1+Math.sin(t*3.4+c.fase)*.22;
  matrizEn(meshCapa[q],inst,c.x,y,c.z,0,c.rot,0,esc,esc,esc);
  matrizEn(meshRayas[q],inst,c.x,y,c.z,0,c.rot,0,esc,esc,esc);
@@ -792,6 +1023,16 @@ function escribirConcha(c,inst,t){
   destelloPos[o+2]=c.z+(-ox*sn+oz*cs)*esc;
  }
 }
+function alturaConcha(x,z){return (arenaMesh?zEn(x,z):0)+.14;}
+function caerConcha(c,dt){
+ let suelo=alturaConcha(c.x,c.z);
+ if(c.y==null)c.y=suelo+.7;
+ if(c.y>suelo+.015){
+  c.vy=(c.vy||0)+14*dt;
+  c.y-=c.vy*dt;
+  if(c.y<=suelo){c.y=suelo;c.vy=0;}
+ }else{c.y=suelo;c.vy=0;}
+}
 function actualizarConchas(dt,t){
  if(!conchas.length||!M.matCapa)return;
  const usados=[0,0,0,0,0];
@@ -803,9 +1044,13 @@ function actualizarConchas(dt,t){
    c.calidad=sortearCalidad();
    c.x=-nivel.largo/2+2.5+Math.random()*(nivel.largo-5);
    c.z=LIMITE_Z+.8+Math.random()*(nivel.ancho-7);
-   c.rot=Math.random()*6.28;c.fase=Math.random()*6.28;c.viva=true;
-   pintarDestello(i,c.calidad);
-  }else c.rot+=dt*(c.calidad>=2?.35:.12);
+   c.rot=Math.random()*6.28;c.fase=Math.random()*6.28;c.viva=true;c.enterrada=true;
+   c.y=null;c.vy=0;
+   apagarDestello(i);
+  }
+  if(c.enterrada){apagarDestello(i);continue;}
+  caerConcha(c,dt);
+  c.rot+=dt*(c.calidad>=2?.35:.12);
   escribirConcha(c,usados[c.calidad]++,t);
  }
  for(let q=0;q<5;q++){
@@ -844,14 +1089,85 @@ function actualizarEspumas(t){
  }
  espumaMesh.instanceMatrix.needsUpdate=true;
 }
+function sueloArena(x,z){
+ if(!arenaMesh)return 0;
+ let p=localArena(x,z);
+ if(Math.abs(p.lx)>arenaL/2||Math.abs(p.ly)>arenaA/2)return null;
+ return zEn(x,z);
+}
+function caerHasta(item,dt,suelo){
+ if(suelo==null)return;
+ if(item.y==null)item.y=suelo;
+ if(item.y>suelo+.02){
+  item.vy=(item.vy||0)+16*dt;
+  item.y-=item.vy*dt;
+  if(item.y<=suelo){item.y=suelo;item.vy=0;}
+ }else{item.y=suelo;item.vy=0;}
+}
+function apoyar(obj,extra){
+ apoyos.push({obj:obj,x:obj.position.x,z:obj.position.z,extra:extra||0,y:null,vy:0});
+}
+function caerTodo(dt){
+ for(let i=0;i<apoyos.length;i++){
+  let a=apoyos[i];
+  if(a.muerto)continue;
+  let s=sueloArena(a.x,a.z);
+  if(s==null)continue;
+  caerHasta(a,dt,s+a.extra);
+  a.obj.position.y=a.y;
+ }
+ let tocados=[];
+ function marcar(m){if(tocados.indexOf(m)<0)tocados.push(m);}
+ for(let i=0;i<rocaLista.length;i++){
+  let r=rocaLista[i];
+  if(r.muerto){matrizEn(r.mesh,r.i,r.x,-80,r.z,r.rx,r.ry,r.rz,0,0,0);marcar(r.mesh);continue;}
+  let s=sueloArena(r.x,r.z);
+  if(s==null)continue;
+  caerHasta(r,dt,s+r.y0);
+  matrizEn(r.mesh,r.i,r.x,r.y,r.z,r.rx,r.ry,r.rz,r.sx,r.sy,r.sz);
+  marcar(r.mesh);
+ }
+ for(let i=0;i<pastoLista.length;i++){
+  let p=pastoLista[i];
+  if(p.muerto){matrizEn(pastoMesh,p.i,p.x,-80,p.z,0,0,0,0,0,0);marcar(pastoMesh);continue;}
+  let s=sueloArena(p.x,p.z);
+  if(s==null)continue;
+  caerHasta(p,dt,s+p.y0);
+  matrizEn(pastoMesh,p.i,p.x,p.y,p.z,p.rx,0,p.rz,1,p.sy,1);
+  marcar(pastoMesh);
+ }
+ for(let i=0;i<estrellaLista.length;i++){
+  let e=estrellaLista[i];
+  if(e.muerto){matrizEn(e.mesh,e.i,e.x,-80,e.z,0,e.rot,0,0,0,0);marcar(e.mesh);continue;}
+  let s=sueloArena(e.x,e.z);
+  if(s==null)continue;
+  caerHasta(e,dt,s);
+  matrizEn(e.mesh,e.i,e.x,e.y,e.z,0,e.rot,0,1,1,1);
+  marcar(e.mesh);
+ }
+ for(let i=0;i<palmas.length;i++){
+  let p=palmas[i];
+  if(p.muerto)continue;
+  let s=sueloArena(p.x,p.z);
+  if(s==null)continue;
+  caerHasta(p,dt,s);
+ }
+ for(let i=0;i<tocados.length;i++)tocados[i].instanceMatrix.needsUpdate=true;
+}
 function actualizarPalmas(t){
  if(!palmaTronco)return;
  for(let i=0;i<palmas.length;i++){
   const p=palmas[i];
   const sway=Math.sin(t*1.25+i)*.028;
-  matrizEn(palmaTronco,i,p.x,0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
-  matrizEn(palmaHojas,i,p.x,0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
-  matrizEn(palmaCocos,i,p.x,0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
+  if(p.muerto){
+   matrizEn(palmaTronco,i,p.x,-80,p.z,0,p.rot,0,0,0,0);
+   matrizEn(palmaHojas,i,p.x,-80,p.z,0,p.rot,0,0,0,0);
+   matrizEn(palmaCocos,i,p.x,-80,p.z,0,p.rot,0,0,0,0);
+   continue;
+  }
+  matrizEn(palmaTronco,i,p.x,p.y||0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
+  matrizEn(palmaHojas,i,p.x,p.y||0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
+  matrizEn(palmaCocos,i,p.x,p.y||0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
  }
  palmaTronco.instanceMatrix.needsUpdate=true;
  palmaHojas.instanceMatrix.needsUpdate=true;
@@ -959,10 +1275,19 @@ vista.add(manoVisible(-.2));vista.add(manoVisible(.16));
 let palaFP=crearPala();
 palaFP.scale.setScalar(.38);palaFP.position.set(.22,-.08,-.05);palaFP.rotation.set(1.15,.15,.35);palaFP.visible=false;vista.add(palaFP);
 let mangoAspira=new THREE.Group();
-let tuboAsp=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.62,8),new THREE.MeshStandardMaterial({color:0xe5e7eb,metalness:.45,roughness:.28}));
-tuboAsp.rotation.x=1.15;tuboAsp.position.set(0,-.02,-.05);mangoAspira.add(tuboAsp);
-let gripAsp=new THREE.Mesh(new THREE.BoxGeometry(.05,.12,.08),plastico(0x111827));gripAsp.position.set(0,-.02,.16);mangoAspira.add(gripAsp);
-mangoAspira.position.set(-.16,-.04,.02);mangoAspira.visible=false;vista.add(mangoAspira);
+let tuboAsp=new THREE.Mesh(new THREE.CylinderGeometry(.028,.032,.58,10),new THREE.MeshStandardMaterial({color:0xcbd5e1,metalness:.55,roughness:.24}));
+tuboAsp.rotation.x=1.22;tuboAsp.position.set(0,-.04,-.08);mangoAspira.add(tuboAsp);
+let gripAsp=new THREE.Mesh(new THREE.BoxGeometry(.055,.13,.09),plastico(0x111827));gripAsp.position.set(0,-.01,.18);mangoAspira.add(gripAsp);
+let gatilloAsp=new THREE.Mesh(new THREE.BoxGeometry(.03,.07,.04),plastico(0xfacc15));gatilloAsp.position.set(0,-.08,.14);mangoAspira.add(gatilloAsp);
+let boquillaAsp=new THREE.Mesh(new THREE.CylinderGeometry(.07,.11,.16,12),new THREE.MeshStandardMaterial({color:0x334155,metalness:.4,roughness:.35}));
+boquillaAsp.rotation.x=1.22;boquillaAsp.position.set(0,-.16,-.34);mangoAspira.add(boquillaAsp);
+let bocaAsp=new THREE.Mesh(new THREE.TorusGeometry(.09,.018,8,16),new THREE.MeshStandardMaterial({color:0xfacc15,metalness:.35,roughness:.3}));
+bocaAsp.rotation.x=1.22;bocaAsp.position.set(0,-.22,-.42);mangoAspira.add(bocaAsp);
+let remolinoAsp=new THREE.Mesh(new THREE.TorusGeometry(.055,.01,6,14),new THREE.MeshBasicMaterial({color:0xfde68a,transparent:true,opacity:.0}));
+remolinoAsp.rotation.x=1.22;remolinoAsp.position.set(0,-.23,-.43);mangoAspira.add(remolinoAsp);
+mangoAspira.position.set(.18,-.16,-.22);mangoAspira.scale.setScalar(1.45);mangoAspira.visible=false;vista.add(mangoAspira);
+let chorroAsp=new THREE.Mesh(new THREE.CylinderGeometry(.03,.16,.9,10,1,true),new THREE.MeshBasicMaterial({color:0xf6e2a8,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
+chorroAsp.rotation.x=1.15;chorroAsp.position.set(.18,-.42,-.62);chorroAsp.visible=false;vista.add(chorroAsp);
 let lupaFP=new THREE.Group();
 let aroLupa=new THREE.Mesh(new THREE.TorusGeometry(.11,.018,8,18),new THREE.MeshStandardMaterial({color:0xe5e7eb,metalness:.7,roughness:.25}));
 let cristalLupa=new THREE.Mesh(new THREE.CircleGeometry(.09,16),new THREE.MeshStandardMaterial({color:0x7dd3fc,transparent:true,opacity:.45,side:THREE.DoubleSide,roughness:.05,metalness:.1}));
@@ -976,6 +1301,11 @@ function crearCuerpoAspiradora(){
  tanque.rotation.z=Math.PI/2;tanque.position.y=.34;tanque.castShadow=true;g.add(tanque);
  let tapa=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.16,12),plastico(0x1f2937));
  tapa.rotation.z=Math.PI/2;tapa.position.set(.34,.34,0);g.add(tapa);
+ let ventilador=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.04,10),new THREE.MeshStandardMaterial({color:0xf8fafc,metalness:.6,roughness:.25}));
+ ventilador.rotation.z=Math.PI/2;ventilador.position.set(-.34,.34,0);ventilador.name='ventilador';g.add(ventilador);
+ let aspa=new THREE.Mesh(new THREE.BoxGeometry(.02,.2,.04),plastico(0x111827));aspa.position.set(-.36,.34,0);aspa.name='aspa';g.add(aspa);
+ let luz=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshStandardMaterial({color:0x22c55e,emissive:0x16a34a,emissiveIntensity:.8}));
+ luz.position.set(0,.62,.12);luz.name='luzAspira';g.add(luz);
  [-.2,.2].forEach(x=>{
   let rueda=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.08,12),new THREE.MeshStandardMaterial({color:0x111827,roughness:.7}));
   rueda.rotation.z=Math.PI/2;rueda.position.set(x,.11,.16);g.add(rueda);
@@ -994,28 +1324,114 @@ let palaMetalFP=crearPala();
 palaMetalFP.scale.setScalar(.4);palaMetalFP.position.set(.28,-.1,-.02);palaMetalFP.rotation.set(1.2,.1,.3);palaMetalFP.visible=false;vista.add(palaMetalFP);
 palaMetalFP.userData.matPala.color.set(0xd6dde6);palaMetalFP.userData.matPala.metalness=.9;palaMetalFP.userData.matPala.roughness=.22;
 palaMetalFP.userData.matMango.color.set(0x94a3b8);palaMetalFP.userData.matMango.metalness=.7;
-function crearMaquina(){
+function pieza(g,geo,mat,x,y,z,nombre){
+ let m=new THREE.Mesh(geo,mat);
+ m.position.set(x,y,z);m.castShadow=true;
+ if(nombre)m.name=nombre;
+ g.add(m);return m;
+}
+function rueda(g,x,y,z,radio,ancho,negro,rin){
+ let goma=pieza(g,new THREE.CylinderGeometry(radio,radio,ancho,16),negro,x,y,z);
+ goma.rotation.z=Math.PI/2;
+ let tapa=pieza(g,new THREE.CylinderGeometry(radio*.55,radio*.55,ancho+.04,12),rin,x,y,z);
+ tapa.rotation.z=Math.PI/2;
+}
+function oruga(g,x,negro,fierro){
+ pieza(g,new THREE.BoxGeometry(.7,.72,4.3),negro,x,.42,0);
+ for(let i=0;i<7;i++)pieza(g,new THREE.BoxGeometry(.78,.16,.38),fierro,x,.12,-1.8+i*.6);
+ pieza(g,new THREE.CylinderGeometry(.34,.34,.74,12),fierro,x,.42,1.85).rotation.z=Math.PI/2;
+ pieza(g,new THREE.CylinderGeometry(.34,.34,.74,12),fierro,x,.42,-1.85).rotation.z=Math.PI/2;
+}
+function cabina(g,pintura,vidrio,fierro,y,z){
+ pieza(g,new THREE.BoxGeometry(1.7,1.35,1.55),pintura,0,y,z);
+ pieza(g,new THREE.BoxGeometry(1.45,.85,1.3),vidrio,0,y+.12,z+.04);
+ pieza(g,new THREE.BoxGeometry(1.85,.12,1.7),fierro,0,y+.74,z);
+ pieza(g,new THREE.CylinderGeometry(.08,.1,.7,8),fierro,.7,y+.7,z-.55);
+}
+function crearMaquina(tipo){
+ let f=FICHA_MAQUINA[tipo]||FICHA_MAQUINA.maquina;
+ let id=FICHA_MAQUINA[tipo]?tipo:'maquina';
  let g=new THREE.Group();
- let cuerpo=new THREE.Mesh(new THREE.BoxGeometry(.7,.38,.95),new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.4,metalness:.25}));
- cuerpo.position.y=.42;g.add(cuerpo);
- let cabina=new THREE.Mesh(new THREE.BoxGeometry(.42,.32,.4),new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.3,metalness:.2}));
- cabina.position.set(0,.74,-.12);g.add(cabina);
- let brazo=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.7),new THREE.MeshStandardMaterial({color:0x64748b,metalness:.7,roughness:.3}));
- brazo.position.set(0,.5,.55);brazo.rotation.x=-.5;g.add(brazo);
- let cuchara=new THREE.Mesh(new THREE.BoxGeometry(.46,.16,.28),new THREE.MeshStandardMaterial({color:0xcbd5e1,metalness:.85,roughness:.25}));
- cuchara.position.set(0,.28,.92);g.add(cuchara);
- [-.32,.32].forEach(x=>{
-  let oruga=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.9),new THREE.MeshStandardMaterial({color:0x111827,roughness:.7}));
-  oruga.position.set(x,.12,0);g.add(oruga);
- });
- g.visible=false;scene.add(g);return g;
+ g.userData.tipo=id;
+ let pintura=new THREE.MeshStandardMaterial({color:f.color,roughness:.38,metalness:.28});
+ let metal=new THREE.MeshStandardMaterial({color:0xcfd6de,metalness:.85,roughness:.24});
+ let fierro=new THREE.MeshStandardMaterial({color:0x3f4754,metalness:.7,roughness:.36});
+ let vidrio=new THREE.MeshStandardMaterial({color:0x9fd4ef,transparent:true,opacity:.45,roughness:.06,metalness:.15});
+ let negro=new THREE.MeshStandardMaterial({color:0x1a1f27,roughness:.86});
+ let luz=new THREE.MeshStandardMaterial({color:0xfff4c2,emissive:0xffe08a,emissiveIntensity:.55,roughness:.3});
+ if(id==='retro'){
+  pieza(g,new THREE.BoxGeometry(1.7,.7,3.3),pintura,0,1.15,.1,'cuerpo');
+  pieza(g,new THREE.BoxGeometry(1.5,.55,1.1),fierro,0,1.05,-1.35);
+  cabina(g,pintura,vidrio,fierro,2.15,.15);
+  rueda(g,-.95,.55,1.25,.48,.38,negro,metal);
+  rueda(g,.95,.55,1.25,.48,.38,negro,metal);
+  rueda(g,-1.05,.78,-1.15,.78,.5,negro,metal);
+  rueda(g,1.05,.78,-1.15,.78,.5,negro,metal);
+  let brazo=pieza(g,new THREE.BoxGeometry(.28,.3,2.2),fierro,0,1.55,2.15,'brazo');
+  brazo.rotation.x=-.35;
+  pieza(g,new THREE.CylinderGeometry(.07,.07,1.5,8),metal,.22,1.7,1.7).rotation.x=.7;
+  pieza(g,new THREE.BoxGeometry(1.7,.7,.85),metal,0,.7,3.35);
+  pieza(g,new THREE.BoxGeometry(.22,.28,1.8),fierro,0,1.85,-2.15).rotation.x=.8;
+  pieza(g,new THREE.BoxGeometry(.18,.22,1.5),fierro,0,1.15,-3.15).rotation.x=-.4;
+  pieza(g,new THREE.BoxGeometry(.95,.55,.7),metal,0,.55,-3.85);
+  [-1.15,1.15].forEach(x=>{
+   pieza(g,new THREE.BoxGeometry(.16,.16,1.1),fierro,x,.7,-1.7).rotation.z=x>0?-.5:.5;
+   pieza(g,new THREE.BoxGeometry(.55,.12,.4),metal,x*1.25,.18,-2.15);
+  });
+  pieza(g,new THREE.BoxGeometry(.22,.16,.12),luz,-.55,1.55,1.7);
+  pieza(g,new THREE.BoxGeometry(.22,.16,.12),luz,.55,1.55,1.7);
+ }else if(id==='cargador'){
+  pieza(g,new THREE.BoxGeometry(2.15,1.05,3.4),pintura,0,1.55,-.15,'cuerpo');
+  pieza(g,new THREE.BoxGeometry(1.3,.8,1.1),fierro,0,1.45,-1.7);
+  cabina(g,pintura,vidrio,fierro,2.7,-.2);
+  [[-1.15,1.35],[1.15,1.35],[-1.15,-1.45],[1.15,-1.45]].forEach(p=>rueda(g,p[0],.82,p[1],.82,.52,negro,metal));
+  let brazo=pieza(g,new THREE.BoxGeometry(1.7,.22,2.3),fierro,0,1.85,1.55,'brazo');
+  brazo.rotation.x=-.25;
+  pieza(g,new THREE.CylinderGeometry(.08,.08,1.6,8),metal,-.55,1.7,1.2).rotation.x=.9;
+  pieza(g,new THREE.CylinderGeometry(.08,.08,1.6,8),metal,.55,1.7,1.2).rotation.x=.9;
+  pieza(g,new THREE.BoxGeometry(2.7,.95,1.05),metal,0,1.05,3.35);
+  pieza(g,new THREE.BoxGeometry(2.5,.12,.2),fierro,0,.62,3.8);
+  pieza(g,new THREE.BoxGeometry(.24,.18,.12),luz,-.7,2.15,1.45);
+  pieza(g,new THREE.BoxGeometry(.24,.18,.12),luz,.7,2.15,1.45);
+ }else if(id==='topadora'){
+  oruga(g,-1.2,negro,fierro);oruga(g,1.2,negro,fierro);
+  pieza(g,new THREE.BoxGeometry(2.05,1.0,3.0),pintura,0,1.4,-.15,'cuerpo');
+  cabina(g,pintura,vidrio,fierro,2.4,-.25);
+  pieza(g,new THREE.BoxGeometry(.9,.7,.8),fierro,0,1.35,-1.7);
+  let brazo=pieza(g,new THREE.BoxGeometry(.22,.2,1.4),fierro,-.7,1.05,1.55,'brazo');
+  pieza(g,new THREE.BoxGeometry(.22,.2,1.4),fierro,.7,1.05,1.55);
+  pieza(g,new THREE.BoxGeometry(3.5,1.15,.22),metal,0,.85,2.45);
+  pieza(g,new THREE.BoxGeometry(3.5,.18,.35),fierro,0,.32,2.5);
+  pieza(g,new THREE.CylinderGeometry(.07,.07,.8,8),fierro,0,2.9,-.7);
+ }else{
+  oruga(g,-1.15,negro,fierro);oruga(g,1.15,negro,fierro);
+  pieza(g,new THREE.BoxGeometry(2.15,.85,2.6),pintura,0,1.25,-.35,'cuerpo');
+  pieza(g,new THREE.BoxGeometry(1.5,.7,1.1),fierro,0,1.2,-1.7);
+  cabina(g,pintura,vidrio,fierro,2.25,-.15);
+  let brazo=pieza(g,new THREE.BoxGeometry(.32,.34,2.6),fierro,0,2.05,1.35,'brazo');
+  brazo.rotation.x=-.55;
+  pieza(g,new THREE.CylinderGeometry(.08,.08,1.8,8),metal,.28,2.15,.7).rotation.x=-.2;
+  pieza(g,new THREE.BoxGeometry(.26,.28,1.7),fierro,0,1.35,2.85).rotation.x=.7;
+  pieza(g,new THREE.BoxGeometry(1.25,.7,.9),metal,0,.85,3.7);
+  for(let i=-2;i<=2;i++)pieza(g,new THREE.BoxGeometry(.12,.28,.18),fierro,i*.22,.48,4.15);
+  pieza(g,new THREE.CylinderGeometry(.07,.07,.75,8),fierro,.55,2.85,-.8);
+ }
+ return g;
 }
 let maquinaArena=crearMaquina();
+maquinaArena.scale.setScalar(.68);
+maquinaArena.visible=false;scene.add(maquinaArena);
 let arenaFx=[];
 for(let i=0;i<14;i++){
  let m=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),new THREE.MeshStandardMaterial({color:0xe8c98a,roughness:1}));
  m.visible=false;scene.add(m);arenaFx.push({m:m,v:new THREE.Vector3(),vida:0});
 }
+let succionFx=[];
+for(let i=0;i<42;i++){
+ let m=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),new THREE.MeshStandardMaterial({color:0xf0d59a,roughness:.85,emissive:0xc4a15a,emissiveIntensity:.18}));
+ m.visible=false;scene.add(m);succionFx.push({m:m,vida:0,t:0});
+}
+const _boquillaMundo=new THREE.Vector3();
 let hoyoCreciendo=null;
 
 function actualizarVisuales(){
@@ -1028,13 +1444,16 @@ function actualizarVisuales(){
   palaFP.userData.matPala.metalness=metal?.88:.22;
   palaFP.userData.matPala.roughness=metal?.24:.32;
   if(metal)palaFP.userData.matPala.color.set(np>=6?0xf8fafc:0xc5ced8);}
- palaMetalFP.visible=nivelDe('palaMetal')>0;
- maquinaArena.visible=nivelDe('maquina')>0;
- mangoAspira.visible=nivelDe('aspiradora')>0;
- lupaFP.visible=nivelDe('lupa')>0;
- aspiraCuerpo.visible=nivelDe('aspiradora')>0;
+ let aMano=cercaDelUltimo();
+ let aspiraOn=aspiraLista()&&!aMano;
+ palaFP.visible=!aspiraOn&&!aMano&&nivelDe('pala')>0;
+ palaMetalFP.visible=!aspiraOn&&!aMano&&nivelDe('palaMetal')>0;
+ maquinaArena.visible=false;
+ mangoAspira.visible=aspiraOn;
+ lupaFP.visible=nivelDe('lupa')>0&&!aMano;
+ aspiraCuerpo.visible=aspiraOn;
  matPiel.color.set(nivelDe('guantes')>0?0xfbbf24:0xf2b183);
- if(balde){balde.visible=tieneBalde;balde.scale.setScalar(.85+nivelDe('balde')*.17);}
+ if(balde){balde.visible=tieneBalde;balde.scale.setScalar(.48+nivelDe('balde')*.035);}
  if(horno)horno.scale.setScalar(.85+nivelDe('horno')*.11);
 }
 
@@ -1043,60 +1462,179 @@ function construirPlaya(){
  asegurarModelos();
  botarMundo();
  mundo=new THREE.Group();
- espumaDatos=[];palmas=[];llamas=[];botellas=[];faroles=[];conchas=[];
+ espumaDatos=[];palmas=[];llamas=[];botellas=[];faroles=[];postesFarol=[];conchas=[];
  zonaVista='';
  let L=nivel.largo,A=nivel.ancho,arenaAtras=ROCAS_Z+A;
  aguaUniforms={tiempo:{value:0},dirSol:{value:new THREE.Vector3(0,1,-1)},
   colorSol:{value:new THREE.Color(0xffe9a8)},colorCielo:{value:new THREE.Color(0xcfeeff)},
-  colorProfundo:{value:new THREE.Color(0x045a8a)},colorBajo:{value:new THREE.Color(0x12b5d9)}};
- let mar=new THREE.Mesh(new THREE.PlaneGeometry(L+160,90,110,44),new THREE.ShaderMaterial({
-  transparent:true,uniforms:aguaUniforms,
-  vertexShader:'uniform float tiempo;varying vec3 vPos;varying vec3 vNormal;'+
-   'float ola(vec2 p){return sin(p.x*0.32+tiempo*1.7)*0.16+sin(p.y*0.55-tiempo*2.6)*0.24+sin((p.x+p.y)*0.18+tiempo*1.1)*0.13;}'+
-   'void main(){vec3 pos=position;float h=ola(pos.xy);pos.z+=h;float e=0.65;'+
-   'vNormal=normalize(vec3(-(ola(pos.xy+vec2(e,0.0))-h)/e,-(ola(pos.xy+vec2(0.0,e))-h)/e,1.0));'+
-   'vec4 wp=modelMatrix*vec4(pos,1.0);vPos=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}',
-  fragmentShader:'uniform float tiempo;uniform vec3 dirSol;uniform vec3 colorSol;uniform vec3 colorCielo;'+
-   'uniform vec3 colorProfundo;uniform vec3 colorBajo;varying vec3 vPos;varying vec3 vNormal;'+
-   'void main(){vec3 n=normalize(vec3(vNormal.x,vNormal.z,vNormal.y));'+
-   'float r=max(dot(reflect(-normalize(dirSol),n),vec3(0.0,0.35,0.94)),0.0);'+
-   'float espuma=smoothstep(0.34,0.52,sin(vPos.z*1.35-tiempo*3.0+sin(vPos.x*0.7)*1.4)*0.5+0.5);'+
-   'vec3 col=mix(colorBajo,colorProfundo,clamp((-vPos.z-10.0)/55.0,0.0,1.0));'+
-   'col=mix(col,colorCielo,0.34);col+=colorSol*(pow(r,90.0)*0.85+pow(r,420.0)*2.2);'+
-   'col=mix(col,vec3(1.0),espuma*0.28);gl_FragColor=vec4(col,0.94);}'
- }));
- mar.rotation.x=-Math.PI/2;mar.position.set(0,.08,ROCAS_Z-46);mundo.add(mar);
- let segX=Math.min(150,Math.max(96,Math.round(L*1.15)));
- let segZ=Math.min(86,Math.max(48,Math.round(A*1.05)));
+  colorProfundo:{value:new THREE.Color(0x045f8c)},colorBajo:{value:new THREE.Color(0x149fbe)},
+  centro:{value:new THREE.Vector2(0,ROCAS_Z+A/2)},mitad:{value:new THREE.Vector2(L/2,A/2)},
+  ojo:{value:new THREE.Vector3()}};
+ let matMar=new THREE.ShaderMaterial({
+  transparent:true,fog:false,uniforms:aguaUniforms,
+  vertexShader:[
+   'uniform float tiempo;varying vec3 vPos;varying vec3 vNormal;varying float vOla;',
+   'float ola(vec2 p){',
+   ' float h=sin(p.x*0.21+tiempo*1.15)*0.22;',
+   ' h+=sin(p.y*0.27-tiempo*1.55)*0.18;',
+   ' h+=sin((p.x*0.62+p.y*0.38)+tiempo*2.05)*0.11;',
+   ' h+=sin((p.x*1.35-p.y*0.9)-tiempo*2.7)*0.055;',
+   ' h+=sin(p.x*2.4+p.y*1.7+tiempo*3.3)*0.025;',
+   ' return h;}',
+   'void main(){vec3 pos=position;vec4 base=modelMatrix*vec4(pos,1.0);float h=ola(base.xz);pos.z+=h;vOla=h;float e=0.55;',
+   'vNormal=normalize(vec3(-(ola(base.xz+vec2(e,0.0))-h)/e,-(ola(base.xz+vec2(0.0,e))-h)/e,1.0));',
+   'vec4 wp=modelMatrix*vec4(pos,1.0);vPos=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}'
+  ].join(''),
+  fragmentShader:[
+   'uniform float tiempo;uniform vec3 dirSol;uniform vec3 colorSol;uniform vec3 colorCielo;',
+   'uniform vec3 colorProfundo;uniform vec3 colorBajo;uniform vec2 centro;uniform vec2 mitad;uniform vec3 ojo;',
+   'varying vec3 vPos;varying vec3 vNormal;varying float vOla;',
+   'float fueraPlaya(vec2 p){',
+   ' vec2 d=abs(p-centro)-mitad;',
+   ' return length(max(d,0.0))+min(max(d.x,d.y),0.0);}',
+   'void main(){',
+   ' vec3 n=normalize(vec3(vNormal.x,vNormal.z,vNormal.y));',
+   ' vec3 vista=normalize(ojo-vPos);',
+   ' float fres=pow(1.0-max(dot(n,vista),0.0),3.2);',
+   ' float lejos=clamp(fueraPlaya(vPos.xz)/42.0,0.0,1.0);',
+   ' float orilla=1.0-smoothstep(0.3,8.0,fueraPlaya(vPos.xz));',
+   ' vec3 col=mix(colorBajo,colorProfundo,smoothstep(0.0,1.0,lejos));',
+   ' col*=0.82+0.28*smoothstep(-0.22,0.3,vOla);',
+   ' col=mix(col,colorCielo,0.06+fres*0.14);',
+   ' float brillo=max(dot(reflect(-normalize(dirSol),n),vista),0.0);',
+   ' col+=colorSol*(pow(brillo,80.0)*0.7+pow(brillo,320.0)*1.6);',
+   ' float olaEspuma=smoothstep(0.18,0.36,vOla);',
+   ' float cinta=smoothstep(0.38,0.74,sin(fueraPlaya(vPos.xz)*1.25-tiempo*2.4+sin(vPos.x*0.35+vPos.z*0.28)*1.6)*0.5+0.5);',
+   ' float espuma=max(orilla*cinta,olaEspuma*0.45*orilla);',
+   ' col=mix(col,vec3(0.9,0.97,1.0),espuma*0.78);',
+   ' float alfa=mix(0.9,0.98,lejos);',
+   ' gl_FragColor=vec4(col,alfa);}'
+  ].join('')
+ });
+ function ponerMar(w,d,sx,sz,x,z){
+  let trozo=new THREE.Mesh(new THREE.PlaneGeometry(w,d,sx,sz),matMar);
+  trozo.rotation.x=-Math.PI/2;trozo.position.set(x,.02,z);mundo.add(trozo);
+ }
+ let margen=130;
+ ponerMar(L+margen*2,margen,140,48,0,ROCAS_Z-margen/2);
+ ponerMar(L+margen*2,margen,140,48,0,arenaAtras+margen/2);
+ ponerMar(margen,A,48,90,-L/2-margen/2,ROCAS_Z+A/2);
+ ponerMar(margen,A,48,90,L/2+margen/2,ROCAS_Z+A/2);
+ let segX=Math.min(180,Math.max(96,Math.round(L*1.05)));
+ let segZ=Math.min(110,Math.max(48,Math.round(A)));
  let arenaGeo=new THREE.PlaneGeometry(L,A,segX,segZ);
  let ap=arenaGeo.attributes.position;
  let coloresArena=new Float32Array(ap.count*3);
  for(let i=0;i<ap.count;i++){let x=ap.getX(i),y=ap.getY(i);
   ap.setZ(i,Math.sin(x*.55)*Math.cos(y*.7)*.07+Math.sin(x*2.1+y*1.7)*.025);
   coloresArena[i*3]=1;coloresArena[i*3+1]=1;coloresArena[i*3+2]=1;}
+ let pasoX=L/segX,pasoY=A/segZ,centroZ=ROCAS_Z+A/2;
+ let nMont=Math.floor(L*A/320);
+ for(let m=0;m<nMont;m++){
+  let cx=-L/2+3+Math.random()*(L-6);
+  let wz=LIMITE_Z+2+Math.random()*(A-8);
+  if(Math.hypot(cx-posHorno.x,wz-posHorno.z)<8)continue;
+  if(Math.hypot(cx-posBalde.x,wz-posBalde.z)<6)continue;
+  let cy=centroZ-wz,radio=3.2+Math.random()*4.2,alto=.16+Math.random()*.22;
+  let ix0=Math.max(0,Math.floor((cx+L/2-radio)/pasoX));
+  let ix1=Math.min(segX,Math.ceil((cx+L/2+radio)/pasoX));
+  let iy0=Math.max(0,Math.floor((cy+A/2-radio)/pasoY));
+  let iy1=Math.min(segZ,Math.ceil((cy+A/2+radio)/pasoY));
+  for(let iy=iy0;iy<=iy1;iy++){
+   for(let ix=ix0;ix<=ix1;ix++){
+    let lx=-L/2+ix*pasoX,ly=-A/2+iy*pasoY;
+    let d=Math.hypot(lx-cx,ly-cy);
+    if(d>=radio)continue;
+    let t=1-d/radio,i=iy*(segX+1)+ix;
+    ap.setZ(i,ap.getZ(i)+alto*t*t);
+   }
+  }
+ }
  arenaGeo.setAttribute('color',new THREE.BufferAttribute(coloresArena,3));
  arenaBase=new Float32Array(ap.count);
  for(let i=0;i<ap.count;i++)arenaBase[i]=ap.getZ(i);
  arenaGeo.computeVertexNormals();
  let matSuelo=new THREE.MeshStandardMaterial({
-  map:texArena,normalMap:texArenaNormal,normalScale:new THREE.Vector2(1.35,1.35),
-  roughnessMap:texArenaRug,roughness:.88,metalness:.06,vertexColors:true
+  map:texArena,normalMap:texArenaNormal,normalScale:new THREE.Vector2(1.15,1.15),
+  roughnessMap:texArenaRug,roughness:.92,metalness:.02,vertexColors:true
  });
+ // La arena de arriba usa el UV del plano. En las paredes del hoyo ese UV se estira:
+ // ahí el grano se proyecta desde el mundo para que se vea arena y no rayas.
+ matSuelo.customProgramCacheKey=function(){return 'arena-hoyo-tierra';};
  matSuelo.onBeforeCompile=function(shader){
+  shader.uniforms.uArenaEsc={value:new THREE.Vector2(16/L,10/A)};
+  shader.uniforms.uTierra={value:texTierra};
   shader.vertexShader=shader.vertexShader
-   .replace('#include <uv_pars_vertex>','#include <uv_pars_vertex>\nvarying float vOrilla;')
-   .replace('#include <uv_vertex>','#include <uv_vertex>\nvOrilla=uv.y;');
+   .replace('#include <uv_pars_vertex>','#include <uv_pars_vertex>\nvarying float vOrilla;\nvarying float vTierra;\nvarying vec3 vArenaPos;')
+   .replace('#include <uv_vertex>','#include <uv_vertex>\nvOrilla=uv.y;')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvArenaPos=(modelMatrix*vec4(transformed,1.0)).xyz;\nvTierra=color.b<0.45?1.0:0.0;');
   shader.fragmentShader=shader.fragmentShader
-   .replace('#include <uv_pars_fragment>','#include <uv_pars_fragment>\nvarying float vOrilla;')
-   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+   .replace('#include <uv_pars_fragment>',`#include <uv_pars_fragment>
+    varying float vOrilla;
+    varying float vTierra;
+    varying vec3 vArenaPos;
+    uniform vec2 uArenaEsc;
+    uniform sampler2D uTierra;
+    vec3 caraArena(){return normalize(cross(dFdx(vArenaPos),dFdy(vArenaPos)));}
+    float paredArena(){return smoothstep(0.16,0.46,1.0-abs(caraArena().y));}
+    vec2 uvParedArena(){
+     vec3 n=abs(caraArena());
+     if(n.x>n.z)return vec2(vArenaPos.z*uArenaEsc.y,vArenaPos.y*uArenaEsc.y);
+     return vec2(vArenaPos.x*uArenaEsc.x,vArenaPos.y*uArenaEsc.x);
+    }
+    vec3 relievePared(vec3 ojo,vec3 n,vec3 mapa,vec2 uv,float lado){
+     vec3 q0=dFdx(ojo),q1=dFdy(ojo);
+     vec2 st0=dFdx(uv),st1=dFdy(uv);
+     vec3 T=cross(q1,n)*st0.x+cross(n,q0)*st1.x;
+     vec3 B=cross(q1,n)*st0.y+cross(n,q0)*st1.y;
+     float det=max(dot(T,T),dot(B,B));
+     float esc=det==0.0?0.0:lado*inversesqrt(det);
+     return normalize(T*(mapa.x*esc)+B*(mapa.y*esc)+n*mapa.z);
+    }`)
+   .replace('#include <map_fragment>',`#ifdef USE_MAP
+    float paredMapa=paredArena();
+    vec4 texelColor=mix(texture2D(map,vUv),texture2D(map,uvParedArena()),paredMapa);
+    texelColor=mapTexelToLinear(texelColor);
+    diffuseColor*=texelColor;
+    float tierra=smoothstep(0.15,0.85,vTierra);
+    if(tierra>0.001){
+     vec4 tierraTex=texture2D(uTierra,vArenaPos.xz*0.18);
+     tierraTex=mapTexelToLinear(tierraTex);
+     diffuseColor.rgb=mix(diffuseColor.rgb,tierraTex.rgb,tierra);
+    }
+   #endif`)
+   .replace('#include <roughnessmap_fragment>',`float roughnessFactor=roughness;
+   #ifdef USE_ROUGHNESSMAP
+    float paredRug=paredArena();
+    vec4 texelRoughness=mix(texture2D(roughnessMap,vUv),texture2D(roughnessMap,uvParedArena()),paredRug);
+    roughnessFactor*=texelRoughness.g;
+   #endif
     float orilla=smoothstep(0.78,1.0,vOrilla);
     roughnessFactor=mix(roughnessFactor,0.22,orilla);
-    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.55,0.66,0.72),orilla);`);
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.55,0.66,0.72),orilla);
+    roughnessFactor=mix(roughnessFactor,0.96,smoothstep(0.15,0.85,vTierra));`)
+   .replace('#include <normal_fragment_maps>',`#ifdef USE_NORMALMAP
+    float paredNor=paredArena();
+    vec2 uvP=uvParedArena();
+    vec3 mapN=texture2D(normalMap,vUv).xyz*2.0-1.0;
+    vec3 mapP=texture2D(normalMap,uvP).xyz*2.0-1.0;
+    mapN.xy*=normalScale;
+    mapP.xy*=normalScale;
+    vec3 nGeo=normal;
+    vec3 nPlano=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);
+    vec3 nPared=relievePared(-vViewPosition,normal,mapP,uvP,faceDirection);
+    normal=normalize(mix(nPlano,nPared,paredNor));
+    normal=normalize(mix(normal,nGeo,smoothstep(0.15,0.85,vTierra)*0.62));
+   #endif`);
  };
  let arena=new THREE.Mesh(arenaGeo,matSuelo);
+ arena.material.side=THREE.DoubleSide;
  arena.rotation.x=-Math.PI/2;arena.position.set(0,0,ROCAS_Z+A/2);
  arena.receiveShadow=true;mundo.add(arena);
- arenaMesh=arena;arenaCentroZ=ROCAS_Z+A/2;aplicarHoyos();
+ arenaMesh=arena;arenaCentroZ=ROCAS_Z+A/2;
+ arenaL=L;arenaA=A;arenaSegX=segX;arenaSegZ=segZ;
+ aplicarHoyos();
+ if(enCiudad)prepararArenaNave();
 
  const lotes=[[],[],[]];
  function agregarRoca(x,y,z,rx,ry,rz,sx,sy,sz){
@@ -1107,10 +1645,11 @@ function construirPlaya(){
  }
  for(let x=-L/2-5;x<=L/2+5;x+=1.95){
   for(let fila=0;fila<2;fila++){
-   let r=1.25+Math.random()*1.25;
+   let r=1.12+Math.random()*1.12;
    let rx=Math.random()*3, ry=Math.random()*3, rz=Math.random()*3;
    let px=x+(Math.random()-.5)*.7+fila*.95;
    let pz=ROCAS_Z-fila*2.4+(Math.random()-.5)*.6;
+   if(px>16&&px<44)continue;
    let sy=.85+Math.random()*.45;
    agregarRoca(px,r*.44,pz,rx,ry,rz,r,r*sy,r);
    if(fila===1||Math.random()<.6)agregarEspuma(px,.15,pz-r*.85,r*.98*1.3,r*.98*.2,r*.98);
@@ -1120,11 +1659,19 @@ function construirPlaya(){
   for(let z=ROCAS_Z;z<arenaAtras;z+=3.4){
    let r=1.5+Math.random()*1.1;
    agregarRoca(x,r*.42,z,Math.random()*3,Math.random()*3,0,r,r,r);
+   if(Math.random()<.55)agregarEspuma(x+(x<0?-r*.7:r*.7),.14,z,r*1.15,r*.18,r*1.15);
   }
  });
+ for(let x=-L/2-2;x<=L/2+2;x+=2.15){
+  let r=1.15+Math.random()*1.05;
+  let pz=arenaAtras+1.7+(Math.random()-.5)*.5;
+  agregarRoca(x+(Math.random()-.5)*.6,r*.4,pz,Math.random()*3,Math.random()*3,Math.random()*3,r,r*(.82+Math.random()*.3),r);
+  if(Math.random()<.6)agregarEspuma(x,.14,pz+r*.8,r*1.2,r*.18,r*1.2);
+ }
  for(let i=0;i<L/8;i++){
   let r=1.7+Math.random()*2.4;
-  let px=-L/2+Math.random()*L, pz=ROCAS_Z-9-Math.random()*28;
+   let px=-L/2+Math.random()*L, pz=ROCAS_Z-9-Math.random()*28;
+   if(px>10&&px<52&&pz<-8&&pz>-56)continue;
   agregarRoca(px,r*.34,pz,Math.random()*3,Math.random()*3,0,r,r,r);
   agregarEspuma(px,.14,pz,r*1.08*1.35,r*1.08*.18,r*1.08*1.35);
  }
@@ -1135,6 +1682,7 @@ function construirPlaya(){
   for(let i=0;i<lotes[v].length;i++){
    const r=lotes[v][i];
    matrizEn(mesh,i,r.x,r.y,r.z,r.rx,r.ry,r.rz,r.sx,r.sy,r.sz);
+   if(sueloArena(r.x,r.z)!=null)rocaLista.push({mesh:mesh,i:i,x:r.x,z:r.z,y0:r.y,rx:r.rx,ry:r.ry,rz:r.rz,sx:r.sx,sy:r.sy,sz:r.sz,y:null,vy:0});
   }
   mesh.instanceMatrix.needsUpdate=true;rocasMeshes.push(mesh);
  }
@@ -1143,22 +1691,15 @@ function construirPlaya(){
   actualizarEspumas(0);
  }
  function zArena(){return LIMITE_Z+.6+Math.random()*(A-6);}
- const nMont=Math.floor(L*A/52);
- if(nMont>0){
-  monticuloMesh=crearInstancias(M.geoMonticulo,M.matArena,nMont);
-  monticuloMesh.castShadow=true;monticuloMesh.receiveShadow=true;
-  for(let i=0;i<nMont;i++){
-   const radio=.65+Math.random()*.85;
-   matrizEn(monticuloMesh,i,-L/2+2+Math.random()*(L-4),.22,zArena(),0,0,0,radio,1,radio);
-  }
-  monticuloMesh.instanceMatrix.needsUpdate=true;
- }
  const nEst=Math.floor(L/4), est=[[],[]];
  for(let i=0;i<nEst;i++)est[i%2].push({x:-L/2+3+Math.random()*(L-6),z:zArena(),rot:Math.random()*6.28});
  for(let k=0;k<2;k++){
   if(!est[k].length)continue;
   const mesh=crearInstancias(M.geoEstrella,M.matEstrella[k],est[k].length);
-  for(let i=0;i<est[k].length;i++)matrizEn(mesh,i,est[k][i].x,0,est[k][i].z,0,est[k][i].rot,0,1,1,1);
+  for(let i=0;i<est[k].length;i++){
+   matrizEn(mesh,i,est[k][i].x,0,est[k][i].z,0,est[k][i].rot,0,1,1,1);
+   estrellaLista.push({mesh:mesh,i:i,x:est[k][i].x,z:est[k][i].z,rot:est[k][i].rot,y:null,vy:0});
+  }
   mesh.instanceMatrix.needsUpdate=true;estrellaMallas.push(mesh);
  }
  const nMatas=Math.floor(L*1.2);
@@ -1170,8 +1711,10 @@ function construirPlaya(){
    const bz=arenaAtras-5+Math.random()*3.5;
    for(let h=0;h<6;h++){
     const alto=.65+Math.random()*.5;
-    matrizEn(pastoMesh,hi,bx+(Math.random()-.5)*.3,.3,bz+(Math.random()-.5)*.3,
-     (Math.random()-.5)*.65,0,(Math.random()-.5)*.65,1,alto/.8,1);
+    const px=bx+(Math.random()-.5)*.3,pz=bz+(Math.random()-.5)*.3;
+    const rx=(Math.random()-.5)*.65,rz=(Math.random()-.5)*.65,sy=alto/.8;
+    matrizEn(pastoMesh,hi,px,.3,pz,rx,0,rz,1,sy,1);
+    pastoLista.push({i:hi,x:px,z:pz,y0:.3,rx:rx,rz:rz,sy:sy,y:null,vy:0});
     hi++;
    }
   }
@@ -1193,6 +1736,7 @@ function construirPlaya(){
   s.position.set(-L/2+8+Math.random()*(L-16),0,-4+Math.random()*(A-14));
   s.rotation.y=Math.random()*6.28;
   mundo.add(s);
+  apoyar(s,0);
  }
  for(let x=-L/2+8;x<L/2-4;x+=22)crearFarol(x,2);
  crearFarol(8.5,10.5);crearFarol(16,3.5);crearFarol(24,10.5);
@@ -1232,9 +1776,7 @@ function construirPlaya(){
  let banderita=new THREE.Mesh(new THREE.ConeGeometry(.2,.42,4),plastico(0xff3355));
  banderita.rotation.z=-Math.PI/2;banderita.position.set(.2,1.02,0);castilloArena.add(banderita);
  castilloArena.position.y=1.55;castilloArena.visible=false;balde.add(castilloArena);
- balde.position.copy(posBalde);mundo.add(balde);
- let baseBalde=new THREE.Mesh(new THREE.BoxGeometry(3.4,.18,2.4),plastico(0x00b4d8));
- baseBalde.position.set(11,.09,7);baseBalde.receiveShadow=true;mundo.add(baseBalde);
+ balde.position.copy(posBalde);balde.scale.setScalar(.55);mundo.add(balde);apoyar(balde,0);
 
  horno=new THREE.Group();
  let hornoCuerpo=new THREE.Mesh(new THREE.BoxGeometry(4.4,4.4,4),
@@ -1264,13 +1806,16 @@ function construirPlaya(){
   let f=new THREE.Mesh(M.geoLlama,M.matLlama[idx]);
   f.position.set(-.95+i*.19,1.3,2.16);horno.add(f);llamas.push(f);
  }
- horno.position.copy(posHorno);mundo.add(horno);
+ horno.position.copy(posHorno);mundo.add(horno);apoyar(horno,0);
+ construirPuente();
+ let mesaGrupo=new THREE.Group();
+ mesaGrupo.position.set(20,0,13.5);
  let mesa=new THREE.Mesh(new THREE.BoxGeometry(4.6,.28,2.2),
   new THREE.MeshStandardMaterial({map:texMadera,bumpMap:texMadera,bumpScale:.05,roughness:.8}));
- mesa.position.set(20,.95,13.5);mesa.castShadow=true;mesa.receiveShadow=true;mundo.add(mesa);
+ mesa.position.set(0,.95,0);mesa.castShadow=true;mesa.receiveShadow=true;mesaGrupo.add(mesa);
  [[-2,-.9],[2,-.9],[-2,.9],[2,.9]].forEach(p=>{
   let pata=new THREE.Mesh(new THREE.BoxGeometry(.22,.95,.22),M.matMadera);
-  pata.position.set(20+p[0],.47,13.5+p[1]);mundo.add(pata);
+  pata.position.set(p[0],.47,p[1]);mesaGrupo.add(pata);
  });
  for(let i=0;i<6;i++){
   let b=new THREE.Group();
@@ -1278,11 +1823,12 @@ function construirPlaya(){
   let hombro=new THREE.Mesh(M.geoBotella[1],M.matVidrio);hombro.position.y=1.15;b.add(hombro);
   let cuello=new THREE.Mesh(M.geoBotella[2],M.matVidrio);cuello.position.y=1.5;b.add(cuello);
   let tapa=new THREE.Mesh(M.geoBotella[3],M.matTapa);tapa.position.y=1.76;b.add(tapa);
-  b.position.set(18.2+i*.72,1.1,13.5);b.visible=false;mundo.add(b);botellas.push(b);
+  b.position.set(18.2+i*.72-20,1.1,0);b.visible=false;mesaGrupo.add(b);botellas.push(b);
  }
+ mundo.add(mesaGrupo);apoyar(mesaGrupo,0);
  scene.add(mundo);
 
- const N=Math.max(1,Math.round(L*.85));
+ const N=Math.max(1,nivel.conchas||6);
  for(let q=0;q<5;q++){
   meshCapa[q]=crearInstancias(M.geoCapa,M.matCapa[q],N);
   meshCapa[q].castShadow=true;meshCapa[q].receiveShadow=true;
@@ -1309,7 +1855,7 @@ function construirPlaya(){
   conchas.push({
    x:-L/2+2.5+Math.random()*(L-5),
    z:LIMITE_Z+.8+Math.random()*(A-7),
-   calidad:calidad,fase:Math.random()*6.28,rot:Math.random()*6.28,viva:true,respawn:0
+   calidad:calidad,fase:Math.random()*6.28,rot:Math.random()*6.28,viva:true,enterrada:true,respawn:0,y:null,vy:0
   });
   pintarDestello(i,calidad);
  }
@@ -1323,59 +1869,242 @@ function construirPlaya(){
  window.__buildMs=Math.round(performance.now()-t0);
  window.__luces=luces;
  window.__conchas=conchas.length;
+ if(enCiudad)armarCiudadHundida();
+}
+function serializarHoyos(){
+ let trozos=[];
+ for(let k in hoyoProf){
+  let b=+hoyoProf[k];
+  if(!(b>0.0004))continue;
+  trozos.push((+k)+':'+b.toFixed(4));
+ }
+ return trozos.join(',');
+}
+function leerHoyos(d){
+ hoyoProf={};
+ let crudo=d&&d.hoyos;
+ if(typeof crudo==='string'){
+  if(!crudo)return;
+  let partes=crudo.split(',');
+  for(let n=0;n<partes.length;n++){
+   let s=partes[n].split(':');
+   let i=+s[0],b=+s[1];
+   if(i>=0&&b>0)hoyoProf[i]=b;
+  }
+  return;
+ }
+ if(!Array.isArray(crudo))return;
+ for(let n=0;n<crudo.length;n++){
+  let h=crudo[n];
+  if(h&&h.i!=null&&+h.b>0)hoyoProf[h.i]=+h.b;
+ }
 }
 function datosPartida(){
  return {
   clave:playaClave,sacados,enMano,enBalde,enHorno,vidrio,plata,
   conchas:conchasGuardadas.slice(),mejoras:mejoras.map(m=>m.nivel),
   x:jugador.position.x,z:jugador.position.z,yaw,pitch,horaDia,numeroDia,
-  hoyos:hoyos.slice(0,420)
+  hoyos:serializarHoyos(),
+  maquinas:maquinas.map(m=>({x:+m.x.toFixed(2),z:+m.z.toFixed(2),tipo:m.tipo||'maquina'})),
+  baldeSigue,baldeX:posBalde.x,baldeZ:posBalde.z,
+  aspiraEnergia,aspiraRecarga,enCinta,playaAvisada,
+  tiempoJuego:tiempoJuego,tiempoFinal:tiempoFinal,
+  ultimo:ultimo?{fase:ultimo.fase,x:ultimo.x,z:ultimo.z}:null,
+  ciudad:enCiudad,ciudadVacia:ciudadVacia,nave:enCiudad,
+  trajeAire:trajeAire,puertas:puertasNave.map(p=>!!p.abierta),
+  cofres:cofresCiudad.map(c=>({x:c.x,z:c.z,abierto:!!c.abierto,premio:c.premio}))
  };
+}
+function mismosMateriales(a,b){
+ if(!a||!b)return false;
+ let ca=a.conchas||[],cb=b.conchas||[];
+ if((a.plata||0)!==(b.plata||0)||(a.vidrio||0)!==(b.vidrio||0))return false;
+ for(let i=0;i<5;i++)if((ca[i]||0)!==(cb[i]||0))return false;
+ return (a.plata||0)>0||(a.vidrio||0)>0||ca.some(n=>n>0);
+}
+function vaciarMateriales(d){
+ if(!d)return;
+ d.plata=0;d.vidrio=0;d.conchas=[0,0,0,0,0];
+ d.enMano=0;d.enBalde=0;d.enHorno=0;d.enCinta=0;
+}
+function separarMateriales(libro){
+ if(!libro||libro.materialesPropios||!libro.mundos)return libro;
+ let claves=Object.keys(libro.mundos);
+ if(claves.length>1){
+  claves.forEach(k=>{
+   let d=libro.mundos[k];
+   if(!d)return;
+   let copia=claves.some(otro=>{
+    let o=libro.mundos[otro];
+    return otro!==k&&mismosMateriales(d,o)&&(o.sacados||0)>(d.sacados||0);
+   });
+   if(k==='extrema'||copia)vaciarMateriales(d);
+  });
+ }
+ libro.materialesPropios=true;
+ try{localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));}catch(e){}
+ return libro;
+}
+function mismasMejoras(a,b){
+ if(!a||!b||!a.length||!b.length)return false;
+ let n=Math.max(a.length,b.length),algo=false;
+ for(let i=0;i<n;i++){
+  let x=+a[i]||0,y=+b[i]||0;
+  if(x!==y)return false;
+  if(x>0)algo=true;
+ }
+ return algo;
+}
+function vaciarMejoras(d){
+ if(!d)return;
+ let n=(d.mejoras&&d.mejoras.length)||14;
+ d.mejoras=[];
+ for(let i=0;i<n;i++)d.mejoras.push(0);
+}
+function separarHerramientas(libro){
+ if(!libro||libro.herramientasPropias||!libro.mundos)return libro;
+ let claves=Object.keys(libro.mundos);
+ if(claves.length>1){
+  claves.forEach(k=>{
+   let d=libro.mundos[k];
+   if(!d)return;
+   let copia=claves.some(otro=>{
+    let o=libro.mundos[otro];
+    return otro!==k&&mismasMejoras(d.mejoras,o&&o.mejoras)&&(o.sacados||0)>(d.sacados||0);
+   });
+   if(k==='extrema'||copia)vaciarMejoras(d);
+  });
+  libro.mejoras=null;
+ }
+ libro.herramientasPropias=true;
+ try{localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));}catch(e){}
+ return libro;
+}
+function leerLibro(){
+ try{
+  let libro=JSON.parse(localStorage.getItem('vacia_playa_mundos')||'null');
+  if(libro&&libro.mundos)return separarHerramientas(separarMateriales(libro));
+ }catch(e){}
+ try{
+  let viejo=JSON.parse(localStorage.getItem('vacia_playa')||'null');
+  if(viejo&&viejo.clave&&NIVELES[viejo.clave]){
+   let libro={actual:viejo.clave,plata:viejo.plata||0,vidrio:viejo.vidrio||0,conchas:viejo.conchas,mejoras:viejo.mejoras,mundos:{}};
+   libro.mundos[viejo.clave]=viejo;
+   return libro;
+  }
+ }catch(e){}
+ return {actual:null,plata:0,vidrio:0,conchas:[0,0,0,0,0],mejoras:null,mundos:{}};
+}
+function mundoTerminado(d){
+ if(!d)return false;
+ let total=NIVELES[d.clave]?NIVELES[d.clave].total:0;
+ return !!(d.playaAvisada||(d.ultimo&&d.ultimo.fase==='horno')||(total&&d.sacados>=total));
+}
+function mundoPendiente(libro){
+ if(!libro||!libro.mundos)return null;
+ let claves=Object.keys(libro.mundos);
+ for(let i=0;i<claves.length;i++){
+  let d=libro.mundos[claves[i]];
+  if(d&&!mundoTerminado(d))return claves[i];
+ }
+ return null;
+}
+function partidaDeMundo(libro,clave){
+ let d=libro&&libro.mundos&&libro.mundos[clave];
+ if(!d)return null;
+ let copia={};
+ for(let k in d)copia[k]=d[k];
+ copia.clave=clave;
+ return copia;
 }
 function guardarPartida(){
  if(!playaClave)return;
- try{localStorage.setItem('vacia_playa',JSON.stringify(datosPartida()));}catch(e){}
+ try{
+  let libro=leerLibro();
+  libro.actual=playaClave;
+  libro.plata=plata;libro.vidrio=vidrio;
+  libro.conchas=conchasGuardadas.slice();
+  libro.mundos[playaClave]=datosPartida();
+  libro.mejoras=null;
+  localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));
+  localStorage.setItem('vacia_playa',JSON.stringify(datosPartida()));
+ }catch(e){msg('No se pudo guardar. El navegador no tiene más espacio.');}
 }
 function cargarPartida(){
- try{
-  let d=JSON.parse(localStorage.getItem('vacia_playa')||'null');
-  if(!d||!d.clave||!NIVELES[d.clave])return null;
-  return d;
- }catch(e){return null;}
+ let libro=leerLibro();
+ let clave=libro.actual;
+ if(!clave||!libro.mundos[clave]){
+  let claves=Object.keys(libro.mundos||{});
+  clave=claves.length?claves[0]:null;
+ }
+ if(!clave)return null;
+ return partidaDeMundo(libro,clave);
 }
 function aplicarDatos(d){
- plata=d.plata||0;vidrio=d.vidrio||0;
- enMano=d.enMano||0;enBalde=d.enBalde||0;enHorno=d.enHorno||0;sacados=d.sacados||0;
- conchasGuardadas=(d.conchas&&d.conchas.length===5?d.conchas:[0,0,0,0,0]).slice();
+ let sinJugar=!(d.sacados>0)&&!d.playaAvisada&&!(d.hoyos&&String(d.hoyos).length);
+ plata=sinJugar?0:(d.plata||0);vidrio=sinJugar?0:(d.vidrio||0);
+ enMano=d.enMano||0;enBalde=d.enBalde||0;enHorno=d.enHorno||0;enCinta=d.enCinta||0;sacados=d.sacados||0;
+ conchasGuardadas=sinJugar?[0,0,0,0,0]:(d.conchas&&d.conchas.length===5?d.conchas:[0,0,0,0,0]).slice();
+ mejoras.forEach(m=>{m.nivel=0;});
  if(d.mejoras)mejoras.forEach((m,i)=>{if(d.mejoras[i]!=null)m.nivel=d.mejoras[i];});
  horaDia=d.horaDia==null?.34:d.horaDia;numeroDia=d.numeroDia||1;
+ tiempoJuego=Math.max(0,+d.tiempoJuego||0);
+ tiempoFinal=d.tiempoFinal==null||d.tiempoFinal===''?null:Math.max(0,+d.tiempoFinal||0);
+ tiempoMarca=performance.now();
  yaw=d.yaw||0;pitch=d.pitch==null?-.18:d.pitch;
- hoyos=Array.isArray(d.hoyos)?d.hoyos.slice(0,420):[];
+ leerHoyos(d);
+ maquinasPos=Array.isArray(d.maquinas)?d.maquinas.map(m=>({x:+m.x||0,z:+m.z||0,tipo:FICHA_MAQUINA[m.tipo]?m.tipo:'maquina'})):[];
+ baldeSigue=d.baldeSigue==null?true:!!d.baldeSigue;
+ if(Number.isFinite(+d.baldeX)&&Number.isFinite(+d.baldeZ))posBalde.set(+d.baldeX,0,+d.baldeZ);
+ aspiraEnergia=d.aspiraEnergia==null?ASPIRA_USO:Math.max(0,Math.min(ASPIRA_USO,d.aspiraEnergia));
+ aspiraRecarga=d.aspiraRecarga==null?0:Math.max(0,d.aspiraRecarga);
+ playaAvisada=!!d.playaAvisada;
+ enCiudad=!!d.ciudad;ciudadVacia=!!d.ciudadVacia;
+ naveGuardada=!!d.nave;
+ trajeAire=Math.max(0,+d.trajeAire||0);
+ if(enCiudad){nivel=NIVEL_CIUDAD;TOTAL=nivel.total;}
+ if(enCiudad&&!d.nave){
+  mejoras.forEach(m=>{m.nivel=0;});
+  plata=10000;vidrio=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;
+  maquinasPos=[];hoyoProf={};trajeAire=0;ciudadVacia=false;sacados=0;
+ }
+ chupando=false;aspiraAcum=0;
  recalcular();
  if(enHorno>0)derretir();
 }
 function pintarPlayas(){
+ let libro=leerLibro();
  let d=cargarPartida();
  let btn=document.getElementById('btnContinuar');
  if(btn)btn.style.display=d?'block':'none';
- let bloqueado=!!(playaClave&&sacados<TOTAL);
+ let pendiente=mundoPendiente(libro);
  ['chica','mediana','extrema'].forEach(id=>{
   let b=document.getElementById('nivel'+id.charAt(0).toUpperCase()+id.slice(1));
   if(!b)return;
-  let otra=playaClave&&id!==playaClave;
-  b.disabled=!!(bloqueado&&otra);
-  b.style.opacity=(bloqueado&&otra)?'.4':'1';
+  let guardado=libro.mundos[id];
+  let bloquear=!!(pendiente&&pendiente!==id&&!guardado);
+  b.disabled=bloquear;
+  b.style.opacity=bloquear?'.4':'1';
+  let chico=b.querySelector('small');
+  if(chico){
+   if(!chico.dataset.base)chico.dataset.base=chico.textContent;
+   if(guardado&&mundoTerminado(guardado))chico.textContent='Mundo guardado • playa vacía. Tócala para volver.';
+   else if(guardado)chico.textContent='Mundo guardado • quedan granos. Tócala para seguir.';
+   else chico.textContent=chico.dataset.base;
+  }
  });
  let aviso=document.getElementById('avisoPlayas');
  if(aviso){
-  aviso.style.display=bloqueado?'block':'none';
-  aviso.textContent='Termina '+(nivel&&nivel.nombre?nivel.nombre:'esta playa')+' para elegir otro tamaño.';
+  aviso.style.display=pendiente?'block':'none';
+  let nom=pendiente&&NIVELES[pendiente]?NIVELES[pendiente].nombre:'esta playa';
+  aviso.textContent='Termina '+nom+' para empezar otro tamaño. Los mundos que ya tienes se quedan guardados.';
  }
 }
 function abrirMenuPlayas(){
  guardarPartida();
  if(document.exitPointerLock)document.exitPointerLock();
  elMenu.style.display='block';
+ pintarMira();
  pintarPlayas();
 }
 function continuarPartida(){
@@ -1384,23 +2113,30 @@ function continuarPartida(){
  if(!d){msg('No hay partida guardada.');return;}
  empezar(d.clave,{continuar:true,datos:d});
 }
+function recogerConchaViva(i,como){
+ const c=conchas[i];
+ if(!c||!c.viva)return false;
+ const cal=c.calidad;
+ c.viva=false;c.enterrada=true;c.vy=0;c.respawn=reloj.elapsedTime+28+Math.random()*18;
+ apagarDestello(i);
+ recogerConcha(cal,como);
+ return true;
+}
 function desenterrarCerca(){
- let mejor=-1,dist=2.4;
+ let mejor=-1,dist=1.7*suerteLupaDe(nivelDe('lupa'));
  for(let i=0;i<conchas.length;i++){
   const c=conchas[i];
-  if(!c.viva)continue;
+  if(!c.viva||!c.enterrada)continue;
   const d=Math.hypot(jugador.position.x-c.x,jugador.position.z-c.z);
   if(d<dist){dist=d;mejor=i;}
  }
  if(mejor<0)return false;
- const c=conchas[mejor],cal=c.calidad;
- c.viva=false;c.respawn=reloj.elapsedTime+2.5+Math.random()*5;
- apagarDestello(mejor);
- recogerConcha(cal,'La desenterraste');
- return true;
+ return recogerConchaViva(mejor,'La desenterraste');
+}
+function tomarConchaAlPasar(){
 }
 function arrastrarAspiradora(){
- let on=nivelDe('aspiradora')>0&&elMenu.style.display==='none';
+ let on=nivelDe('aspiradora')>0&&elMenu.style.display==='none'&&!cercaDelUltimo();
  aspiraCuerpo.visible=on;
  for(let i=0;i<manguera.length;i++)manguera[i].visible=on;
  if(!on)return;
@@ -1408,38 +2144,401 @@ function arrastrarAspiradora(){
  let destZ=jugador.position.z-Math.cos(yaw)*1.2-Math.sin(yaw)*1.15;
  aspiraCuerpo.position.x+=(destX-aspiraCuerpo.position.x)*.08;
  aspiraCuerpo.position.z+=(destZ-aspiraCuerpo.position.z)*.08;
- aspiraCuerpo.position.y=Math.abs(Math.sin(paso))*.04;
+ let puenteMaleta=alturaPuente(aspiraCuerpo.position.x,aspiraCuerpo.position.z);
+ let pisoMaleta=puenteMaleta!=null?puenteMaleta:(sueloArena(aspiraCuerpo.position.x,aspiraCuerpo.position.z)||0);
+ let altoMaleta=pisoMaleta+Math.abs(Math.sin(paso))*.04+(chupando?Math.sin(performance.now()*.04)*.02:0);
+ aspiraCuerpo.position.y=altoMaleta;
  aspiraCuerpo.rotation.y=yaw;
- _aspira.set(aspiraCuerpo.position.x,.52,aspiraCuerpo.position.z);
- _manoMundo.set(jugador.position.x-Math.sin(yaw)*.25,1.12,jugador.position.z-Math.cos(yaw)*.25);
+ let vent=aspiraCuerpo.getObjectByName('ventilador'),aspa=aspiraCuerpo.getObjectByName('aspa'),luz=aspiraCuerpo.getObjectByName('luzAspira');
+ if(vent)vent.rotation.x+=chupando?.55:.04;
+ if(aspa)aspa.rotation.x+=chupando?.7:.05;
+ if(luz){
+  if(aspiraRecarga>0){luz.material.color.set(0xf97316);luz.material.emissive.set(0xea580c);}
+  else if(chupando){luz.material.color.set(0x38bdf8);luz.material.emissive.set(0x0ea5e9);}
+  else{luz.material.color.set(0x22c55e);luz.material.emissive.set(0x16a34a);}
+ }
+ _aspira.set(aspiraCuerpo.position.x,aspiraCuerpo.position.y+.52,aspiraCuerpo.position.z);
+ _manoMundo.set(jugador.position.x-Math.sin(yaw)*.25,jugador.position.y+.8,jugador.position.z-Math.cos(yaw)*.25);
  for(let i=0;i<manguera.length;i++){
   let u=(i+1)/(manguera.length+1);
   manguera[i].position.lerpVectors(_aspira,_manoMundo,u);
-  manguera[i].position.y+=Math.sin(u*Math.PI)*.22;
+  manguera[i].position.y+=Math.sin(u*Math.PI)*.22+(chupando?Math.sin(performance.now()*.02+i)*.04:0);
+  manguera[i].scale.setScalar(chupando?1.15:1);
  }
 }
-function profundidadHoyo(x,z){
- let h=0;
- for(let i=0;i<hoyos.length;i++){
-  let o=hoyos[i],d=Math.hypot(x-o.x,z-o.z);
-  if(d<o.r)h=Math.max(h,o.p*(1-d/o.r));
+function topeMano(){return capacidadCarga;}
+function pintarEnergiaAspira(){
+ let barra=document.getElementById('barraAspira'),txt=document.getElementById('txtAspira'),rel=document.getElementById('rellenoAspira');
+ if(!barra)return;
+ if(nivelDe('aspiradora')<=0){barra.style.display='none';txt.textContent='';return;}
+ barra.style.display='block';
+ if(aspiraRecarga>0){
+  rel.style.width=Math.max(0,100*(1-aspiraRecarga/ASPIRA_RECARGA))+'%';
+  rel.style.background='linear-gradient(90deg,#f97316,#facc15)';
+  txt.textContent='🔋 Recargando aspiradora: '+aspiraRecarga.toFixed(1)+' s';
+ }else{
+  rel.style.width=Math.max(0,100*aspiraEnergia/ASPIRA_USO)+'%';
+  rel.style.background='linear-gradient(90deg,#22c55e,#38bdf8)';
+  txt.textContent='🧹 Energía: '+aspiraEnergia.toFixed(1)+' / '+ASPIRA_USO+' s';
  }
- return h;
 }
-function sueloEn(x,z){return .32-profundidadHoyo(x,z);}
+function lanzarSuccionFx(){
+ let libres=0;
+ for(let i=0;i<succionFx.length&&libres<7;i++){
+  let f=succionFx[i];
+  if(f.m.visible)continue;
+  f.m.visible=true;f.vida=.5;f.t=0;
+  f.m.position.set(jugador.position.x-Math.sin(yaw)*1.35+(Math.random()-.5)*1.05,.1,jugador.position.z-Math.cos(yaw)*1.35+(Math.random()-.5)*1.05);
+  libres++;
+ }
+}
+function actualizarSuccionFx(dt){
+ mangoAspira.getWorldPosition(_boquillaMundo);
+ _boquillaMundo.y-=.18;_boquillaMundo.z-=.12;
+ for(let i=0;i<succionFx.length;i++){
+  let f=succionFx[i];
+  if(!f.m.visible)continue;
+  f.t=Math.min(1,f.t+dt*3.4);f.vida-=dt;
+  f.m.position.lerp(_boquillaMundo,Math.min(1,dt*7));
+  f.m.position.y+=Math.sin(f.t*Math.PI)*.08;
+  f.m.scale.setScalar(1-f.t*.7);
+  if(f.vida<=0||f.t>=1){f.m.visible=false;f.m.scale.setScalar(1);}
+ }
+}
+function chuparArenaHoyo(granos){
+ let g=Math.max(1,granos||1);
+ let mira=puntoMira(ALCANCE_ASPIRA);
+ if(!mira||mira.lejos)return false;
+ sacarArenaAspira(mira.x,mira.z,g);
+ return true;
+}
+function empezarChupar(){
+ if(enCiudad&&!puedeRespirar()){msg('🔴 Sin aire no puedes sacar arena. Busca un espacio con aire.');return false;}
+ if(!aspiraApretado)return false;
+ if(!palaLista()||nivelDe('aspiradora')<=0)return false;
+ if(elMenu.style.display!=='none')return false;
+ if(aspiraRecarga>0){msg('🔋 La aspiradora se está recargando. Espera '+aspiraRecarga.toFixed(0)+' s.');return false;}
+ if(enMano>=capacidadAspira){msg('🧹 La aspiradora está llena ('+fmt(capacidadAspira)+'). Al HORNO con E 🔥');return false;}
+ if(arenaVacia())return false;
+ if(cercaDelUltimo()){msg('🧹 La aspiradora sigue tuya, pero el último grano se recoge con la mano.');return false;}
+ if(!miraLista(ALCANCE_ASPIRA))return false;
+ chupando=true;cavando=0;
+ msg('🧹 Mantén apretado. Caben '+fmt(capacidadAspira)+' granitos.');
+ return true;
+}
+function soltarAspira(){aspiraApretado=false;pararChupar();}
+function pararChupar(){
+ if(!chupando)return;
+ chupando=false;
+ if(nivelDe('aspiradora')>0&&enMano>=capacidadAspira)msg('🧹 Llena: '+fmt(enMano)+'/'+fmt(capacidadAspira)+'. Al HORNO con E 🔥');
+ else if(enMano>0)msg('🧹 Llevas '+fmt(enMano)+'/'+fmt(capacidadAspira)+' granitos. Al HORNO con E 🔥');
+ actualizar();
+}
+let aspiraReloj=0;
+function actualizarAspira(dt){
+ let ahora=performance.now();
+ let real=aspiraReloj?Math.min(1,(ahora-aspiraReloj)/1000):0;
+ aspiraReloj=ahora;
+ if(!aspiraApretado&&chupando)pararChupar();
+ if(!palaLista()||nivelDe('aspiradora')<=0){chupando=false;chorroAsp.visible=false;pintarEnergiaAspira();return;}
+ if(aspiraRecarga>0){
+  aspiraRecarga=Math.max(0,aspiraRecarga-real);
+  chupando=false;chorroAsp.visible=false;chorroAsp.material.opacity=0;
+  if(aspiraRecarga<=0){aspiraEnergia=ASPIRA_USO;msg('🔋 ¡Aspiradora recargada! Mantén clic para chupar.');actualizarVisuales();actualizarBoton(true);}
+  pintarEnergiaAspira();
+  actualizarSuccionFx(dt);
+  return;
+ }
+ if(chupando){
+  if(!enArenaDePlaya()||enMano>=capacidadAspira||arenaVacia()){pararChupar();}
+  else{
+   let mira=puntoMira(ALCANCE_ASPIRA);
+   if(!mira||mira.lejos){aspiraAcum=0;chorroAsp.visible=false;chorroAsp.material.opacity=0;}
+   else{
+   aspiraEnergia=Math.max(0,aspiraEnergia-real);
+   aspiraAcum+=ritmoAspira*real;
+   let n=Math.floor(aspiraAcum);
+   if(n>0){
+    n=Math.min(n,capacidadAspira-enMano,granosQueQuedan());
+    if(n>0){
+     aspiraAcum-=n;enMano+=n;
+     chuparArenaHoyo(n);
+     sincronizarArena();
+     desenterrarCerca();
+     if(arenaVacia()){anunciarPlayaVacia();chupando=false;}
+    }
+   }
+   lanzarSuccionFx();
+   remolinoAsp.material.opacity=.55+Math.sin(performance.now()*.02)*.25;
+   remolinoAsp.rotation.z+=.4;
+   mangoAspira.rotation.x=.28+Math.sin(performance.now()*.03)*.05;
+   chorroAsp.visible=true;
+   chorroAsp.material.opacity=.28+Math.sin(performance.now()*.02)*.1;
+   chorroAsp.rotation.z+=.18;
+   actualizar();
+   if(aspiraEnergia<=0){
+    chupando=false;aspiraRecarga=ASPIRA_RECARGA;chorroAsp.visible=false;chorroAsp.material.opacity=0;
+    actualizarVisuales();actualizarBoton(true);
+    msg('🔋 Se acabó la energía. Mientras se recarga, cava con la pala.');
+   }
+   }
+  }
+ }else{
+  remolinoAsp.material.opacity=0;
+  mangoAspira.rotation.x=0;
+  chorroAsp.visible=false;chorroAsp.material.opacity=0;
+ }
+ actualizarSuccionFx(dt);
+ pintarEnergiaAspira();
+}
+function localArena(x,z){return {lx:x,ly:z-arenaCentroZ};}
+function idxArena(lx,ly){
+ let ix=Math.round((lx+arenaL/2)/arenaL*arenaSegX);
+ let iy=Math.round((ly+arenaA/2)/arenaA*arenaSegZ);
+ ix=Math.max(0,Math.min(arenaSegX,ix));
+ iy=Math.max(0,Math.min(arenaSegZ,iy));
+ return iy*(arenaSegX+1)+ix;
+}
+function pesosArena(x,z){
+ let p=localArena(x,z);
+ let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ;
+ let fx=(p.lx+arenaL/2)/pasoX;
+ let fy=(p.ly+arenaA/2)/pasoY;
+ fx=Math.max(0,Math.min(arenaSegX,fx));
+ fy=Math.max(0,Math.min(arenaSegZ,fy));
+ let ix=Math.min(arenaSegX-1,Math.floor(fx));
+ let iy=Math.min(arenaSegZ-1,Math.floor(fy));
+ let i00=iy*(arenaSegX+1)+ix;
+ return {i00:i00,i10:i00+1,i01:i00+arenaSegX+1,i11:i00+arenaSegX+2,tx:fx-ix,ty:fy-iy};
+}
+function mezclarAltura(h00,h10,h01,h11,tx,ty){
+ // Misma diagonal que PlaneGeometry: si no, en la pared del hoyo el piso queda bajo la arena.
+ if(tx+ty<=1)return h00+(h10-h00)*tx+(h01-h00)*ty;
+ return h11+(h01-h11)*(1-tx)+(h10-h11)*(1-ty);
+}
+function zEn(x,z){
+ if(!arenaMesh||!arenaBase)return 0;
+ let w=pesosArena(x,z);
+ let pos=arenaMesh.geometry.attributes.position;
+ return mezclarAltura(pos.getZ(w.i00),pos.getZ(w.i10),pos.getZ(w.i01),pos.getZ(w.i11),w.tx,w.ty);
+}
+function baseEn(x,z){
+ if(!arenaBase)return 0;
+ let w=pesosArena(x,z);
+ return mezclarAltura(arenaBase[w.i00]||0,arenaBase[w.i10]||0,arenaBase[w.i01]||0,arenaBase[w.i11]||0,w.tx,w.ty);
+}
+function sueloEn(x,z){return zEn(x,z)+.32;}
+function pintarArenaCavada(col,i,prof){
+ let t=Math.min(1,Math.max(0,prof/FONDO_ARENA));
+ // Mientras queda arena, el hoyo sigue siendo arena. Al llegar al fondo, donde ya no se puede sacar más, se ve tierra café.
+ if(prof>=FONDO_ARENA-.04){col.setXYZ(i,.46,.30,.16);return;}
+ col.setXYZ(i,1-t*.08,1-t*.10,1-t*.14);
+}
+function anotarHoyo(i,z){
+ let b=arenaBase[i]-z;
+ if(b<0.0004){delete hoyoProf[i];return;}
+ hoyoProf[i]=b;
+}
+const ALCANCE_PALA=4.6,ALCANCE_ASPIRA=11;
+let rayoMira=new THREE.Raycaster(),centroMira=new THREE.Vector2(0,0);
+function alcanceMira(){return aspiraLista()?ALCANCE_ASPIRA:ALCANCE_PALA;}
+function puntoMira(alcance){
+ if(!arenaMesh||!camera)return null;
+ camera.position.set(jugador.position.x,jugador.position.y+1.28,jugador.position.z);
+ camera.rotation.order='YXZ';
+ camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=0;
+ camera.updateMatrixWorld();
+ rayoMira.setFromCamera(centroMira,camera);
+ let golpes=rayoMira.intersectObject(arenaMesh,false);
+ if(!golpes.length)return null;
+ let g=golpes[0];
+ return {x:g.point.x,z:g.point.z,dist:g.distance,lejos:g.distance>(alcance||alcanceMira())};
+}
+function miraLista(alcance){
+ let m=puntoMira(alcance);
+ if(!m){msg('👀 Apunta a la arena con el puntito.');return null;}
+ if(m.lejos){msg(alcance>=ALCANCE_ASPIRA?'🧹 Esa arena está lejos para la aspiradora.':'🪏 Esa arena está lejos. Acércate.');return null;}
+ return m;
+}
+function pintarMira(){
+ let m=document.getElementById('mira');
+ if(m)m.style.display=elMenu.style.display==='none'?'block':'none';
+}
+function puntoPared(){
+ let fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+ let pies=sueloEn(jugador.position.x,jugador.position.z);
+ for(let d=.65;d<=1.15;d+=.25){
+  let x=jugador.position.x+fx*d,z=jugador.position.z+fz*d;
+  if(sueloEn(x,z)>pies+.55)return {x:x,z:z};
+ }
+ return null;
+}
+function hayParedAdelante(){return !!puntoPared();}
+function volumenDeGranos(granos){
+ if(!arenaLleno||!TOTAL)return 0;
+ return Math.max(0,granos)*arenaLleno/TOTAL;
+}
+function medidaHoyo(granos){
+ let g=Math.max(1,granos||1);
+ // Menos de 100 granitos: hoyo chico. Desde 100, un poco más grande.
+ if(g<100){
+  let radio=Math.min(.58,.16+Math.sqrt(g)*.036);
+  let hondo=Math.min(.14,.018+Math.sqrt(g)*.011);
+  return {radio:radio,hondo:hondo};
+ }
+ let radio=Math.min(1.05,.40+Math.sqrt(g)*.026);
+ let hondo=Math.min(.34,.07+Math.sqrt(g)*.007);
+ return {radio:radio,hondo:hondo};
+}
+function bajarVertice(pos,col,i,quita){
+ if(quita<=0.0004)return 0;
+ let z=pos.getZ(i),minZ=arenaBase[i]-FONDO_ARENA;
+ let real=Math.min(quita,Math.max(0,z-minZ));
+ if(real<=0.0004)return 0;
+ let nz=z-real;
+ pos.setZ(i,nz);
+ if(arenaLleno>1)arenaSuma=Math.max(0,arenaSuma-real);
+ pintarArenaCavada(col,i,arenaBase[i]-nz);
+ anotarHoyo(i,nz);
+ return real;
+}
+function sacarArenaGranos(cx,cz,granos){
+ if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
+ let falta=volumenDeGranos(granos);
+ if(falta<=0)return {bajo:0,fondo:false,n:0};
+ let pos=arenaMesh.geometry.attributes.position;
+ let col=arenaMesh.geometry.attributes.color;
+ let c=localArena(cx,cz);
+ let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ;
+ let medida=medidaHoyo(granos);
+ let radio=medida.radio;
+ let orden=[];
+ for(let iy=0;iy<=arenaSegZ;iy++){
+  for(let ix=0;ix<=arenaSegX;ix++){
+   let lx=-arenaL/2+ix*pasoX,ly=-arenaA/2+iy*pasoY;
+   orden.push({i:iy*(arenaSegX+1)+ix,d:Math.hypot(lx-c.lx,ly-c.ly)});
+  }
+ }
+ orden.sort((a,b)=>a.d-b.d);
+ let bajo=0,n=0,sacado=0,hubo=false;
+ for(let k=0;k<orden.length&&falta>1e-7;k++){
+  if(orden[k].d>radio)break;
+  let i=orden[k].i;
+  let t=1-orden[k].d/Math.max(radio,.001);
+  let tope=medida.hondo*Math.max(.35,t*t);
+  let ya=Math.max(0,arenaBase[i]-pos.getZ(i));
+  let puede=Math.min(falta,Math.max(0,tope-ya));
+  let quita=bajarVertice(pos,col,i,puede);
+  if(quita>0){falta-=quita;sacado+=quita;bajo=Math.max(bajo,quita);n++;hubo=true;}
+ }
+ if(!hubo&&orden.length&&falta>1e-7){
+  let i=orden[0].i;
+  let ya=Math.max(0,arenaBase[i]-pos.getZ(i));
+  let quita=bajarVertice(pos,col,i,Math.min(falta,Math.max(0,medida.hondo-ya)));
+  if(quita>0){falta-=quita;sacado+=quita;bajo=Math.max(bajo,quita);n++;}
+ }
+ // El volumen que no cabe en el hoyo chico se reparte lejos, tan poco que casi no se nota.
+ let fino=granos<100?.0035:.006;
+ for(let vuelta=0;vuelta<8&&falta>1e-7;vuelta++){
+  let antes=falta;
+  for(let k=0;k<orden.length&&falta>1e-7;k++){
+   let quita=bajarVertice(pos,col,orden[k].i,Math.min(falta,fino));
+   if(quita>0){falta-=quita;sacado+=quita;n++;}
+  }
+  if(falta>=antes-1e-7)break;
+  fino+=granos<100?.002:.004;
+ }
+ if(falta>1e-7){
+  for(let k=0;k<orden.length&&falta>1e-7;k++){
+   let quita=bajarVertice(pos,col,orden[k].i,falta);
+   if(quita>0){falta-=quita;sacado+=quita;n++;}
+  }
+ }
+ if(n){pos.needsUpdate=true;col.needsUpdate=true;arenaMesh.geometry.computeVertexNormals();}
+ return {bajo:bajo,fondo:sacado<=1e-7,n:n,suma:sacado};
+}
+function sacarArenaAspira(cx,cz,granos){
+ if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
+ let falta=volumenDeGranos(granos);
+ if(falta<=0)return {bajo:0,fondo:false,n:0};
+ let pos=arenaMesh.geometry.attributes.position;
+ let col=arenaMesh.geometry.attributes.color;
+ let c=localArena(cx,cz);
+ let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ;
+ // Un poco más ancha que la marca chica, sin abrir el parche grande de antes.
+ let radio=0.85,radioMax=1.2;
+ let orden=[];
+ for(let iy=0;iy<=arenaSegZ;iy++){
+  for(let ix=0;ix<=arenaSegX;ix++){
+   let lx=-arenaL/2+ix*pasoX,ly=-arenaA/2+iy*pasoY;
+   let d=Math.hypot(lx-c.lx,ly-c.ly);
+   if(d<=radioMax)orden.push({i:iy*(arenaSegX+1)+ix,d:d});
+  }
+ }
+ orden.sort((a,b)=>a.d-b.d);
+ let bajo=0,n=0,sacado=0;
+ while(falta>1e-7){
+  let antes=falta;
+  for(let k=0;k<orden.length&&falta>1e-7;k++){
+   if(orden[k].d>radio)continue;
+   let t=1-orden[k].d/Math.max(radio,.001);
+   let quita=bajarVertice(pos,col,orden[k].i,Math.min(falta,.12*Math.max(.35,t)));
+   if(quita>0){falta-=quita;sacado+=quita;bajo=Math.max(bajo,quita);n++;}
+  }
+  if(falta>=antes-1e-7){
+   if(radio>=radioMax-.001)break;
+   radio=Math.min(radioMax,radio+.12);
+  }
+ }
+ if(n){pos.needsUpdate=true;col.needsUpdate=true;arenaMesh.geometry.computeVertexNormals();}
+ return {bajo:bajo,fondo:sacado<=1e-7,n:n,suma:sacado};
+}
+function tocarArena(cx,cz,radio,cuanto,soloSobre){
+ if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
+ let pos=arenaMesh.geometry.attributes.position;
+ let col=arenaMesh.geometry.attributes.color;
+ let c=localArena(cx,cz);
+ let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ;
+ let ix0=Math.max(0,Math.floor((c.lx-radio+arenaL/2)/pasoX));
+ let ix1=Math.min(arenaSegX,Math.ceil((c.lx+radio+arenaL/2)/pasoX));
+ let iy0=Math.max(0,Math.floor((c.ly-radio+arenaA/2)/pasoY));
+ let iy1=Math.min(arenaSegZ,Math.ceil((c.ly+radio+arenaA/2)/pasoY));
+ let bajo=0,n=0,suma=0,enFondo=0,mirados=0;
+ for(let iy=iy0;iy<=iy1;iy++){
+  for(let ix=ix0;ix<=ix1;ix++){
+   let lx=-arenaL/2+ix*pasoX,ly=-arenaA/2+iy*pasoY;
+   if(Math.hypot(lx-c.lx,ly-c.ly)>radio)continue;
+   let i=iy*(arenaSegX+1)+ix;
+   let z=pos.getZ(i);
+   if(soloSobre!=null&&z<soloSobre)continue;
+   mirados++;
+   let minZ=arenaBase[i]-FONDO_ARENA;
+   if(z<=minZ+.04){enFondo++;continue;}
+   let nz=Math.max(minZ,z-cuanto);
+   if(nz>=z-.01)continue;
+   pos.setZ(i,nz);
+   suma+=z-nz;
+   if(arenaLleno>1)arenaSuma=Math.max(0,arenaSuma-(z-nz));
+   pintarArenaCavada(col,i,arenaBase[i]-nz);
+   anotarHoyo(i,nz);
+   bajo=Math.max(bajo,z-nz);n++;
+  }
+ }
+ if(n){pos.needsUpdate=true;col.needsUpdate=true;arenaMesh.geometry.computeVertexNormals();}
+ return {bajo:bajo,fondo:mirados>0&&n===0&&enFondo===mirados,n:n,suma:suma};
+}
 function pintarHoyo(o){
  if(!arenaMesh||!arenaBase)return;
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
- let lx=o.x, ly=-(o.z-arenaCentroZ);
+ let lx=o.x, ly=o.z-arenaCentroZ;
  for(let i=0;i<pos.count;i++){
   let d=Math.hypot(pos.getX(i)-lx,pos.getY(i)-ly);
   if(d>=o.r)continue;
   let t=1-d/o.r, baja=o.p*t*t;
   let z=Math.min(pos.getZ(i), arenaBase[i]-baja);
   pos.setZ(i,z);
-  let osc=1-t*.55;
-  col.setXYZ(i,osc,osc*.92,osc*.78);
+  pintarArenaCavada(col,i,arenaBase[i]-z);
  }
  pos.needsUpdate=true;col.needsUpdate=true;
  arenaMesh.geometry.computeVertexNormals();
@@ -1449,34 +2548,592 @@ function aplicarHoyos(){
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
  for(let i=0;i<pos.count;i++){pos.setZ(i,arenaBase[i]);col.setXYZ(i,1,1,1);}
- for(let i=0;i<hoyos.length;i++)pintarHoyo(hoyos[i]);
+ Object.keys(hoyoProf).forEach(k=>{
+  let i=+k; if(i<0||i>=pos.count)return;
+  let nz=Math.max(arenaBase[i]-FONDO_ARENA,arenaBase[i]-hoyoProf[i]);
+  pos.setZ(i,nz);
+  pintarArenaCavada(col,i,arenaBase[i]-nz);
+ });
+ for(let i=0;i<hoyos.length;i++)if(hoyos[i]&&hoyos[i].i==null&&hoyos[i].r)pintarHoyo(hoyos[i]);
  pos.needsUpdate=true;col.needsUpdate=true;
  arenaMesh.geometry.computeVertexNormals();
+ medirArenaSuma();
+}
+function medirArenaSuma(){
+ if(!arenaMesh||!arenaBase){arenaSuma=0;arenaLleno=1;return;}
+ let pos=arenaMesh.geometry.attributes.position,s=0;
+ for(let i=0;i<pos.count;i++)s+=Math.max(0,pos.getZ(i)-(arenaBase[i]-FONDO_ARENA));
+ arenaSuma=s;arenaLleno=pos.count*FONDO_ARENA;
+ sincronizarArena();
+}
+function soloQuedaPolvo(){
+ if(!arenaMesh||!arenaBase)return false;
+ let max=quedaArenaMax();
+ if(max<=0.06)return true;
+ let g=granosEnArena();
+ return g>0&&g<=Math.max(2500,Math.round(TOTAL*0.012))&&max<=0.12;
+}
+function vaciarArenaDelTodo(){
+ if(!arenaMesh||!arenaBase)return;
+ let pos=arenaMesh.geometry.attributes.position;
+ let col=arenaMesh.geometry.attributes.color;
+ for(let i=0;i<pos.count;i++){
+  let nz=arenaBase[i]-FONDO_ARENA;
+  pos.setZ(i,nz);
+  pintarArenaCavada(col,i,FONDO_ARENA);
+  hoyoProf[i]=FONDO_ARENA;
+ }
+ pos.needsUpdate=true;col.needsUpdate=true;
+ arenaMesh.geometry.computeVertexNormals();
+ medirArenaSuma();
+}
+function granosEnArena(){
+ if(!arenaLleno)return Math.max(0,TOTAL-sacados);
+ return Math.max(0,Math.round(TOTAL*arenaSuma/arenaLleno));
+}
+function quedaArenaMax(){
+ if(!arenaMesh||!arenaBase)return 0;
+ let pos=arenaMesh.geometry.attributes.position,max=0;
+ for(let i=0;i<pos.count;i++){
+  let queda=pos.getZ(i)-(arenaBase[i]-FONDO_ARENA);
+  if(queda>max)max=queda;
+ }
+ return max;
+}
+function arenaVacia(){return !arenaMesh||!arenaBase||quedaArenaMax()<=0.0004;}
+function granosQueQuedan(){
+ let g=granosEnArena();
+ if(ultimo&&ultimo.fase!=='horno')return Math.max(1,g);
+ if(g<=0)return 0;
+ return g;
+}
+function sincronizarArena(){
+ if(arenaLleno<=1||!arenaMesh)return;
+ sacados=TOTAL-granosQueQuedan();
+}
+function anunciarPlayaVacia(){
+ if(!arenaMesh||granosEnArena()>0||playaAvisada)return;
+ if(enCiudad){
+  if(ciudadVacia)return;
+  ciudadVacia=true;playaAvisada=true;sincronizarArena();
+  cerrarTiempo();
+  msg('🏆 ¡Nave vacía! Sacaste toda la arena de los pasadizos.'+fraseTiempo());
+  guardarPartida();
+  return;
+ }
+ if(!ultimo){lanzarUltimoGrano();return;}
+ if(ultimo.fase!=='horno')return;
+ sincronizarArena();
+ playaAvisada=true;
+ cerrarTiempo();
+ msg('🏆 ¡PLAYA VACÍA en el día '+numeroDia+'! El último grano ya está en el horno.'+fraseTiempo());
+ guardarPartida();
+}
+let ultimo=null,gentePlaya=null,silbidoT=0,flechasUltimo=null;
+function asegurarFlechasUltimo(){
+ if(flechasUltimo)return;
+ flechasUltimo=new THREE.Group();
+ scene.add(flechasUltimo);
+ let mat=new THREE.MeshBasicMaterial({color:0xfff3b0});
+ for(let i=0;i<7;i++){
+  let g=new THREE.Group();
+  let palo=new THREE.Mesh(new THREE.BoxGeometry(.22,.05,.85),mat);
+  palo.position.z=-.1;g.add(palo);
+  let punta=new THREE.Mesh(new THREE.ConeGeometry(.34,.55,3),mat);
+  punta.rotation.x=Math.PI/2;punta.position.z=.55;g.add(punta);
+  flechasUltimo.add(g);
+ }
+}
+function actualizarFlechasUltimo(){
+ let guia=ultimo&&(ultimo.fase==='cayendo'||ultimo.fase==='suelo');
+ if(!guia){if(flechasUltimo)flechasUltimo.visible=false;return;}
+ asegurarFlechasUltimo();
+ flechasUltimo.visible=true;
+ let dx=ultimo.x-jugador.position.x,dz=ultimo.z-jugador.position.z;
+ let dist=Math.hypot(dx,dz)||1;
+ let ang=Math.atan2(dx,dz);
+ for(let i=0;i<flechasUltimo.children.length;i++){
+  let f=flechasUltimo.children[i];
+  if(dist<2.4){f.visible=false;continue;}
+  let t=(i+1)/(flechasUltimo.children.length+1);
+  let x=jugador.position.x+dx*t,z=jugador.position.z+dz*t;
+  f.visible=true;
+  f.position.set(x,(sueloArena(x,z)||0)+.1,z);
+  f.rotation.y=ang;
+ }
+}
+function silbarGente(){
+ try{
+  let ctx=silbarGente.ctx||(silbarGente.ctx=new (window.AudioContext||window.webkitAudioContext)());
+  if(ctx.state==='suspended')ctx.resume();
+  let o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='sine';o.frequency.setValueAtTime(1680,ctx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(2100,ctx.currentTime+.16);
+  g.gain.setValueAtTime(.0001,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.05,ctx.currentTime+.03);
+  g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.2);
+  o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.22);
+ }catch(e){}
+}
+const RADIO_ULTIMO=.028;
+function crearMallaUltimo(){
+ let g=new THREE.Group();
+ let grano=new THREE.Mesh(new THREE.SphereGeometry(RADIO_ULTIMO,10,8),new THREE.MeshStandardMaterial({color:0xfff4c2,emissive:0xffd166,emissiveIntensity:2.6,roughness:.22}));
+ grano.name='grano';g.add(grano);
+ let halo=new THREE.Sprite(new THREE.SpriteMaterial({map:texNube,color:0xffd36a,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));
+ halo.name='halo';halo.scale.set(1.7,1.7,1);g.add(halo);
+ let haz=new THREE.Mesh(new THREE.CylinderGeometry(.03,.06,3.1,8,1,true),new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:.4,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+ haz.name='haz';haz.position.y=1.2;g.add(haz);
+ let luz=new THREE.PointLight(0xffd27a,.55,4.5,2);luz.name='luz';g.add(luz);
+ scene.add(g);return g;
+}
+function brillarUltimo(){
+ if(!ultimo||!ultimo.mesh||!ultimo.mesh.visible)return;
+ let pulso=.82+Math.sin(performance.now()*.007)*.18;
+ let halo=ultimo.mesh.getObjectByName('halo');
+ if(halo){halo.material.opacity=.42+pulso*.22;let s=1.35+pulso*.45;halo.scale.set(s,s,1);}
+ let haz=ultimo.mesh.getObjectByName('haz');
+ if(haz)haz.material.opacity=.28+pulso*.18;
+ let luz=ultimo.mesh.getObjectByName('luz');
+ if(luz)luz.intensity=.35+pulso*.35;
+ let grano=ultimo.mesh.getObjectByName('grano');
+ if(grano)grano.material.emissiveIntensity=1.4+pulso*.7;
+}
+function aplicarManosUltimo(){
+ let aMano=cercaDelUltimo();
+ if(aplicarManosUltimo.antes===aMano)return;
+ aplicarManosUltimo.antes=aMano;
+ actualizarVisuales();
+ actualizarBoton(true);
+ if(aMano)msg('✋ Estás cerca del último grano. Guardaste las herramientas y sacaste la mano para tomarlo.');
+}
+function lanzarUltimoGrano(){
+ if(ultimo)return;
+ let x=jugador.position.x+(Math.random()*10-5);
+ let z=jugador.position.z+8;
+ if(z<LIMITE_Z+4||z>ROCAS_Z+nivel.ancho-4){x=6;z=14;}
+ x=Math.max(-nivel.largo/2+8,Math.min(nivel.largo/2-8,x));
+ z=Math.max(LIMITE_Z+4,Math.min(ROCAS_Z+nivel.ancho-4,z));
+ let mesh=crearMallaUltimo();
+ mesh.position.set(x,52,z);
+ ultimo={fase:'cayendo',x:x,z:z,y:52,vy:0,mesh:mesh};
+ msg('☄️ ¡El último grano cae del cielo! Donde caiga, no queda nada en pie.');
+}
+function arrasarImpacto(x,z){
+ let radio=9;
+ tocarArena(x,z,radio,2.4,null);
+ lanzarArenaFx(x,z,3);
+ function cerca(px,pz){return Math.hypot(px-x,pz-z)<=radio;}
+ for(let i=0;i<apoyos.length;i++){
+  let a=apoyos[i];
+  if(!cerca(a.x,a.z))continue;
+  a.muerto=true;if(a.obj)a.obj.visible=false;
+ }
+ for(let i=0;i<palmas.length;i++)if(cerca(palmas[i].x,palmas[i].z))palmas[i].muerto=true;
+ for(let i=0;i<rocaLista.length;i++)if(cerca(rocaLista[i].x,rocaLista[i].z))rocaLista[i].muerto=true;
+ for(let i=0;i<pastoLista.length;i++)if(cerca(pastoLista[i].x,pastoLista[i].z))pastoLista[i].muerto=true;
+ for(let i=0;i<estrellaLista.length;i++)if(cerca(estrellaLista[i].x,estrellaLista[i].z))estrellaLista[i].muerto=true;
+ if(Math.hypot(jugador.position.x-x,jugador.position.z-z)<7){
+  let dx=jugador.position.x-x,dz=jugador.position.z-z,d=Math.hypot(dx,dz)||1;
+  jugador.position.x+=dx/d*6;jugador.position.z+=dz/d*6;
+  enAire=true;velSalto=.55;
+ }
+}
+function hacerPersona(color){
+ let g=new THREE.Group();
+ let piel=new THREE.MeshStandardMaterial({color:0xf1c3a0,roughness:.7});
+ let ropa=new THREE.MeshStandardMaterial({color:color,roughness:.8});
+ let cuerpo=new THREE.Mesh(new THREE.CylinderGeometry(.26,.3,.75,8),ropa);cuerpo.position.y=.85;g.add(cuerpo);
+ let cabeza=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),piel);cabeza.position.y=1.42;g.add(cabeza);
+ let bi=new THREE.Mesh(new THREE.BoxGeometry(.1,.42,.1),piel);bi.position.set(-.38,.95,0);g.add(bi);
+ let bd=bi.clone();bd.position.x=.38;g.add(bd);
+ g.userData.brazos=[bi,bd];g.userData.fase=Math.random()*6;return g;
+}
+function llegarGente(){
+ if(gentePlaya)return;
+ gentePlaya=new THREE.Group();scene.add(gentePlaya);
+ let colores=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xa855f7,0xf472b6,0x0ea5e9,0xf97316];
+ let puestos=[];
+ for(let i=0;i<rocaLista.length&&puestos.length<12;i++){
+  let r=rocaLista[i];
+  if(r.z>ROCAS_Z+6||r.muerto)continue;
+  puestos.push({x:r.x,z:r.z,y:(r.y==null?r.y0:r.y)+.55});
+ }
+ for(let i=0;i<10;i++)puestos.push({x:-nivel.largo/2+8+i*(nivel.largo/11),z:ROCAS_Z+1.4,y:null});
+ puestos.forEach((p,i)=>{
+  let g=hacerPersona(colores[i%colores.length]);
+  let y=p.y==null?(sueloArena(p.x,p.z)||0):p.y;
+  g.position.set(p.x,y,p.z);g.userData.base=y;g.rotation.y=Math.PI;
+  gentePlaya.add(g);
+ });
+ msg('🎉 Llegó la gente. Se paran alrededor de las piedras y arriba de las piedras, y empiezan a aplaudir y a silbar.');
+ silbidoT=0;
+}
+function actualizarUltimo(dt){
+ actualizarFlechasUltimo();
+ brillarUltimo();
+ aplicarManosUltimo();
+ if(gentePlaya){
+  silbidoT-=dt;
+  if(silbidoT<=0){silbarGente();silbidoT=1.6+Math.random()*1.4;}
+  let t=performance.now()/1000;
+  for(let i=0;i<gentePlaya.children.length;i++){
+   let g=gentePlaya.children[i];
+   g.position.y=g.userData.base+Math.abs(Math.sin(t*6+g.userData.fase))*.12;
+   let b=g.userData.brazos;
+   let palmada=Math.abs(Math.sin(t*11+g.userData.fase));
+   if(b){
+    b[0].rotation.z=.15+palmada*1.15;b[1].rotation.z=-.15-palmada*1.15;
+    b[0].rotation.x=-palmada*.9;b[1].rotation.x=-palmada*.9;
+   }
+  }
+ }
+ if(ultimo&&ultimo.fase==='suelo'&&ultimo.mesh){
+  ultimo.y=(sueloArena(ultimo.x,ultimo.z)||0)+RADIO_ULTIMO;
+  ultimo.mesh.position.set(ultimo.x,ultimo.y,ultimo.z);
+ }
+ if(!ultimo||ultimo.fase==='horno'||ultimo.fase==='mano')return;
+ if(ultimo.fase!=='cayendo')return;
+ ultimo.vy+=18*dt;ultimo.y-=ultimo.vy*dt;
+ let suelo=(sueloArena(ultimo.x,ultimo.z)||0)+RADIO_ULTIMO;
+ ultimo.mesh.position.set(ultimo.x,ultimo.y,ultimo.z);
+ if(ultimo.y<=suelo){
+  ultimo.fase='suelo';
+  arrasarImpacto(ultimo.x,ultimo.z);
+  ultimo.y=(sueloArena(ultimo.x,ultimo.z)||0)+RADIO_ULTIMO;
+  ultimo.mesh.position.set(ultimo.x,ultimo.y,ultimo.z);
+  msg('💥 Donde cayó no quedó nada en pie. La aspiradora sigue tuya, pero el último grano se recoge con la mano y se deja en el horno.');
+ }
+}
+function cercaDelUltimo(){
+ return !!(ultimo&&ultimo.fase==='suelo'&&Math.hypot(jugador.position.x-ultimo.x,jugador.position.z-ultimo.z)<2.6);
+}
+function recogerUltimoMano(){
+ if(!cercaDelUltimo())return false;
+ ultimo.fase='mano';ultimo.mesh.visible=false;
+ enMano=Math.max(1,enMano);granitoMano.visible=true;
+ msg('✋ Último grano en la mano. Llévalo al horno con E. La aspiradora sigue tuya.');
+ return true;
+}
+function entregarUltimoAlHorno(){
+ if(!ultimo||ultimo.fase!=='mano')return;
+ ultimo.fase='horno';
+ if(playaClave==='extrema'&&!enCiudad){empezarTrago();guardarPartida();return;}
+ llegarGente();
+ anunciarPlayaVacia();
+ guardarPartida();
+}
+function pintarAmbienteCiudad(){
+ if(!enCiudad||!scene.fog)return;
+ scene.fog.color.set(0x0a4f72);
+ scene.fog.density=.022;
+ sol.visible=false;luna.visible=false;
+ for(let i=0;i<nubes.length;i++)nubes[i].visible=false;
+}
+function empezarTrago(){
+ tragando=.001;
+ let velo=document.getElementById('trago');
+ velo.style.display='block';velo.style.opacity='0';
+ msg('🔥 El horno se tragó el último grano... y ahora te traga a ti.');
+}
+function entrarCiudadHundida(){
+ enCiudad=true;ciudadVacia=false;playaAvisada=false;naveGuardada=true;
+ nivel=NIVEL_CIUDAD;TOTAL=nivel.total;
+ sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];
+ mejoras.forEach(m=>{m.nivel=0;});
+ plata=10000;vidrio=0;trajeAire=0;sinAireT=0;
+ limpiarMaquinas();
+ ultimo={fase:'horno',x:8,z:12,y:0,vy:0,mesh:null};
+ construirPlaya();
+ jugador.position.set(AIRE_INICIO.x,.8,AIRE_INICIO.z);yaw=0;pitch=-.2;
+ document.getElementById('aguaCiudad').style.display='block';
+ msg('🛸 El horno te dejó en una nave alienígena estrellada. Partes con las manos y $10.000, en un espacio con aire. La arena llega al techo. Compra el traje para respirar y abre las puertas con la clave.');
+ actualizar();
+ guardarPartida();
+}
+function enCirculo(x,z,c){return Math.hypot(x-c.x,z-c.z)<c.r;}
+function prepararArenaNave(){
+ if(!arenaMesh||!arenaBase)return;
+ let pos=arenaMesh.geometry.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  arenaBase[i]=ARENA_NAVE;
+  pos.setZ(i,ARENA_NAVE);
+ }
+ aplicarHoyos();
+ for(let i=0;i<pos.count;i++){
+  let x=pos.getX(i),z=arenaCentroZ-pos.getY(i);
+  if(!enCirculo(x,z,AIRE_INICIO))continue;
+  if(pos.getZ(i)>0.55){
+   pos.setZ(i,0.48);
+   anotarHoyo(i,0.48);
+  }
+ }
+ pos.needsUpdate=true;
+ arenaMesh.geometry.computeVertexNormals();
+ medirArenaSuma();
+}
+function puedeRespirar(){
+ if(!enCiudad)return true;
+ if(enZonaAire())return true;
+ return nivelDe('traje')>0&&trajeAire>0;
+}
+function enZonaAire(){
+ if(!enCiudad)return false;
+ let x=jugador.position.x,z=jugador.position.z;
+ for(let i=0;i<ZONAS_AIRE.length;i++){
+  if(!enCirculo(x,z,ZONAS_AIRE[i]))continue;
+  let arena=sueloArena(x,z);
+  if(arena!=null&&arena<1.2)return true;
+ }
+ return false;
+}
+function actualizarAire(dt){
+ let alerta=document.getElementById('alertaAire');
+ if(!enCiudad){if(alerta)alerta.style.display='none';sinAireT=0;return;}
+ if(enZonaAire()){
+  if(nivelDe('traje')>0)trajeAire=Math.min(AIRE_TRAJE,trajeAire+dt*8);
+  sinAireT=0;
+ }else if(nivelDe('traje')>0&&trajeAire>0){
+  trajeAire=Math.max(0,trajeAire-dt);
+  sinAireT=0;
+ }else sinAireT+=dt;
+ let falta=!puedeRespirar();
+ if(alerta)alerta.style.display=falta?'block':'none';
+ if(falta&&sinAireT>1&&sinAireT<1+dt)msg('🔴 No puedes respirar. Busca un espacio con aire, o compra el traje y vuelve al aire cuando se acabe la batería.');
+ if(sinAireT>8){
+  jugador.position.set(AIRE_INICIO.x,.8,AIRE_INICIO.z);
+  sinAireT=0;
+  msg('😮‍💨 Te quedaste sin aire. Volviste al espacio con aire del principio.');
+ }
+}
+function puertaCerca(){
+ if(!enCiudad)return null;
+ for(let i=0;i<puertasNave.length;i++){
+  let p=puertasNave[i];
+  if(p.abierta)continue;
+  if(Math.hypot(jugador.position.x-p.x,jugador.position.z-p.z)<3.2)return p;
+ }
+ return null;
+}
+function cerrarClave(){
+ puertaClave=null;claveEscrita='';
+ let caja=document.getElementById('clavePuerta');
+ if(caja)caja.style.display='none';
+}
+function pintarClave(){
+ let vista=document.getElementById('claveVista');
+ if(vista)vista.textContent=(claveEscrita+'___').slice(0,3).split('').join(' ');
+}
+function abrirPanelPuerta(){
+ let p=puertaCerca();
+ if(!p)return false;
+ puertaClave=p;claveEscrita='';
+ document.getElementById('claveTitulo').textContent='Puerta averiada. La clave apenas se lee: '+p.clave;
+ pintarClave();
+ let caja=document.getElementById('claveTeclas');
+ caja.innerHTML='';
+ '1234567890'.split('').forEach(n=>{
+  if(n==='0')return;
+  let b=document.createElement('button');
+  b.textContent=n;b.onclick=()=>tocarClave(n);caja.appendChild(b);
+ });
+ let cero=document.createElement('button');
+ cero.textContent='0';cero.onclick=()=>tocarClave('0');caja.appendChild(cero);
+ document.getElementById('clavePuerta').style.display='block';
+ msg('🚪 La puerta está averiada. Escribe la clave y paga $'+PRECIO_PUERTA+' para abrirla.');
+ return true;
+}
+function tocarClave(n){
+ if(!puertaClave||claveEscrita.length>=3)return;
+ claveEscrita+=n;pintarClave();
+ if(claveEscrita.length<3)return;
+ if(claveEscrita!==puertaClave.clave){
+  msg('🔒 Esa clave no abre la puerta. En la pantalla averiada se lee '+puertaClave.clave+'.');
+  claveEscrita='';pintarClave();return;
+ }
+ if(plata<PRECIO_PUERTA){msg('💵 Abrir esta puerta averiada cuesta $'+PRECIO_PUERTA+'.');cerrarClave();return;}
+ plata-=PRECIO_PUERTA;
+ puertaClave.abierta=true;
+ if(puertaClave.malla)puertaClave.malla.visible=false;
+ murosCiudad=murosCiudad.filter(m=>m.puerta!==puertaClave.id);
+ cerrarClave();
+ msg('🚪 La puerta se abrió. Sigue sacando arena.');
+ actualizar();guardarPartida();
+}
+function muroCiudad(x,z,hw,hd,alto,color){
+ let m=new THREE.Mesh(new THREE.BoxGeometry(hw*2,alto,hd*2),new THREE.MeshStandardMaterial({color:color,roughness:.92}));
+ m.position.set(x,alto/2-.15,z);m.castShadow=true;m.receiveShadow=true;
+ ciudadGrupo.add(m);
+ murosCiudad.push({x:x,z:z,hw:hw,hd:hd});
+}
+function casaCiudad(cx,cz,ancho,fondo,color){
+ let grosor=.38,alto=4.2+((cx*3+cz)|0)%3*.45,puerta=1.35;
+ let lado=(ancho-puerta)/2;
+ muroCiudad(cx-ancho/2,cz,grosor,fondo/2,alto,color);
+ muroCiudad(cx+ancho/2,cz,grosor,fondo/2,alto,color);
+ muroCiudad(cx,cz+fondo/2,ancho/2,grosor,alto,color);
+ muroCiudad(cx-ancho/2+lado/2,cz-fondo/2,lado/2,grosor,alto,color);
+ muroCiudad(cx+ancho/2-lado/2,cz-fondo/2,lado/2,grosor,alto,color);
+ let techo=new THREE.Mesh(new THREE.BoxGeometry(ancho+.4,.28,fondo+.4),new THREE.MeshStandardMaterial({color:0x3f4a46,roughness:.88}));
+ techo.position.set(cx,alto-.05,cz);ciudadGrupo.add(techo);
+}
+function hacerCofre(x,z,premio){
+ let g=new THREE.Group();
+ let caja=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,.62),new THREE.MeshStandardMaterial({color:0x8a5a2b,roughness:.7}));
+ caja.position.y=.28;g.add(caja);
+ let tapa=new THREE.Mesh(new THREE.BoxGeometry(.94,.16,.66),new THREE.MeshStandardMaterial({color:0xb45309,roughness:.55}));
+ tapa.position.y=.62;tapa.name='tapa';g.add(tapa);
+ let joya=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshStandardMaterial({color:0xfde68a,emissive:0xf59e0b,emissiveIntensity:.8}));
+ joya.position.y=.7;joya.visible=false;joya.name='joya';g.add(joya);
+ g.position.set(x,0,z);g.visible=false;ciudadGrupo.add(g);
+ return {x:x,z:z,premio:premio,abierto:false,grupo:g};
+}
+function ponerPuerta(id,x,z,clave,hw,hd){
+ let abierta=false;
+ let m=new THREE.Mesh(new THREE.BoxGeometry(hw*2,3.3,hd*2),new THREE.MeshStandardMaterial({color:0x334155,metalness:.55,roughness:.35,emissive:0x7c2d12,emissiveIntensity:.25}));
+ m.position.set(x,1.45,z);ciudadGrupo.add(m);
+ let panel=new THREE.Mesh(new THREE.BoxGeometry(.7,.45,.08),new THREE.MeshStandardMaterial({color:0xf97316,emissive:0xea580c,emissiveIntensity:.6}));
+ panel.position.set(x+(hw>hd?0:hw+.2),2.1,z+(hw>hd?hd+.2:0));ciudadGrupo.add(panel);
+ puertasNave.push({id:id,x:x,z:z,clave:clave,abierta:abierta,malla:m});
+ murosCiudad.push({x:x,z:z,hw:hw,hd:hd,puerta:id});
+}
+function armarCiudadHundida(){
+ murosCiudad=[];cofresCiudad=[];puertasNave=[];
+ if(ciudadGrupo){scene.remove(ciudadGrupo);ciudadGrupo=null;}
+ if(aguaTecho){scene.remove(aguaTecho);aguaTecho=null;}
+ if(burbujasCiudad){scene.remove(burbujasCiudad);burbujasCiudad=null;}
+ mundo.children.forEach(o=>{if(o!==arenaMesh&&o!==horno)o.visible=false;});
+ if(balde)balde.visible=false;
+ limpiarMaquinas();
+ ciudadGrupo=new THREE.Group();scene.add(ciudadGrupo);
+ let pisoY=ARENA_NAVE-FONDO_ARENA-.16;
+ let piso=new THREE.Mesh(new THREE.PlaneGeometry(nivel.largo-.4,nivel.ancho-.4),new THREE.MeshStandardMaterial({color:0x1f2937,roughness:.7,metalness:.35}));
+ piso.rotation.x=-Math.PI/2;piso.position.set(0,pisoY,ROCAS_Z+nivel.ancho/2);piso.receiveShadow=true;ciudadGrupo.add(piso);
+ let casco=0x3f4c5a;
+ muroCiudad(0,ROCAS_Z+1.2,nivel.largo/2,.45,TECHO_NAVE,casco);
+ muroCiudad(0,ROCAS_Z+nivel.ancho-1.2,nivel.largo/2,.45,TECHO_NAVE,casco);
+ muroCiudad(-nivel.largo/2+1.2,ROCAS_Z+nivel.ancho/2,.45,nivel.ancho/2,TECHO_NAVE,casco);
+ muroCiudad(nivel.largo/2-1.2,ROCAS_Z+nivel.ancho/2,.45,nivel.ancho/2,TECHO_NAVE,casco);
+ for(let i=0;i<18;i++){
+  let a=i/18*Math.PI*2;
+  if(a>1.15&&a<1.99)continue;
+  let x=AIRE_INICIO.x+Math.cos(a)*AIRE_INICIO.r;
+  let z=AIRE_INICIO.z+Math.sin(a)*AIRE_INICIO.r;
+  muroCiudad(x,z,.7,.7,TECHO_NAVE+.4,0x52606d);
+ }
+ muroCiudad(-4.2,24,.4,8,TECHO_NAVE,casco);
+ muroCiudad(4.2,24,.4,8,TECHO_NAVE,casco);
+ muroCiudad(-16,36,8,.4,TECHO_NAVE,casco);
+ muroCiudad(16,36,8,.4,TECHO_NAVE,casco);
+ muroCiudad(-34,36,.4,7,TECHO_NAVE,casco);
+ muroCiudad(34,36,.4,7,TECHO_NAVE,casco);
+ muroCiudad(-28,42.4,6.4,.4,TECHO_NAVE,casco);
+ muroCiudad(28,42.4,6.4,.4,TECHO_NAVE,casco);
+ ponerPuerta('norte',0,16.4,'314',2.3,.35);
+ ponerPuerta('oeste',-20.2,36,'582',.35,2.2);
+ ponerPuerta('este',20.2,36,'907',.35,2.2);
+ let techo=new THREE.Mesh(new THREE.PlaneGeometry(nivel.largo-2,nivel.ancho-2),new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.55,metalness:.4,side:THREE.DoubleSide}));
+ techo.rotation.x=Math.PI/2;techo.position.set(0,TECHO_NAVE,ROCAS_Z+nivel.ancho/2);ciudadGrupo.add(techo);
+ let domo=new THREE.Mesh(new THREE.SphereGeometry(10.2,18,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x64748b,metalness:.45,roughness:.4,side:THREE.DoubleSide,transparent:true,opacity:.55}));
+ domo.position.set(AIRE_INICIO.x,1.1,AIRE_INICIO.z);ciudadGrupo.add(domo);
+ let morro=new THREE.Mesh(new THREE.SphereGeometry(6,14,10),new THREE.MeshStandardMaterial({color:0x475569,metalness:.5,roughness:.4}));
+ morro.scale.set(1.6,.55,1);morro.position.set(0,1.2,ROCAS_Z+nivel.ancho-3);morro.rotation.z=.18;ciudadGrupo.add(morro);
+ ZONAS_AIRE.forEach(z=>{
+  let luz=new THREE.Mesh(new THREE.CylinderGeometry(z.r*.72,z.r*.72,.08,20),new THREE.MeshBasicMaterial({color:0x7dd3fc,transparent:true,opacity:.28}));
+  luz.position.set(z.x,1.35,z.z);ciudadGrupo.add(luz);
+ });
+ let premios=[800,1200,1500,900,2000,700];
+ let sitios=[[-28,36],[28,36],[-8,48],[8,48],[0,30],[-28,28]];
+ sitios.forEach((s,i)=>cofresCiudad.push(hacerCofre(s[0],s[1],premios[i])));
+ aguaTecho=new THREE.Mesh(new THREE.PlaneGeometry(nivel.largo+40,nivel.ancho+40),new THREE.MeshBasicMaterial({color:0x1d6f96,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));
+ aguaTecho.rotation.x=-Math.PI/2;aguaTecho.position.set(0,15,ROCAS_Z+nivel.ancho/2);scene.add(aguaTecho);
+ let nBurb=70,posB=new Float32Array(nBurb*3);
+ for(let i=0;i<nBurb;i++){posB[i*3]=(Math.random()-.5)*nivel.largo;posB[i*3+1]=Math.random()*14;posB[i*3+2]=ROCAS_Z+Math.random()*nivel.ancho;}
+ let geoB=new THREE.BufferGeometry();geoB.setAttribute('position',new THREE.BufferAttribute(posB,3));
+ burbujasCiudad=new THREE.Points(geoB,new THREE.PointsMaterial({color:0xd7f3ff,size:.18,transparent:true,opacity:.7,depthWrite:false}));
+ scene.add(burbujasCiudad);
+ document.getElementById('nombrePlaya').textContent=nivel.nombre;
+ document.getElementById('aguaCiudad').style.display='block';
+ pintarAmbienteCiudad();
+}
+function restaurarCofres(lista){
+ if(!Array.isArray(lista))return;
+ lista.forEach((g,i)=>{
+  let c=cofresCiudad[i];
+  if(!c||!g)return;
+  c.abierto=!!g.abierto;
+  if(c.abierto){c.grupo.visible=true;let tapa=c.grupo.getObjectByName('tapa');if(tapa)tapa.rotation.x=-1.1;let joya=c.grupo.getObjectByName('joya');if(joya)joya.visible=true;}
+ });
+}
+function cofreCerca(){
+ if(!enCiudad)return null;
+ for(let i=0;i<cofresCiudad.length;i++){
+  let c=cofresCiudad[i];
+  if(c.abierto||!c.grupo.visible)continue;
+  if(Math.hypot(jugador.position.x-c.x,jugador.position.z-c.z)<2.4)return c;
+ }
+ return null;
+}
+function abrirCofreCerca(){
+ let c=cofreCerca();
+ if(!c)return false;
+ c.abierto=true;
+ let tapa=c.grupo.getObjectByName('tapa');if(tapa)tapa.rotation.x=-1.1;
+ let joya=c.grupo.getObjectByName('joya');if(joya)joya.visible=true;
+ plata+=c.premio;
+ msg('💰 Abriste un cofre. Tesoro: $'+fmt(c.premio)+'.');
+ actualizar();guardarPartida();
+ return true;
+}
+function actualizarCiudad(dt){
+ if(tragando>0){
+  tragando+=dt;
+  let velo=document.getElementById('trago');
+  if(!enCiudad)velo.style.opacity=String(Math.min(1,tragando/1.05));
+  if(!enCiudad&&tragando>1.2)entrarCiudadHundida();
+  if(enCiudad){
+   velo.style.opacity=String(Math.max(0,1-(tragando-1.2)/.7));
+   if(tragando>2){tragando=0;velo.style.display='none';}
+  }
+ }
+ if(!enCiudad){
+  if(scene.fog)scene.fog.density=.0038;
+  let agua=document.getElementById('aguaCiudad');
+  if(agua)agua.style.display='none';
+  return;
+ }
+ pintarAmbienteCiudad();
+ if(aguaTecho)aguaTecho.position.y=15+Math.sin(performance.now()*.0012)*.25;
+ if(burbujasCiudad){
+  let p=burbujasCiudad.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+   let y=p.getY(i)+dt*(.6+(i%5)*.12);
+   if(y>14.5)y=.2;
+   p.setY(i,y);
+  }
+  p.needsUpdate=true;
+ }
+ for(let i=0;i<cofresCiudad.length;i++){
+  let c=cofresCiudad[i];
+  if(c.abierto){c.grupo.visible=true;continue;}
+  let arena=sueloArena(c.x,c.z);
+  c.grupo.visible=arena!=null&&arena<0.15;
+  if(c.grupo.visible)c.grupo.position.y=Math.max(arena+.04,ARENA_NAVE-FONDO_ARENA-.08);
+ }
 }
 function cavarHoyo(x,z,granos){
- if(hoyoCreciendo){hoyoCreciendo.o.r=hoyoCreciendo.r1;hoyoCreciendo.o.p=hoyoCreciendo.p1;pintarHoyo(hoyoCreciendo.o);hoyoCreciendo=null;}
- let g=Math.max(1,granos||1);
- let r=1.05+Math.min(3.1,Math.log(g+1)*.5);
- let p=.32+Math.min(1.45,Math.log(g+1)*.3);
- let cerca=null;
- for(let i=0;i<hoyos.length;i++){
-  if(Math.hypot(hoyos[i].x-x,hoyos[i].z-z)<.7){cerca=hoyos[i];break;}
- }
- let o=cerca;
- if(cerca){cerca.r=Math.min(3.6,cerca.r+.16);cerca.p=Math.min(1.7,cerca.p+p*.4);}
- else{
-  if(hoyos.length>420)hoyos.shift();
-  o={x:x,z:z,r:r,p:p};hoyos.push(o);
- }
- hoyoCreciendo={o:o,r0:Math.max(.25,o.r*.25),p0:Math.max(.06,o.p*.2),r1:o.r,p1:o.p,t:0};
- o.r=hoyoCreciendo.r0;o.p=hoyoCreciendo.p0;pintarHoyo(o);
- lanzarArenaFx(x,z);
+ let r=sacarArenaGranos(x,z,granos||1);
+ lanzarArenaFx(x,z,zEn(x,z));
+ if(r.fondo||r.n===0)msg('🪨 Llegaste al fondo. Aquí se acaba la arena.');
+ else if((granos||1)<=1)msg('· Sacaste 1 grano. Quedó una marquita en la arena.');
+ else msg('🕳️ Sacaste '+fmt(granos)+' granitos. La arena bajó un poco.');
 }
-function lanzarArenaFx(x,z){
+function lanzarArenaFx(x,z,y){
+ let alto=y==null?0.2:y+0.05;
  for(let i=0;i<arenaFx.length;i++){
   let f=arenaFx[i];
   f.m.visible=true;f.vida=.55+Math.random()*.25;
-  f.m.position.set(x+(Math.random()-.5)*.4,.12,z+(Math.random()-.5)*.4);
+  f.m.position.set(x+(Math.random()-.5)*.4,alto,z+(Math.random()-.5)*.4);
   f.v.set((Math.random()-.5)*1.6,1.4+Math.random()*1.3,(Math.random()-.5)*1.6);
  }
 }
@@ -1497,16 +3154,375 @@ function actualizarCavarFx(dt){
   if(f.vida<=0||f.m.position.y<0)f.m.visible=false;
  }
 }
+const PUENTE={x0:12,x1:50,z0:-52,z1:-18,y:3.2};
+const RAMPA={x0:18,x1:42,zOrilla:-6};
+const LOSA={x0:14,z0:-50,x1:48,z1:-22};
+function enCubierta(x,z){return x>=PUENTE.x0&&x<=PUENTE.x1&&z>=PUENTE.z0&&z<=PUENTE.z1;}
+function enRampa(x,z){return x>=RAMPA.x0&&x<=RAMPA.x1&&z>PUENTE.z1&&z<=RAMPA.zOrilla;}
+function alturaPuente(x,z){
+ if(enCiudad)return null;
+ if(enCubierta(x,z))return PUENTE.y;
+ if(enRampa(x,z)){
+  let t=(RAMPA.zOrilla-z)/(RAMPA.zOrilla-PUENTE.z1);
+  return .38+(PUENTE.y-.38)*t;
+ }
+ return null;
+}
+function pisoDe(x,z){let a=alturaPuente(x,z);return a==null?sueloEn(x,z):a;}
+const CUERPO=.4;
+function pegaEn(x,z,cx,cz,radio){return Math.hypot(x-cx,z-cz)<radio+CUERPO;}
+function chocaCosa(x,z){
+ if(horno&&pegaEn(x,z,posHorno.x,posHorno.z,2.7*(horno.scale.x||1)))return true;
+ if(balde&&balde.visible&&pegaEn(x,z,balde.position.x,balde.position.z,.78))return true;
+ if(pegaEn(x,z,20,13.5,1.25))return true;
+ for(let i=0;i<palmas.length;i++){
+  let p=palmas[i];
+  if(!p.muerto&&pegaEn(x,z,p.x,p.z,.46*p.esc))return true;
+ }
+ for(let i=0;i<postesFarol.length;i++)if(pegaEn(x,z,postesFarol[i].x,postesFarol[i].z,.22))return true;
+ for(let i=0;i<apoyos.length;i++){
+  let a=apoyos[i];
+  if(a.muerto||!a.obj||!a.obj.userData.poste)continue;
+  if(pegaEn(x,z,a.obj.position.x,a.obj.position.z,.2))return true;
+ }
+ for(let i=0;i<rocaLista.length;i++){
+  let r=rocaLista[i];
+  if(r.muerto)continue;
+  if(pegaEn(x,z,r.x,r.z,.38*Math.max(r.sx,r.sz)))return true;
+ }
+ for(let i=0;i<maquinas.length;i++)if(pegaEn(x,z,maquinas[i].x,maquinas[i].z,1.65))return true;
+ if(enCiudad){
+  for(let i=0;i<murosCiudad.length;i++){
+   let m=murosCiudad[i];
+   if(m.puerta){
+    let p=puertasNave.find(d=>d.id===m.puerta);
+    if(p&&p.abierta)continue;
+   }
+   if(Math.abs(x-m.x)<m.hw+CUERPO&&Math.abs(z-m.z)<m.hd+CUERPO)return true;
+  }
+ }
+ return false;
+}
+function enLosa(x,z){return x>=LOSA.x0&&x<=LOSA.x1&&z>=LOSA.z0&&z<=LOSA.z1;}
+function puestosCemento(){
+ let p=[];
+ for(let fila=0;fila<3;fila++){
+  for(let i=0;i<7;i++)p.push({x:16+i*4.8,z:-46+fila*8.5});
+ }
+ return p;
+}
+function construirPuente(){
+ let hormigon=new THREE.MeshStandardMaterial({color:0xb7b9b4,roughness:.9,metalness:.04});
+ let acero=new THREE.MeshStandardMaterial({color:0x64748b,metalness:.7,roughness:.35});
+ let goma=new THREE.MeshStandardMaterial({color:0x1f2937,roughness:.85});
+ let cubierta=new THREE.Mesh(new THREE.BoxGeometry(PUENTE.x1-PUENTE.x0,.4,PUENTE.z1-PUENTE.z0),hormigon);
+ cubierta.position.set((PUENTE.x0+PUENTE.x1)/2,PUENTE.y-.2,(PUENTE.z0+PUENTE.z1)/2);
+ cubierta.receiveShadow=true;mundo.add(cubierta);
+ let largo=RAMPA.zOrilla-PUENTE.z1, sube=PUENTE.y-.38;
+ let hip=Math.hypot(largo,sube);
+ let rampa=new THREE.Mesh(new THREE.BoxGeometry(RAMPA.x1-RAMPA.x0,.35,hip),hormigon);
+ rampa.position.set((RAMPA.x0+RAMPA.x1)/2,.38+sube/2,(RAMPA.zOrilla+PUENTE.z1)/2);
+ rampa.rotation.x=Math.atan2(sube,largo);
+ rampa.receiveShadow=true;mundo.add(rampa);
+ for(let x=PUENTE.x0+4;x<PUENTE.x1;x+=10){
+  for(let z=PUENTE.z0+4;z<PUENTE.z1;z+=10){
+   let p=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,PUENTE.y,8),hormigon);
+   p.position.set(x,PUENTE.y/2,z);mundo.add(p);
+  }
+ }
+ [[PUENTE.x0+.3,PUENTE.x1-.3]].forEach(()=>{
+  [PUENTE.x0+.35,PUENTE.x1-.35].forEach(x=>{
+   let bar=new THREE.Mesh(new THREE.BoxGeometry(.12,.7,PUENTE.z1-PUENTE.z0),acero);
+   bar.position.set(x,PUENTE.y+.55,(PUENTE.z0+PUENTE.z1)/2);mundo.add(bar);
+  });
+ });
+ let cintaY=PUENTE.y+.55;
+ let tramo=new THREE.Mesh(new THREE.BoxGeometry(1.4,.18,PUENTE.z1-PUENTE.z0-4),goma);
+ tramo.position.set(31,cintaY,(PUENTE.z0+4+PUENTE.z1)/2);mundo.add(tramo);
+ let riel=new THREE.Mesh(new THREE.BoxGeometry(1.7,.12,PUENTE.z1-PUENTE.z0-4),acero);
+ riel.position.set(31,cintaY-.16,(PUENTE.z0+4+PUENTE.z1)/2);mundo.add(riel);
+ let desde=new THREE.Vector3(31,cintaY,PUENTE.z1);
+ let hasta=new THREE.Vector3(posHorno.x,2.15,posHorno.z+2.1);
+ let dir=hasta.clone().sub(desde);
+ let largoC=dir.length();
+ let faja=new THREE.Mesh(new THREE.BoxGeometry(1.35,.16,largoC),goma);
+ faja.position.copy(desde).add(hasta).multiplyScalar(.5);
+ faja.lookAt(hasta);mundo.add(faja);
+ let aviso=new THREE.Mesh(new THREE.BoxGeometry(7,1.3,.1),new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.5}));
+ aviso.position.set(30,PUENTE.y+1.6,PUENTE.z1+1.2);mundo.add(aviso);
+}
+let cintaGranos=[],chupaGranos=[];
+function asegurarGranosCinta(){
+ if(cintaGranos.length)return;
+ let mat=new THREE.MeshStandardMaterial({color:0xe8c98a,roughness:1});
+ for(let i=0;i<80;i++){
+  let m=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),mat);
+  m.visible=false;scene.add(m);
+  cintaGranos.push({m:m,u:Math.random()});
+ }
+ for(let i=0;i<280;i++){
+  let m=new THREE.Mesh(new THREE.SphereGeometry(.16,6,5),mat);
+  m.visible=false;scene.add(m);
+  chupaGranos.push({m:m,vida:0,destino:new THREE.Vector3()});
+ }
+}
+function puntoCinta(u){
+ let y=PUENTE.y+.72;
+ let a=new THREE.Vector3(31,y,-46);
+ let b=new THREE.Vector3(31,y,PUENTE.z1);
+ let c=new THREE.Vector3(posHorno.x,2.25,posHorno.z+2.15);
+ if(u<.42)return a.clone().lerp(b,u/.42);
+ return b.clone().lerp(c,(u-.42)/.58);
+}
+function lanzarChupada(m,cuantos){
+ asegurarGranosCinta();
+ let dest=new THREE.Vector3(m.x,m.mesh.position.y+1.8,m.z);
+ let ox=m.cavaX+(Math.random()-.5)*1.4, oz=m.cavaZ+(Math.random()-.5)*1.4;
+ let dist=Math.hypot(dest.x-ox,dest.z-oz);
+ let n=0,cupo=cuantos||6;
+ for(let i=0;i<chupaGranos.length&&n<cupo;i++){
+  let g=chupaGranos[i];
+  if(g.vida>0)continue;
+  g.vida=dist/34+.45;
+  g.m.visible=true;
+  g.m.position.set(ox,.35+Math.random()*.3,oz);
+  g.destino.copy(dest);
+  g.destino.y+=.4*(Math.random()-.2);
+  n++;
+ }
+}
+function actualizarCinta(dt){
+ vaciarCinta();
+ if(maquinas.length||enCinta>0)asegurarGranosCinta();
+ if(!cintaGranos.length)return;
+ let anda=(enCinta>0||maquinas.some(m=>m.chupando)||seguidoraChupa)&&elMenu.style.display==='none';
+ for(let i=0;i<cintaGranos.length;i++){
+  let g=cintaGranos[i];
+  g.m.visible=anda;
+  if(!anda)continue;
+  g.u=(g.u+dt*.22)%1;
+  g.m.position.copy(puntoCinta(g.u));
+  g.m.position.x+=(i%5-2)*.12;
+ }
+ for(let i=0;i<chupaGranos.length;i++){
+  let g=chupaGranos[i];
+  if(g.vida<=0)continue;
+  g.vida-=dt;
+  let dir=g.destino.clone().sub(g.m.position);
+  if(g.vida<=0||dir.length()<.4){g.vida=0;g.m.visible=false;continue;}
+  g.m.position.add(dir.normalize().multiplyScalar(Math.min(dir.length(),34*dt)));
+  g.m.position.y+=Math.sin((1-Math.min(1,dir.length()/40))*Math.PI)*.02;
+ }
+ if(elMenu.style.display==='none'){
+  for(let i=0;i<maquinas.length;i++)if(maquinas[i].chupando)lanzarChupada(maquinas[i],1);
+  if(seguidoraChupa)lanzarChupada(seguidoraEstado,1);
+ }
+}
+function colocadasDe(tipo){let n=0;for(let i=0;i<maquinas.length;i++)if(maquinas[i].tipo===tipo)n++;return n;}
+function siguienteTipoLibre(){
+ let ids=tiposMaquina();
+ for(let i=0;i<ids.length;i++)if(colocadasDe(ids[i])<nivelDe(ids[i]))return ids[i];
+ return null;
+}
+let sitioMaquina=0,seguidoraChupa=false;
+let seguidoraEstado={x:0,z:0,tipo:'retro',mesh:null,aviso:0,cavaX:null,cavaZ:null,chupando:false};
+function tieneArena(x,z){
+ if(!arenaBase)return false;
+ return zEn(x,z)>baseEn(x,z)-FONDO_ARENA+.045;
+}
+function siguienteSitio(){
+ let L=nivel.largo,A=nivel.ancho,paso=2.15;
+ let cols=Math.max(1,Math.ceil((L-6)/paso));
+ let rows=Math.max(1,Math.ceil((A-4)/paso));
+ let mejor=null,mejorD=1e9,ox=31,oz=LIMITE_Z+8;
+ for(let fila=0;fila<rows;fila++){
+  for(let col=0;col<cols;col++){
+   let x=-L/2+3+(col+.5)*((L-6)/cols);
+   let z=ROCAS_Z+2+(fila+.5)*((A-4)/rows);
+   if(!tieneArena(x,z))continue;
+   let d=(x-ox)*(x-ox)+(z-oz)*(z-oz);
+   if(d<mejorD){mejorD=d;mejor={x:x,z:z};}
+  }
+ }
+ return mejor;
+}
+function sitioRestante(){
+ let s=siguienteSitio();
+ if(s)return s;
+ if(!arenaMesh||!arenaBase)return null;
+ let pos=arenaMesh.geometry.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  if(pos.getZ(i)<=arenaBase[i]-FONDO_ARENA+.045)continue;
+  return {x:pos.getX(i),z:arenaCentroZ-pos.getY(i)};
+ }
+ return null;
+}
+function ponerMaquinaEn(p,tipo){
+ tipo=FICHA_MAQUINA[tipo]?tipo:'maquina';
+ let mesh=crearMaquina(tipo);
+ mesh.visible=true;
+ mesh.position.set(p.x,PUENTE.y,p.z);
+ mesh.rotation.y=0;
+ let sitio=siguienteSitio();
+ scene.add(mesh);
+ maquinas.push({x:p.x,z:p.z,tipo:tipo,mesh:mesh,aviso:0,chupando:false,cavaX:sitio?sitio.x:null,cavaZ:sitio?sitio.z:null});
+}
 function seguirMaquina(){
- let on=nivelDe('maquina')>0&&elMenu.style.display==='none';
- maquinaArena.visible=on;
- if(!on)return;
- let destX=jugador.position.x-Math.sin(yaw)*1.3-Math.cos(yaw)*1.05;
- let destZ=jugador.position.z-Math.cos(yaw)*1.3+Math.sin(yaw)*1.05;
- maquinaArena.position.x+=(destX-maquinaArena.position.x)*.1;
- maquinaArena.position.z+=(destZ-maquinaArena.position.z)*.1;
- maquinaArena.position.y=0;
- maquinaArena.rotation.y=yaw;
+ maquinaArena.visible=false;
+ seguidoraChupa=false;
+ seguidoraEstado.chupando=false;
+}
+function seguirBalde(){
+ if(!balde||!tieneBalde){if(balde)balde.visible=false;return;}
+ balde.visible=true;
+ if(baldeSigue){
+  let destX=jugador.position.x+Math.cos(yaw)*1.7-Math.sin(yaw)*.3;
+  let destZ=jugador.position.z-Math.sin(yaw)*1.7-Math.cos(yaw)*.3;
+  balde.position.x+=(destX-balde.position.x)*.18;
+  balde.position.z+=(destZ-balde.position.z)*.18;
+  balde.rotation.y=yaw;
+  posBalde.set(balde.position.x,0,balde.position.z);
+ }else{
+  balde.position.x=posBalde.x;
+  balde.position.z=posBalde.z;
+ }
+ for(let i=0;i<apoyos.length;i++){
+  if(apoyos[i].obj===balde){apoyos[i].x=balde.position.x;apoyos[i].z=balde.position.z;break;}
+ }
+}
+function limpiarMaquinas(){
+ for(let i=0;i<maquinas.length;i++)scene.remove(maquinas[i].mesh);
+ maquinas=[];
+}
+function montarMaquinas(){
+ limpiarMaquinas();
+ if(enCiudad)return;
+ let puestos=puestosCemento(),usados={};
+ for(let i=0;i<maquinasPos.length;i++){
+  let tipo=FICHA_MAQUINA[maquinasPos[i].tipo]?maquinasPos[i].tipo:'maquina';
+  if(colocadasDe(tipo)>=nivelDe(tipo))continue;
+  let mejor=-1,dist=1e9;
+  for(let s=0;s<puestos.length;s++){
+   if(usados[s])continue;
+   let d=Math.hypot(puestos[s].x-maquinasPos[i].x,puestos[s].z-maquinasPos[i].z);
+   if(d<dist){dist=d;mejor=s;}
+  }
+  if(mejor<0)break;
+  usados[mejor]=true;
+  ponerMaquinaEn(puestos[mejor],tipo);
+ }
+ maquinasPos=maquinas.map(m=>({x:m.x,z:m.z,tipo:m.tipo}));
+}
+function puestoLibreMaquina(){
+ let puestos=puestosCemento();
+ for(let i=0;i<puestos.length;i++){
+  if(maquinas.some(m=>Math.hypot(m.x-puestos[i].x,m.z-puestos[i].z)<3))continue;
+  return puestos[i];
+ }
+ return null;
+}
+function colocarMaquinasCompradas(){
+ if(enCiudad){limpiarMaquinas();maquinasPos=[];return;}
+ // Las que ya compraste aparecen solas en el cemento del puente.
+ let ids=tiposMaquina();
+ for(let t=0;t<ids.length;t++){
+  let tipo=ids[t];
+  while(colocadasDe(tipo)<nivelDe(tipo)){
+   let puesto=puestoLibreMaquina();
+   if(!puesto)break;
+   ponerMaquinaEn(puesto,tipo);
+  }
+ }
+ maquinasPos=maquinas.map(m=>({x:m.x,z:m.z,tipo:m.tipo}));
+}
+function colocarMaquina(){
+ if(elMenu.style.display!=='none')return;
+ if(!tiposMaquina().some(id=>nivelDe(id)>0)){
+  msg('🚜 Cómpralas en la tienda: excavadora, retroexcavadora, cargador o topadora. Con C van al puente, detrás de las rocas.');
+  return;
+ }
+ let x=jugador.position.x,z=jugador.position.z;
+ if(!enLosa(x,z)){msg('🚜 El puente está detrás de las rocas, sobre el agua. Cruza la rampa y ponlas ahí.');return;}
+ for(let i=0;i<maquinas.length;i++){
+  if(Math.hypot(maquinas[i].x-x,maquinas[i].z-z)<2.6){
+   let f=FICHA_MAQUINA[maquinas[i].tipo];
+   scene.remove(maquinas[i].mesh);
+   maquinas.splice(i,1);
+   maquinasPos=maquinas.map(m=>({x:m.x,z:m.z,tipo:m.tipo}));
+   msg(f.emoji+' Recogiste la '+f.nombre.toLowerCase()+'.');
+   guardarPartida();return;
+  }
+ }
+ let tipo=siguienteTipoLibre();
+ if(!tipo){msg('🚜 Ya están todas las que compraste. Mejóralas en la tienda para otra, o para que echen más rápido.');return;}
+ let puestos=puestosCemento(),slot=-1,mejor=1e9;
+ for(let i=0;i<puestos.length;i++){
+  if(maquinas.some(m=>Math.hypot(m.x-puestos[i].x,m.z-puestos[i].z)<3))continue;
+  let d=Math.hypot(puestos[i].x-x,puestos[i].z-z);
+  if(d<mejor){mejor=d;slot=i;}
+ }
+ if(slot<0){msg('🚜 El cemento está lleno.');return;}
+ ponerMaquinaEn(puestos[slot],tipo);
+ maquinasPos=maquinas.map(m=>({x:m.x,z:m.z,tipo:m.tipo}));
+ let f=FICHA_MAQUINA[tipo];
+ msg(f.emoji+' '+f.nombre+' en el puente. Chupa '+fmt(ritmoTipo(tipo,nivelDe(tipo)))+' granitos por segundo y la cinta los lleva al horno.');
+ guardarPartida();
+}
+function absorber(m,paso){
+ let ritmo=ritmoTipo(m.tipo,nivelDe(m.tipo));
+ if(ritmo<=0){m.chupando=false;return;}
+ if(m.cavaX==null||!tieneArena(m.cavaX,m.cavaZ)){
+  let sitio=sitioRestante();
+  if(!sitio){m.chupando=false;anunciarPlayaVacia();return;}
+  m.cavaX=sitio.x;m.cavaZ=sitio.z;
+ }
+ let area=Math.PI*2.6*2.6;
+ let volumen=Math.max(1,nivel.largo*nivel.ancho*FONDO_ARENA);
+ let cuanto=Math.min(1.15,Math.max(.12,(ritmo*paso)/(TOTAL/volumen)/area));
+ let antes=arenaSuma;
+ let cava=tocarArena(m.cavaX,m.cavaZ,2.6,cuanto,null);
+ if(!cava.n){m.cavaX=null;m.chupando=false;return;}
+ let n=arenaLleno>1?Math.max(0,Math.round(TOTAL*(antes-arenaSuma)/arenaLleno)):0;
+ if(n>0)enCinta+=n;
+ sincronizarArena();
+ m.chupando=true;
+ m.x=m.mesh.position.x;m.z=m.mesh.position.z;
+ lanzarChupada(m,10);
+ if(Math.random()<.4)lanzarArenaFx(m.cavaX,m.cavaZ,.25);
+ actualizar();
+ anunciarPlayaVacia();
+}
+function actualizarMaquinas(dt){
+ if(elMenu.style.display!=='none')return;
+ if(enCiudad){if(maquinas.length)limpiarMaquinas();return;}
+ if(!palaLista())return;
+ let ids=tiposMaquina();
+ for(let t=0;t<ids.length;t++){
+  let cupo=nivelDe(ids[t]);
+  for(let i=maquinas.length-1;i>=0&&colocadasDe(ids[t])>cupo;i--){
+   if(maquinas[i].tipo!==ids[t])continue;
+   scene.remove(maquinas[i].mesh);maquinas.splice(i,1);
+  }
+ }
+ let ahora=performance.now()/1000;
+ for(let i=0;i<maquinas.length;i++){
+  let brazo=maquinas[i].mesh.getObjectByName('brazo');
+  if(brazo)brazo.rotation.x=-.4+Math.sin(ahora*2.4+i)*.28;
+ }
+ acumMaquina+=dt;
+ if(acumMaquina<0.45)return;
+ let paso=acumMaquina;acumMaquina=0;
+ for(let i=0;i<maquinas.length;i++)absorber(maquinas[i],paso);
+ seguidoraChupa=false;seguidoraEstado.chupando=false;
+ vaciarCinta();
+}
+function vaciarCinta(){
+ if(enCinta<=0||derritiendo)return;
+ let cupo=Math.max(0,capacidadHorno-enHorno);
+ if(cupo<=0)return;
+ let n=Math.min(enCinta,cupo);
+ enCinta-=n;enHorno+=n;
+ if(!derritiendo)derretir();
 }
 function elegirModo(m){
  modoJuego=m;
@@ -1535,18 +3551,36 @@ function empezar(clave,opts){
   nivel=NIVELES[clave];TOTAL=nivel.total;
   aplicarDatos(opts.datos);
  }else{
-  if(playaClave&&clave!==playaClave&&sacados<TOTAL){
-   msg('Vacía esta playa antes de elegir otra de otro tamaño.');
+  if(playaClave)guardarPartida();
+  let libro=leerLibro();
+  if(libro.mundos[clave]){
+   empezar(clave,{continuar:true,datos:partidaDeMundo(libro,clave)});
+   return;
+  }
+  let pendiente=mundoPendiente(libro);
+  if(pendiente&&pendiente!==clave){
+   msg('Termina '+(NIVELES[pendiente]?NIVELES[pendiente].nombre:'esta playa')+' antes de empezar otra. Los mundos guardados no se borran.');
    pintarPlayas();return;
   }
-  reanudar=clave===playaClave&&sacados>0&&sacados<TOTAL;
-  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;hoyos=[];}
+  sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;playaAvisada=false;sitioMaquina=0;ultimo=null;baldeSigue=true;posBalde.set(11,0,7);enCiudad=false;ciudadVacia=false;tragando=0;tiempoJuego=0;tiempoFinal=null;tiempoMarca=performance.now();
+  mejoras.forEach(m=>{m.nivel=0;});
+  conchasGuardadas=[0,0,0,0,0];
+  plata=0;vidrio=0;
   playaClave=clave;nivel=NIVELES[clave];TOTAL=nivel.total;
  }
  granitoMano.visible=false;
  palaFP.getObjectByName('arenita').visible=false;
  let px=jugador.position.x,pz=jugador.position.z,pyaw=yaw,ppitch=pitch;
  construirPlaya();
+ montarMaquinas();
+ if(!enCiudad)colocarMaquinasCompradas();
+ else{limpiarMaquinas();maquinasPos=[];}
+ if(enCiudad){
+  if(ciudadVacia)vaciarArenaDelTodo();
+ }else if(opts.datos&&(opts.datos.playaAvisada||opts.datos.sacados>=TOTAL||(opts.datos.ultimo&&opts.datos.ultimo.fase==='horno')||soloQuedaPolvo())){
+  vaciarArenaDelTodo();
+  playaAvisada=true;
+ }
  if(opts.datos){
   jugador.position.set(opts.datos.x||0,.32,opts.datos.z||4);
   yaw=opts.datos.yaw||0;pitch=opts.datos.pitch==null?-.18:opts.datos.pitch;
@@ -1556,8 +3590,37 @@ function empezar(clave,opts){
   jugador.position.set(0,.32,4);yaw=0;pitch=-.18;
  }
  if(camera.fov!==72){camera.fov=72;camera.updateProjectionMatrix();}
+ if(enCiudad){
+  ultimo={fase:'horno',x:8,z:12,y:0,vy:0,mesh:null};
+ }else if(playaClave==='extrema'&&opts.datos&&opts.datos.ultimo&&opts.datos.ultimo.fase==='horno'&&!opts.datos.ciudad){
+  entrarCiudadHundida();
+ }else if(playaAvisada&&!(opts.datos&&opts.datos.ultimo&&opts.datos.ultimo.fase==='horno')){
+  ultimo={fase:'horno',x:8,z:12,y:0,vy:0,mesh:null};
+  llegarGente();
+ }else if(opts.datos&&opts.datos.ultimo&&opts.datos.ultimo.fase&&opts.datos.ultimo.fase!=='cayendo'){
+  let u=opts.datos.ultimo;
+  let y=(sueloArena(u.x,u.z)||0)+RADIO_ULTIMO;
+  ultimo={fase:u.fase,x:u.x,z:u.z,y:y,vy:0,mesh:crearMallaUltimo()};
+  ultimo.mesh.position.set(u.x,y,u.z);
+  ultimo.mesh.visible=u.fase==='suelo';
+  if(u.fase==='mano'){enMano=Math.max(1,enMano);granitoMano.visible=true;}
+  if(u.fase==='horno')llegarGente();
+ }
  elMenu.style.display='none';
- msg(nivel.nombre+': al empezar sacas 1 grano con la mano. Clic cava y se ve el hoyo. E deja en el horno.');
+ if(enCiudad&&opts.datos&&opts.datos.cofres)restaurarCofres(opts.datos.cofres);
+ if(enCiudad&&opts.datos&&Array.isArray(opts.datos.puertas)){
+  opts.datos.puertas.forEach((abierta,i)=>{
+   let p=puertasNave[i];
+   if(!p||!abierta)return;
+   p.abierta=true;if(p.malla)p.malla.visible=false;
+  });
+ }
+ if(enCiudad&&(!opts.datos||!opts.datos.nave)){
+  jugador.position.set(AIRE_INICIO.x,.8,AIRE_INICIO.z);
+ }
+ if(enCiudad)msg(ciudadVacia?'🏆 La nave ya estaba vacía.'+fraseTiempo():'🛸 Nave estrellada. Saca la arena con las manos. El traje se compra en la tienda. E abre las puertas con clave.');
+ else if(playaAvisada)msg('🏆 '+nivel.nombre+' ya estaba vacía. La gente sigue en las piedras, aplaudiendo y silbando.'+fraseTiempo());
+ else msg(nivel.nombre+': al empezar sacas 1 grano con la mano. Clic cava. Con aspiradora, mantén clic para chupar. E deja en el horno.');
  actualizar();guardarPartida();
 }
 
@@ -1658,10 +3721,13 @@ addEventListener('keydown',e=>{
  teclas[e.key.toLowerCase()]=true;
  if(e.code==='Space'){
   e.preventDefault();
-  if(elMenu.style.display==='none'&&!enAire){enAire=true;velSalto=.22;}
+  if(elMenu.style.display==='none'&&!enAire){enAire=true;velSalto=.62;}
  }
+ if((e.key==='c'||e.key==='C')&&elMenu.style.display==='none'&&!e.repeat)colocarMaquina();
+ if((e.key==='b'||e.key==='B')&&elMenu.style.display==='none'&&!e.repeat)alternarBalde();
  if((e.key==='e'||e.key==='E')&&elMenu.style.display==='none'){
-  if(modoJuego==='pc')dejarEnHorno();
+  if(puertaCerca())abrirPanelPuerta();
+  else if(modoJuego==='pc')dejarEnHorno();
   else elAccion.click();
  }
  if(modoJuego==='pc'&&e.key.indexOf('Arrow')===0)e.preventDefault();
@@ -1670,6 +3736,7 @@ addEventListener('keydown',e=>{
   document.getElementById('tienda').style.display='none';
   if(document.exitPointerLock)document.exitPointerLock();
   elMenu.style.display='block';
+  pintarMira();
   pintarPlayas();
   msg('Guardado. Al volver, CONTINUAR retoma la playa, la plata y las herramientas.');
  }
@@ -1678,14 +3745,19 @@ addEventListener('keyup',e=>teclas[e.key.toLowerCase()]=false);
 let ratonListo=false,mirarId=null,mirarX=0,mirarY=0;
 function engancharRaton(){
  if(ratonListo||!renderer)return;ratonListo=true;
- renderer.domElement.addEventListener('click',()=>{
+ renderer.domElement.addEventListener('mousedown',e=>{
+  if(e.button!==0)return;
   if(elMenu.style.display!=='none')return;
   if(document.pointerLockElement!==renderer.domElement){
    if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();
    return;
   }
-  if(modoJuego==='pc')cavarConClic();
+  if(modoJuego!=='pc')return;
+  if(aspiraLista()){aspiraApretado=true;empezarChupar();}
+  else cavarConClic();
  });
+ addEventListener('mouseup',e=>{if(e.button===0)soltarAspira();});
+ addEventListener('blur',soltarAspira);
 }
 addEventListener('mousemove',e=>{
  if(!renderer||document.pointerLockElement!==renderer.domElement)return;
@@ -1708,42 +3780,60 @@ addEventListener('pointercancel',e=>{if(e.pointerId===mirarId)mirarId=null;});
 function zonaActual(){
  let p=jugador.position;
  if(Math.hypot(p.x-posHorno.x,p.z-posHorno.z)<5.4)return 'horno';
- if(tieneBalde&&Math.hypot(p.x-posBalde.x,p.z-posBalde.z)<4.2)return 'balde';
+ if(baldeSirve()&&!baldeSigue&&cercaDelBalde())return 'balde';
  return 'playa';
 }
 function actualizarBoton(forzar){
  let z=zonaActual();
  if(!forzar&&z===zonaVista)return;
  zonaVista=z;
- if(modoJuego==='pc')elAccion.innerHTML=(nivelDe('pala')>0?'🪏':'✋')+'<br>CAVAR';
+ if(puertaCerca())elAccion.innerHTML='🚪<br>ABRIR';
+ else if(cercaDelUltimo())elAccion.innerHTML='✋<br>TOMAR';
+ else if(modoJuego==='pc')elAccion.innerHTML=(aspiraLista()?'🧹<br>CHUPAR':(nivelDe('pala')>0?'🪏':'✋')+'<br>CAVAR');
  else if(z==='horno')elAccion.innerHTML='🔥<br>ECHAR AL<br>HORNO';
- else if(z==='balde')elAccion.innerHTML='🪣<br>ECHAR AL<br>BALDE';
- else elAccion.innerHTML=(nivelDe('pala')>0?'🪏':'✋')+'<br>AGARRAR';
+ else if(z==='balde'||(baldeSirve()&&baldeSigue&&enMano>0&&enMano>=capacidadCarga))elAccion.innerHTML='🪣<br>ECHAR AL<br>BALDE';
+ else if(aspiraLista())elAccion.innerHTML='🧹<br>CHUPAR';
+ else elAccion.innerHTML=(nivelDe('palaMetal')>0?'⛏️':nivelDe('pala')>0?'🪏':'✋')+'<br>AGARRAR';
 }
-let cavando=0,avisoRocas=0;
+let cavando=0,avisoRocas=0,avisoPared=0;
+function manoLlena(){
+ if(enMano<capacidadCarga&&!arenaVacia())return false;
+ let donde=baldeSirve()?'Al BALDE 🪣 o al HORNO con E':'Al HORNO con E 🔥';
+ if(modoCarga()==='aspira')msg('🧹 Llena: '+fmt(enMano)+'/'+fmt(capacidadCarga)+'. Al HORNO con E 🔥');
+ else if(modoCarga()==='mano')msg('✋ La mano está llena ('+fmt(enMano)+'/'+fmt(capacidadCarga)+'). '+donde);
+ else msg('Ya llevas '+fmt(enMano)+'/'+fmt(capacidadCarga)+' granitos. '+donde);
+ return true;
+}
 function cavarConClic(){
+ if(enCiudad&&!puedeRespirar()){msg('🔴 Sin aire no puedes sacar arena. Busca un espacio con aire.');return;}
+ if(recogerUltimoMano()){actualizar();return;}
+ if(aspiraLista()){empezarChupar();return;}
+ if(manoLlena())return;
+ let mira=miraLista(ALCANCE_PALA);
+ if(!mira)return;
  cavando=1;
- if(enMano>0){
-  if(!desenterrarCerca())msg(tieneBalde?'Ya llevas arena. Al BALDE 🪣 o al HORNO con E':'Ya llevas granitos. Al HORNO con E 🔥');
-  actualizar();
-  return;
- }
- enMano=Math.min(puedoAgarrar,TOTAL-sacados);sacados+=enMano;
- cavarHoyo(jugador.position.x,jugador.position.z,enMano);
- granitoMano.visible=nivelDe('pala')===0;
- if(nivelDe('pala')>0)palaFP.getObjectByName('arenita').visible=true;
- msg(enMano===1&&puedoAgarrar===1?'Sacaste 1 grano con la mano. Al HORNO con E 🔥':'Agarraste '+fmt(enMano)+' granito(s). '+(tieneBalde?'Al BALDE 🪣':'Al HORNO con E 🔥'));
+ let n=Math.min(granosPorClic(),capacidadCarga-enMano,granosQueQuedan());
+ if(modoCarga()==='mano')n=Math.min(n,1);
+ if(n<=0){manoLlena();return;}
+ enMano+=n;
+ granitoMano.visible=nivelDe('pala')===0&&nivelDe('palaMetal')===0&&enMano>0;
+ let arenita=palaFP.getObjectByName('arenita');
+ if(arenita)arenita.visible=(nivelDe('pala')>0||nivelDe('palaMetal')>0)&&enMano>0;
+ cavarHoyo(mira.x,mira.z,n);
+ if(modoCarga()==='mano')msg(enMano>=capacidadCarga?'Sacaste 1 grano. La mano está llena. Al HORNO con E 🔥':'Sacaste 1 grano. Llevas '+fmt(enMano)+'/'+fmt(capacidadCarga)+'. Puedes cavar otra vez.');
+ else if(enMano>=capacidadCarga)msg('Agarraste '+fmt(n)+'. Lleno: '+fmt(enMano)+'/'+fmt(capacidadCarga)+'. Al HORNO con E 🔥');
+ else msg('Agarraste '+fmt(n)+'. Llevas '+fmt(enMano)+'/'+fmt(capacidadCarga)+'.');
  desenterrarCerca();
- let probabilidad=.13*suerteLupaDe(nivelDe('lupa'));
- if(Math.random()<probabilidad){
-  setTimeout(()=>recogerConcha(sortearCalidad(),'¡Estaba enterrada en la arena!'),380);
- }
- if(sacados>=TOTAL){msg('🏆 ¡PLAYA VACÍA en el día '+numeroDia+'! Ya puedes elegir otra playa.');guardarPartida();}
+ sincronizarArena();
+ if(arenaVacia())anunciarPlayaVacia();
  if(navigator.vibrate)navigator.vibrate(18);
  actualizar();
 }
 function dejarEnHorno(){
+ if(abrirPanelPuerta())return;
+ if(abrirCofreCerca())return;
  let z=zonaActual();
+ if(z!=='horno'&&baldeSirve()&&cercaDelBalde()&&enMano>0)z='balde';
  if(z==='balde'){
   if(enMano<=0){msg('✋ No llevas arena. Cava con clic.');return;}
   if(enBalde>=capacidadBalde){msg('🏰 ¡Balde LLENO! Al HORNO con E.');return;}
@@ -1754,7 +3844,7 @@ function dejarEnHorno(){
   actualizar();
   return;
  }
- if(z!=='horno'){msg('🔥 Acércate al horno y aprieta E para dejar la arena.');return;}
+ if(z!=='horno'){msg(nivelDe('aspiradora')>0?'🔥 Acércate al horno y aprieta E para dejar la arena.':'🔥 Acércate al horno y aprieta E para dejar la arena.');return;}
  let desdeBalde=tieneBalde&&enBalde>0;
  let cantidad=desdeBalde?enBalde:enMano;
  if(cantidad<=0){msg(tieneBalde?'🪣 Balde vacío.':'✋ Cava con clic primero.');return;}
@@ -1766,28 +3856,26 @@ function dejarEnHorno(){
  lluviaArena(new THREE.Vector3(posHorno.x,0,posHorno.z+2.4));
  msg('🔥 ¡'+fmt(echo)+' granitos al horno DE UNA!');
  derretir();
+ entregarUltimoAlHorno();
  actualizar();
 }
+let aspiraBoton=false;
+elAccion.addEventListener('pointerdown',e=>{
+ if(!enArenaDePlaya()||!aspiraLista())return;
+ aspiraBoton=true;aspiraApretado=true;empezarChupar();
+});
+function soltarAspiraBoton(){if(!aspiraBoton)return;aspiraBoton=false;soltarAspira();}
+elAccion.addEventListener('pointerup',soltarAspiraBoton);
+elAccion.addEventListener('pointercancel',soltarAspiraBoton);
 elAccion.addEventListener('click',()=>{
+ if(aspiraBoton)return;
+ if(puertaCerca()){abrirPanelPuerta();return;}
+ if(aspiraLista()&&(modoJuego==='pc'||enArenaDePlaya()))return;
  if(modoJuego==='pc'){cavarConClic();return;}
  let z=zonaActual();
+ if(z!=='horno'&&z!=='balde'&&baldeSirve()&&baldeSigue&&enMano>0&&enMano>=capacidadCarga)z='balde';
  if(z==='playa'){
-  cavando=1;
-  if(enMano>0){
-   if(!desenterrarCerca())msg(tieneBalde?'Ya llevas arena. Al BALDE 🪣':'Ya llevas granitos. Al HORNO 🔥');
-   return;
-  }
-  enMano=Math.min(puedoAgarrar,TOTAL-sacados);sacados+=enMano;
-  cavarHoyo(jugador.position.x,jugador.position.z,enMano);
-  granitoMano.visible=nivelDe('pala')===0;
-  if(nivelDe('pala')>0)palaFP.getObjectByName('arenita').visible=true;
-  msg(enMano===1&&puedoAgarrar===1?'Sacaste 1 grano con la mano.':'Agarraste '+fmt(enMano)+' granito(s). '+(tieneBalde?'Al BALDE 🪣':'Al HORNO 🔥'));
-  desenterrarCerca();
-  let probabilidad=.13*suerteLupaDe(nivelDe('lupa'));
-  if(Math.random()<probabilidad){
-   setTimeout(()=>recogerConcha(sortearCalidad(),'¡Estaba enterrada en la arena!'),380);
-  }
-  if(sacados>=TOTAL){msg('🏆 ¡PLAYA VACÍA en el día '+numeroDia+'! Ya puedes elegir otra playa.');guardarPartida();}
+  cavarConClic();
  }else if(z==='balde'){
   if(enMano<=0){msg('✋ No llevas arena. Ve a cavar.');return;}
   if(enBalde>=capacidadBalde){msg('🏰 ¡Balde LLENO! Al HORNO todo de una.');return;}
@@ -1807,6 +3895,7 @@ elAccion.addEventListener('click',()=>{
   lluviaArena(new THREE.Vector3(posHorno.x,0,posHorno.z+2.4));
   msg('🔥 ¡'+fmt(echo)+' granitos al horno DE UNA!');
   derretir();
+  entregarUltimoAlHorno();
  }
  if(navigator.vibrate)navigator.vibrate(18);
  actualizar();
@@ -1819,6 +3908,7 @@ function derretir(){
   clearInterval(humoInt);
   let hechos=enHorno;enHorno=0;vidrio+=hechos;derritiendo=false;
   msg('🍾 ¡'+fmt(hechos)+' granito(s) ahora son VIDRIO! Véndelo 💵');
+  vaciarCinta();
   actualizar();
  },tiempoDerretir);
 }
@@ -1841,42 +3931,62 @@ function vender(){
 function abrirTienda(){crearTienda();document.getElementById('tienda').style.display='block';}
 function crearTienda(){
  document.getElementById('infoTienda').innerHTML='💵 $'+fmt(plata)+' | '+nivel.nombre+
+  '<br>Sacaste <b>'+fmt(sacados)+'</b> granitos. Algunas cosas tienen candado hasta que saques más.'+
   '<br>⬆️ Mejoras hasta el <b>nivel '+nivel.maxMejora+'</b>'+
   (nivel.maxMejora<11?'<br><small>En una playa más difícil llegan más alto 👀</small>':' 👑');
  let c=document.getElementById('items');c.innerHTML='';
- mejoras.forEach(m=>{
-  let max=nivel.maxMejora,enMaximo=m.nivel>=max,costo=costoDe(m);
+ let orden=mejoras.slice().sort((a,b)=>(a.id==='traje'?-1:b.id==='traje'?1:a.id==='pala'?-1:b.id==='pala'?1:a.id==='balde'?-1:b.id==='balde'?1:0));
+ orden.forEach(m=>{
+  if(m.id==='traje'&&!enCiudad)return;
+  if(enCiudad&&FICHA_MAQUINA[m.id])return;
+  let max=m.id==='traje'?1:nivel.maxMejora,enMaximo=m.nivel>=max,costo=costoDe(m);
+  let candado=motivoCandado(m);
   let b=document.createElement('button');
-  b.className='item'+(m.nivel>=11?' maximo':'');b.disabled=enMaximo||plata<costo;
-  let siguiente=enMaximo?(m.nivel>=11?'👑 ¡NIVEL 11 MÁXIMO!':'🔒 Máximo aquí. Ve a una playa más difícil')
-   :('⬆️ Nivel '+(m.nivel+1)+': '+m.descSig(m.nivel+1)+' — $'+fmt(costo));
+  b.className='item'+(m.nivel>=11?' maximo':'')+(candado?' candado':'');b.disabled=!!candado||enMaximo||plata<costo;
+  let siguiente=candado?candado:(enMaximo?(m.nivel>=11?'👑 ¡NIVEL 11 MÁXIMO!':'🔒 Máximo aquí. Ve a una playa más difícil')
+   :('⬆️ Nivel '+(m.nivel+1)+': '+m.descSig(m.nivel+1)+' — $'+fmt(costo)));
   b.innerHTML=m.nombre+'<br><small><b>'+(m.nivel===0?'Sin comprar':'Nivel '+m.nivel+' / '+max+' '+'⭐'.repeat(m.nivel))+
    '</b> • '+m.desc(m.nivel)+'</small>'+
    '<div class="barraNivel"><div class="relleno" style="width:'+(m.nivel/max*100)+'%"></div></div>'+
    '<small>'+siguiente+'</small>';
   b.onclick=()=>{
-   if(m.nivel>=nivel.maxMejora||plata<costoDe(m))return;
+   if(motivoCandado(m)||m.nivel>=(m.id==='traje'?1:nivel.maxMejora)||plata<costoDe(m))return;
    plata-=costoDe(m);m.nivel++;recalcular();actualizarVisuales();
-   msg(m.nivel>=11?'👑 ¡¡'+m.nombre+' NIVEL 11!!':'⬆️ ¡'+m.nombre+' NIVEL '+m.nivel+'!');
+   if(m.id==='traje'){trajeAire=AIRE_TRAJE;msg('🤿 Traje listo. La batería dura '+AIRE_TRAJE+' segundos. Vuelve al aire para recargarla.');}
+   else if(FICHA_MAQUINA[m.id]){
+    let antes=maquinas.length;
+    colocarMaquinasCompradas();
+    guardarPartida();
+    msg(maquinas.length>antes?m.nombre+' ya está en el puente, detrás de las rocas, chupando arena.':(m.nivel>=11?'👑 ¡¡'+m.nombre+' NIVEL 11!!':'⬆️ ¡'+m.nombre+' NIVEL '+m.nivel+'!'));
+   }else if(m.id==='balde'&&m.nivel===1)msg('🪣 Balde listo. Sirve con la pala. B o el botón: te sigue o se queda quieto.');
+   else msg(m.nivel>=11?'👑 ¡¡'+m.nombre+' NIVEL 11!!':'⬆️ ¡'+m.nombre+' NIVEL '+m.nivel+'!');
    crearTienda();actualizar();
   };
   c.appendChild(b);
  });
 }
 function actualizar(){
- document.getElementById('quedan').textContent=fmt(TOTAL-sacados);
- document.getElementById('manoTxt').textContent=fmt(enMano);
+ sincronizarArena();
+ if(arenaMesh&&!playaAvisada&&soloQuedaPolvo())vaciarArenaDelTodo();
+ if(arenaMesh&&granosEnArena()<=0)anunciarPlayaVacia();
+ document.getElementById('quedan').textContent=fmt(granosQueQuedan());
+ document.getElementById('manoTxt').textContent=fmt(enMano)+'/'+fmt(capacidadCarga);
  document.getElementById('baldeTxt').textContent=tieneBalde?fmt(enBalde)+'/'+fmt(capacidadBalde):'sin balde';
  document.getElementById('hornoTxt').textContent=derritiendo?fmt(enHorno)+' 🔥':fmt(enHorno);
  document.getElementById('vidrioTxt').textContent=fmt(vidrio);
  document.getElementById('plataTxt').textContent=fmt(plata);
  let totalConchas=conchasGuardadas.reduce((a,b)=>a+b,0);
- document.getElementById('conchasHud').textContent=totalConchas===0
+ if(enCiudad){
+  let aireTxt=enZonaAire()?'🫧 Aire':(puedeRespirar()?'🤿 Traje '+Math.ceil(trajeAire)+' s':'🔴 Sin aire');
+  document.getElementById('conchasHud').textContent=aireTxt+' • 💵 para el traje y las puertas';
+ }else document.getElementById('conchasHud').textContent=totalConchas===0
   ?'🐚 Conchas: ninguna todavía'
   :'🐚 '+CALIDADES.map((c,i)=>conchasGuardadas[i]>0?c.icono+' '+c.nombre+' x'+conchasGuardadas[i]:'').filter(x=>x).join('  ')+
    '  →  valen $'+fmt(valorConchasGuardadas());
  document.getElementById('venderBtn').textContent=
   '💵 VENDER $'+fmt(vidrio*precioVidrio+valorConchasGuardadas());
+ pintarEnergiaAspira();
+ pintarBotonBalde();
  if(balde&&tieneBalde&&capacidadBalde>0){
   let n=Math.max(.02,Math.min(1,enBalde/capacidadBalde));
   arenaBalde.scale.y=n;arenaBalde.position.y=.08+n*.68;
@@ -1888,13 +3998,19 @@ function actualizar(){
 let reloj=new THREE.Clock(),paso=0,ultimaSalpicadura=0;
 function animar(){
  requestAnimationFrame(animar);
+ sumarTiempoJuego();
  if(elMenu.style.display!=='none'){reloj.getDelta();return;}
  let dt=Math.min(.05,reloj.getDelta()),t=reloj.elapsedTime,k=Math.min(2,dt*60);
  actualizarCielo(dt);
- if(aguaUniforms)aguaUniforms.tiempo.value=t;
+ if(aguaUniforms){aguaUniforms.tiempo.value=t;aguaUniforms.ojo.value.copy(camera.position);}
  actualizarEspumas(t);
  actualizarPalmas(t);
  actualizarConchas(dt,t);
+ tomarConchaAlPasar();
+ caerTodo(dt);
+ actualizarUltimo(dt);
+ actualizarCiudad(dt);
+ actualizarAire(dt);
  if(t-ultimaSalpicadura>.15){ultimaSalpicadura=t;salpicar();}
  actualizarGotas(k);
  for(let i=0;i<nubes.length;i++){
@@ -1935,17 +4051,42 @@ function animar(){
   let fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
   let nuevoX=jugador.position.x+(fx*adel+rx*lad)*v;
   let nuevoZ=jugador.position.z+(fz*adel+rz*lad)*v;
-  if(nuevoZ<LIMITE_Z){
+  let sobreAgua=alturaPuente(nuevoX,nuevoZ)!=null;
+  let yaEnPuente=alturaPuente(jugador.position.x,jugador.position.z)!=null;
+  if(yaEnPuente&&!sobreAgua&&nuevoZ<LIMITE_Z){
+   nuevoX=jugador.position.x;nuevoZ=jugador.position.z;
+   if(t-avisoRocas>4){avisoRocas=t;msg('🌊 El puente se acaba. Vuelve por la rampa, detrás de las rocas.');}
+  }else if(nuevoZ<LIMITE_Z&&!sobreAgua){
    nuevoZ=LIMITE_Z;
    if(t-avisoRocas>4){avisoRocas=t;msg('🪨 ¡Hasta aquí! Las rocas son tu límite con el mar 🌊');}
   }
-  jugador.position.x=Math.max(-nivel.largo/2+1.6,Math.min(nivel.largo/2-1.6,nuevoX));
-  jugador.position.z=Math.min(ROCAS_Z+nivel.ancho-2.2,nuevoZ);
+  nuevoX=Math.max(-nivel.largo/2+1.6,Math.min(nivel.largo/2-1.6,nuevoX));
+  if(!sobreAgua)nuevoZ=Math.min(ROCAS_Z+nivel.ancho-2.2,nuevoZ);
+  let pisoAqui=pisoDe(jugador.position.x,jugador.position.z);
+  let altura=enAire?jugador.position.y:pisoAqui;
+  if(pisoDe(nuevoX,nuevoZ)>altura+SUBIDA_MAX){
+   let soloZ=pisoDe(jugador.position.x,nuevoZ)<=altura+SUBIDA_MAX;
+   let soloX=pisoDe(nuevoX,jugador.position.z)<=altura+SUBIDA_MAX;
+   if(soloZ&&!soloX)nuevoX=jugador.position.x;
+   else if(soloX&&!soloZ)nuevoZ=jugador.position.z;
+   else if(!soloX&&!soloZ){
+    nuevoX=jugador.position.x;nuevoZ=jugador.position.z;
+    if(t-avisoPared>3.5){avisoPared=t;msg('🧱 La pared está muy alta. Mira el lado y cava para poder subir.');}
+   }
+  }
+  if(chocaCosa(nuevoX,nuevoZ)){
+   let cabeZ=!chocaCosa(jugador.position.x,nuevoZ);
+   let cabeX=!chocaCosa(nuevoX,jugador.position.z);
+   if(cabeZ&&!cabeX)nuevoX=jugador.position.x;
+   else if(cabeX&&!cabeZ)nuevoZ=jugador.position.z;
+   else{nuevoX=jugador.position.x;nuevoZ=jugador.position.z;}
+  }
+  jugador.position.x=nuevoX;
+  jugador.position.z=nuevoZ;
   jugador.rotation.y=yaw;
   paso+=.34*velocidad*k;
   brazoIzq.rotation.x=Math.sin(paso)*.9;brazoDer.rotation.x=-Math.sin(paso)*.9;
   piernaIzq.rotation.x=-Math.sin(paso)*.85;piernaDer.rotation.x=Math.sin(paso)*.85;
-  jugador.position.y=.32+Math.abs(Math.sin(paso))*.1;
   jugador.rotation.z=Math.sin(paso)*.035;
  }else if(cavando>0){
   cavando-=.028*k;
@@ -1957,26 +4098,37 @@ function animar(){
   const d=Math.pow(.85,k);
   brazoIzq.rotation.x*=d;brazoDer.rotation.x*=d;
   piernaIzq.rotation.x*=d;piernaDer.rotation.x*=d;
-  jugador.position.y=.32+Math.sin(t*2.2)*.018;
   jugador.rotation.z*=Math.pow(.9,k);
  }
- let suelo=sueloEn(jugador.position.x,jugador.position.z);
+ let suelo=pisoDe(jugador.position.x,jugador.position.z);
+ let bob=largo>.12?Math.abs(Math.sin(paso))*.08:Math.sin(t*2.2)*.018;
  if(enAire){
   velSalto-=.02*k;
   jugador.position.y+=velSalto*k;
-  if(jugador.position.y<=suelo){jugador.position.y=suelo;enAire=false;velSalto=0;}
- }else jugador.position.y=suelo;
+  if(jugador.position.y<=suelo+bob){jugador.position.y=suelo+bob;enAire=false;velSalto=0;}
+ }else if(jugador.position.y>suelo+.4){
+  enAire=true;velSalto=0;
+ }else jugador.position.y=suelo+bob;
  actualizarCavarFx(dt);
+ actualizarAspira(dt);
  seguirMaquina();
+ seguirBalde();
+ actualizarMaquinas(dt);
+ actualizarCinta(dt);
  actualizarBoton(false);
  arrastrarAspiradora();
+ pintarMira();
  cielo.position.copy(camera.position);
  camera.position.set(jugador.position.x,jugador.position.y+1.28,jugador.position.z);
+ if(arenaMesh&&alturaPuente(jugador.position.x,jugador.position.z)==null){
+  let pisoVista=zEn(camera.position.x,camera.position.z)+.28;
+  if(camera.position.y<pisoVista)camera.position.y=pisoVista;
+ }
  camera.rotation.order='YXZ';
  camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=0;
- vista.position.y=-.2+Math.sin(paso)*.02-(cavando>0?Math.sin((1-Math.max(0,cavando))*Math.PI)*.16:0);
- vista.position.z=cavando>0?-.48-Math.sin((1-Math.max(0,cavando))*Math.PI)*.1:-.48;
- vista.rotation.x=cavando>0?-1.05*Math.sin((1-Math.max(0,cavando))*Math.PI):Math.sin(paso)*.04;
+ vista.position.y=-.2+Math.sin(paso)*.02-(cavando>0?Math.sin((1-Math.max(0,cavando))*Math.PI)*.16:0)-(chupando?.04:0);
+ vista.position.z=cavando>0?-.48-Math.sin((1-Math.max(0,cavando))*Math.PI)*.1:(chupando?-.56:-.48);
+ vista.rotation.x=cavando>0?-1.05*Math.sin((1-Math.max(0,cavando))*Math.PI):(chupando?-.22:Math.sin(paso)*.04);
  if(!renderer)return;
  renderer.render(scene,camera);
  window.__ultimoFrame={
@@ -1992,13 +4144,23 @@ addEventListener('resize',()=>{
 });
 window.__estado=function(){
  return {x:jugador.position.x,z:jugador.position.z,y:jugador.position.y,mano:enMano,sacados:sacados,
-  conchas:conchasGuardadas.slice(),viva:conchas.filter(c=>c.viva).length};
+  conchas:conchasGuardadas.slice(),viva:conchas.filter(c=>c.viva).length,
+  aspira:nivelDe('aspiradora'),energia:aspiraEnergia,recarga:aspiraRecarga,chupando:chupando,
+  palaVisible:palaFP.visible,mangoVisible:mangoAspira.visible};
 };
+window.__darAspira=function(){
+ let m=mejoras.find(x=>x.id==='aspiradora');
+ if(m.nivel<1)m.nivel=1;
+ plata=Math.max(plata,500);recalcular();actualizarVisuales();actualizar();
+};
+window.__empezarChupar=function(){aspiraApretado=true;return empezarChupar();};
+window.__pararChupar=pararChupar;
+window.__ponerEnergiaAspira=function(e,r){aspiraEnergia=e;aspiraRecarga=r||0;};
 recalcular();actualizar();
 try{let m=localStorage.getItem('vacia_modo');if(m==='pc'||m==='celular')elegirModo(m);}catch(e){}
 pintarPlayas();animar();
 addEventListener('beforeunload',guardarPartida);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)guardarPartida();});
+document.addEventListener('visibilitychange',()=>{sumarTiempoJuego();if(document.hidden)guardarPartida();});
 </script>
 </body>
 </html>

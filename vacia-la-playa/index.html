@@ -1561,8 +1561,8 @@ function serializarHoyos(){
  let trozos=[];
  for(let k in hoyoProf){
   let b=+hoyoProf[k];
-  if(!(b>0.02))continue;
-  trozos.push((+k)+':'+b.toFixed(2));
+  if(!(b>0.0004))continue;
+  trozos.push((+k)+':'+b.toFixed(4));
  }
  return trozos.join(',');
 }
@@ -1880,8 +1880,8 @@ function actualizarSuccionFx(dt){
 function chuparArenaHoyo(x,z,granos){
  let g=Math.max(1,granos||1);
  let paredChupa=puntoPared();
- if(paredChupa)tocarArena(paredChupa.x,paredChupa.z,1.25,Math.min(.5,.06*g),zEn(jugador.position.x,jugador.position.z)+.15);
- else tocarArena(jugador.position.x,jugador.position.z,1.05,Math.min(.55,.045*g),null);
+ if(paredChupa)sacarArenaGranos(paredChupa.x,paredChupa.z,g);
+ else sacarArenaGranos(x,z,g);
 }
 function empezarChupar(){
  if(!aspiraApretado)return false;
@@ -1977,7 +1977,7 @@ function baseEn(x,z){
 function sueloEn(x,z){return zEn(x,z)+.32;}
 function anotarHoyo(i,z){
  let b=arenaBase[i]-z;
- if(b<0.02){delete hoyoProf[i];return;}
+ if(b<0.0004){delete hoyoProf[i];return;}
  hoyoProf[i]=b;
 }
 function puntoPared(){
@@ -1990,6 +1990,59 @@ function puntoPared(){
  return null;
 }
 function hayParedAdelante(){return !!puntoPared();}
+function volumenDeGranos(granos){
+ if(!arenaLleno||!TOTAL)return 0;
+ return Math.max(0,granos)*arenaLleno/TOTAL;
+}
+function sacarArenaGranos(cx,cz,granos){
+ if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
+ let falta=volumenDeGranos(granos);
+ if(falta<=0)return {bajo:0,fondo:false,n:0};
+ let pos=arenaMesh.geometry.attributes.position;
+ let col=arenaMesh.geometry.attributes.color;
+ let c=localArena(cx,cz);
+ let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ;
+ let alcance=Math.max(3.2,Math.sqrt(Math.max(1,granos))*0.08);
+ let ix0=Math.max(0,Math.floor((c.lx-alcance+arenaL/2)/pasoX));
+ let ix1=Math.min(arenaSegX,Math.ceil((c.lx+alcance+arenaL/2)/pasoX));
+ let iy0=Math.max(0,Math.floor((c.ly-alcance+arenaA/2)/pasoY));
+ let iy1=Math.min(arenaSegZ,Math.ceil((c.ly+alcance+arenaA/2)/pasoY));
+ let orden=[];
+ for(let iy=iy0;iy<=iy1;iy++){
+  for(let ix=ix0;ix<=ix1;ix++){
+   let lx=-arenaL/2+ix*pasoX,ly=-arenaA/2+iy*pasoY;
+   orden.push({i:iy*(arenaSegX+1)+ix,d:Math.hypot(lx-c.lx,ly-c.ly)});
+  }
+ }
+ orden.sort((a,b)=>a.d-b.d);
+ let tope=granos<=1?0.035:Math.min(.28,.035+Math.sqrt(granos)*.012);
+ let bajo=0,n=0,sacado=0;
+ for(let paso=0;paso<2&&falta>1e-7;paso++){
+  let limite=paso===0?tope:FONDO_ARENA;
+  for(let k=0;k<orden.length&&falta>1e-7;k++){
+   let i=orden[k].i;
+   let z=pos.getZ(i);
+   let minZ=arenaBase[i]-FONDO_ARENA;
+   let queda=z-minZ;
+   if(queda<=0.0004)continue;
+   let ya=arenaBase[i]-z;
+   let puede=Math.min(queda,Math.max(0,limite-ya));
+   if(puede<=0.0004)continue;
+   let quita=Math.min(puede,falta);
+   let nz=z-quita;
+   pos.setZ(i,nz);
+   falta-=quita;sacado+=quita;
+   if(arenaLleno>1)arenaSuma=Math.max(0,arenaSuma-quita);
+   let t=Math.min(1,(arenaBase[i]-nz)/FONDO_ARENA);
+   let osc=1-t*.72;
+   col.setXYZ(i,osc*.72,osc*.58,osc*.42);
+   anotarHoyo(i,nz);
+   bajo=Math.max(bajo,quita);n++;
+  }
+ }
+ if(n){pos.needsUpdate=true;col.needsUpdate=true;arenaMesh.geometry.computeVertexNormals();}
+ return {bajo:bajo,fondo:sacado<=1e-7,n:n,suma:sacado};
+}
 function tocarArena(cx,cz,radio,cuanto,soloSobre){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
  let pos=arenaMesh.geometry.attributes.position;
@@ -2278,15 +2331,16 @@ function cavarHoyo(x,z,granos){
  let px=jugador.position.x,pz=jugador.position.z;
  let pared=puntoPared();
  if(pared){
-  let r=tocarArena(pared.x,pared.z,1.35,1.2,zEn(px,pz)+.25);
+  let r=sacarArenaGranos(pared.x,pared.z,granos||1);
   lanzarArenaFx(pared.x,pared.z,jugador.position.y+.4);
-  msg(r.n? '🪨 Sacaste arena del lado. Avanza y sigue cavando la pared para subir.':'🪨 Ese lado ya está a la altura de tus pies.');
+  msg(r.n? '🪨 Sacaste arena del lado.':'🪨 Ese lado ya no tiene arena.');
   return;
  }
- let r=tocarArena(px,pz,1.05,PASO_POZO,null);
+ let r=sacarArenaGranos(px,pz,granos||1);
  lanzarArenaFx(px,pz,jugador.position.y);
  if(r.fondo||r.n===0)msg('🪨 Llegaste al fondo. Aquí se acaba la arena.');
- else msg('🕳️ Cavaste hacia abajo. Para subir, mira una pared y cava los lados.');
+ else if((granos||1)<=1)msg('· Sacaste 1 grano. Quedó una marquita en la arena.');
+ else msg('🕳️ Sacaste '+fmt(granos)+' granitos. La arena bajó un poco.');
 }
 function lanzarArenaFx(x,z,y){
  let alto=y==null?0.2:y+0.05;

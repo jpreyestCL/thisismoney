@@ -20,6 +20,7 @@ body{overflow:hidden;background:#87ceeb}canvas{display:block}
 #tiendaBtn{position:fixed;right:14px;bottom:14px;padding:14px 20px;border:none;border-radius:24px;background:#15803d;color:#fff;font-weight:bold;font-size:17px;z-index:11}
 #venderBtn{position:fixed;left:14px;bottom:14px;padding:14px 18px;border:none;border-radius:24px;background:#2563eb;color:#fff;font-weight:bold;font-size:16px;z-index:11}
 #menuBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;padding:14px 16px;border:none;border-radius:24px;background:#7c3aed;color:#fff;font-weight:bold;z-index:11}
+#colocarBtn{position:fixed;left:14px;bottom:70px;padding:12px 16px;border:none;border-radius:20px;background:#c2410c;color:#fff;font-weight:bold;font-size:15px;z-index:11}
 #tienda{display:none;position:fixed;inset:56px 12px 60px;background:rgba(255,255,255,.97);border-radius:22px;z-index:20;padding:16px;overflow-y:auto;text-align:center}
 .item{width:100%;margin:7px 0;padding:13px;border:none;border-radius:16px;background:linear-gradient(#fff7d6,#ffe29a);font-weight:bold;font-size:16px;box-shadow:0 3px 0 #b45309;text-align:left}
 .item:disabled{opacity:.5}.item small{display:block;color:#555;margin-top:3px;font-weight:normal}
@@ -54,7 +55,7 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <h1>🏖️ VACÍA LA PLAYA 3D</h1>
 <p>✨ GRÁFICOS ULTRA ✨ 🌅 Día y noche 🌙<br>🪨 Las rocas son tu límite • 🐚 ¡Busca conchas!</p>
 <div id="eligeModo">
-<button class="nivel" id="modoPc" onclick="elegirModo('pc')">💻 COMPUTADOR<small>WASD camina • Flechas mueven la cámara • Espacio salta • Clic cava • Mantén clic para chupar • E deja en el horno</small></button>
+<button class="nivel" id="modoPc" onclick="elegirModo('pc')">💻 COMPUTADOR<small>WASD camina • Flechas mueven la cámara • Espacio salta • Clic cava • Mantén clic para chupar • E deja en el horno • C coloca una máquina</small></button>
 <button class="nivel" id="modoCel" onclick="elegirModo('celular')">📱 CELULAR<small>Joystick para caminar • Arrastra para mirar • Botón para cavar • Mantén para chupar</small></button>
 </div>
 <div id="eligePlaya">
@@ -82,6 +83,7 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <div id="joy"><div id="stick"></div></div>
 <button id="accion">✋<br>AGARRAR</button>
 <button id="venderBtn" onclick="vender()">💵 VENDER</button>
+<button id="colocarBtn" onclick="colocarMaquina()">🚜 COLOCAR</button>
 <button id="menuBtn" onclick="abrirMenuPlayas()">🏖️ PLAYAS</button>
 <button id="tiendaBtn" onclick="abrirTienda()">🛒 TIENDA</button>
 <div id="tienda"><h2>🛒 MEJORAS</h2><p id="infoTienda" style="font-weight:bold;margin:6px"></p>
@@ -98,15 +100,16 @@ const elAccion=document.getElementById('accion');
 let textoReloj='', pctSol=-1, lamparaEncendida=null, zonaVista='';
 
 let NIVELES={
- chica:{nombre:"🏖️ Playa Chica",total:100000,largo:78,ancho:52,maxMejora:5,suerteConchas:1},
- mediana:{nombre:"🏖️🏖️ Playa Mediana",total:2000000,largo:150,ancho:78,maxMejora:8,suerteConchas:1.8},
- extrema:{nombre:"🔥 Playa EXTREMA",total:10000000,largo:240,ancho:108,maxMejora:11,suerteConchas:3.2}
+ chica:{nombre:"🏖️ Playa Chica",total:100000,largo:128,ancho:86,maxMejora:5,suerteConchas:1},
+ mediana:{nombre:"🏖️🏖️ Playa Mediana",total:2000000,largo:240,ancho:128,maxMejora:8,suerteConchas:1.8},
+ extrema:{nombre:"🔥 Playa EXTREMA",total:10000000,largo:360,ancho:168,maxMejora:11,suerteConchas:3.2}
 };
 let ROCAS_Z=-10,LIMITE_Z=-7.6;
 let nivel=NIVELES.chica,TOTAL=nivel.total,sacados=0,enMano=0,enBalde=0,enHorno=0,derritiendo=false,vidrio=0,plata=0;
 let arenaMesh=null,arenaBase=null,arenaCentroZ=0,hoyos=[],hoyoProf={},modoJuego='';
 let arenaL=78,arenaA=52,arenaSegX=96,arenaSegZ=48;
-const FONDO_ARENA=12,PASO_POZO=1.65,SUBIDA_MAX=.46;
+const FONDO_ARENA=4,PASO_POZO=1.65,SUBIDA_MAX=.46;
+let maquinas=[],maquinasPos=[],acumMaquina=0,avisoMaquina=0;
 let enAire=false,velSalto=0;
 
 // ===== CONCHAS Y SU CALIDAD =====
@@ -170,8 +173,8 @@ let mejoras=[
   desc:n=>n===0?"Pala de acero en la mano":"Sacas "+fmt(poderMetalDe(n))+" por vez",
   descSig:n=>"Sacas "+fmt(poderMetalDe(n))+" por vez"},
  {id:'maquina',nombre:"🚜 Máquina de arena",nivel:0,costoBase:220,
-  desc:n=>n===0?"Caben 1.000. Cada clic saca un montón":"Caben "+fmt(capacidadMaquinaDe(n))+" • "+fmt(poderMaquinaDe(n))+" por clic",
-  descSig:n=>"Caben "+fmt(capacidadMaquinaDe(n))+" granitos"}
+  desc:n=>n===0?"Con C la dejas en la arena: saca sola y la echa al horno":"Colocas "+n+" • la mano cabe "+fmt(capacidadMaquinaDe(n)),
+  descSig:n=>"Puedes colocar "+n+" máquinas automáticas"}
 ];
 function nivelDe(id){return mejoras.find(m=>m.id===id).nivel;}
 function capacidadBaldeDe(n){return n===0?0:Math.round(20*Math.pow(2.15,n-1));}
@@ -1047,9 +1050,10 @@ function crearMaquina(){
   let oruga=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.9),new THREE.MeshStandardMaterial({color:0x111827,roughness:.7}));
   oruga.position.set(x,.12,0);g.add(oruga);
  });
- g.visible=false;scene.add(g);return g;
+ return g;
 }
 let maquinaArena=crearMaquina();
+maquinaArena.visible=false;scene.add(maquinaArena);
 let arenaFx=[];
 for(let i=0;i<14;i++){
  let m=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),new THREE.MeshStandardMaterial({color:0xe8c98a,roughness:1}));
@@ -1113,8 +1117,8 @@ function construirPlaya(){
    'col=mix(col,vec3(1.0),espuma*0.28);gl_FragColor=vec4(col,0.94);}'
  }));
  mar.rotation.x=-Math.PI/2;mar.position.set(0,.08,ROCAS_Z-46);mundo.add(mar);
- let segX=Math.min(150,Math.max(96,Math.round(L*1.15)));
- let segZ=Math.min(86,Math.max(48,Math.round(A*1.05)));
+ let segX=Math.min(180,Math.max(96,Math.round(L*1.05)));
+ let segZ=Math.min(110,Math.max(48,Math.round(A)));
  let arenaGeo=new THREE.PlaneGeometry(L,A,segX,segZ);
  let ap=arenaGeo.attributes.position;
  let coloresArena=new Float32Array(ap.count*3);
@@ -1380,6 +1384,7 @@ function datosPartida(){
   conchas:conchasGuardadas.slice(),mejoras:mejoras.map(m=>m.nivel),
   x:jugador.position.x,z:jugador.position.z,yaw,pitch,horaDia,numeroDia,
   hoyos:Object.keys(hoyoProf).map(k=>({i:+k,b:+(+hoyoProf[k]).toFixed(3)})),
+  maquinas:maquinas.map(m=>({x:+m.x.toFixed(2),z:+m.z.toFixed(2)})),
   aspiraEnergia,aspiraRecarga
  };
 }
@@ -1404,6 +1409,7 @@ function aplicarDatos(d){
  hoyos=Array.isArray(d.hoyos)?d.hoyos.slice(0,6000):[];
  hoyoProf={};
  hoyos.forEach(h=>{if(h&&h.i!=null)hoyoProf[h.i]=h.b;});
+ maquinasPos=Array.isArray(d.maquinas)?d.maquinas.map(m=>({x:+m.x||0,z:+m.z||0})):[];
  aspiraEnergia=d.aspiraEnergia==null?ASPIRA_USO:Math.max(0,Math.min(ASPIRA_USO,d.aspiraEnergia));
  aspiraRecarga=d.aspiraRecarga==null?0:Math.max(0,d.aspiraRecarga);
  chupando=false;aspiraAcum=0;
@@ -1749,8 +1755,82 @@ function seguirMaquina(){
  let destZ=jugador.position.z-Math.cos(yaw)*1.3+Math.sin(yaw)*1.05;
  maquinaArena.position.x+=(destX-maquinaArena.position.x)*.1;
  maquinaArena.position.z+=(destZ-maquinaArena.position.z)*.1;
- maquinaArena.position.y=0;
+ maquinaArena.position.y=Math.max(0,sueloEn(maquinaArena.position.x,maquinaArena.position.z)-.32);
  maquinaArena.rotation.y=yaw;
+}
+function limpiarMaquinas(){
+ for(let i=0;i<maquinas.length;i++)scene.remove(maquinas[i].mesh);
+ maquinas=[];
+}
+function montarMaquinas(){
+ limpiarMaquinas();
+ for(let i=0;i<maquinasPos.length;i++){
+  let p=maquinasPos[i];
+  let mesh=crearMaquina();
+  mesh.visible=true;
+  mesh.position.set(p.x,0,p.z);
+  scene.add(mesh);
+  maquinas.push({x:p.x,z:p.z,mesh:mesh,aviso:0});
+ }
+}
+function colocarMaquina(){
+ if(elMenu.style.display!=='none')return;
+ if(nivelDe('maquina')<=0){msg('🚜 Compra la máquina en la tienda. Con C la dejas en la arena.');return;}
+ let x=jugador.position.x,z=jugador.position.z;
+ for(let i=0;i<maquinas.length;i++){
+  if(Math.hypot(maquinas[i].x-x,maquinas[i].z-z)<2.4){
+   scene.remove(maquinas[i].mesh);
+   maquinas.splice(i,1);
+   maquinasPos=maquinas.map(m=>({x:m.x,z:m.z}));
+   msg('🚜 Recogiste la máquina. Puedes colocar '+(nivelDe('maquina')-maquinas.length)+' más.');
+   guardarPartida();return;
+  }
+ }
+ if(maquinas.length>=nivelDe('maquina')){
+  msg('🚜 Ya están las '+nivelDe('maquina')+' máquinas. Mejórala para otra, o recoge una con C.');
+  return;
+ }
+ if(z<LIMITE_Z+1.2){msg('🌊 Ahí está el mar. Pon la máquina sobre la arena.');return;}
+ let mesh=crearMaquina();
+ mesh.visible=true;
+ mesh.position.set(x,Math.max(0,sueloEn(x,z)-.32),z);
+ scene.add(mesh);
+ maquinas.push({x:x,z:z,mesh:mesh,aviso:0});
+ maquinasPos=maquinas.map(m=>({x:m.x,z:m.z}));
+ msg('🚜 Máquina colocada. Saca arena y la echa al horno.');
+ guardarPartida();
+}
+function actualizarMaquinas(dt){
+ if(!maquinas.length||elMenu.style.display!=='none')return;
+ let cupo=nivelDe('maquina');
+ while(maquinas.length>cupo){
+  let m=maquinas.pop();scene.remove(m.mesh);
+ }
+ acumMaquina+=dt;
+ if(acumMaquina<0.4)return;
+ let paso=acumMaquina;acumMaquina=0;
+ let ritmo=Math.max(1,Math.round(16*paso));
+ let ahora=performance.now()/1000;
+ for(let i=0;i<maquinas.length;i++){
+  let m=maquinas[i];
+  m.mesh.position.y=Math.max(-FONDO_ARENA,sueloEn(m.x,m.z)-.32);
+  m.mesh.rotation.y+=paso*1.4;
+  if(enHorno>=capacidadHorno){
+   if(ahora-avisoMaquina>5){avisoMaquina=ahora;msg('🔥 El horno está lleno. La máquina espera.');}
+   continue;
+  }
+  if(sacados>=TOTAL)continue;
+  let cava=tocarArena(m.x,m.z,1.2,Math.min(.22,.08*paso*4),null);
+  if(!cava.n){
+   if(ahora-m.aviso>8){m.aviso=ahora;msg('🚜 Esa máquina llegó al fondo de la arena. Recógela con C y ponla en otro lado.');}
+   continue;
+  }
+  let n=Math.min(ritmo,capacidadHorno-enHorno,TOTAL-sacados);
+  if(n<=0)continue;
+  enHorno+=n;sacados+=n;
+  if(!derritiendo)derretir();
+  actualizar();
+ }
 }
 function elegirModo(m){
  modoJuego=m;
@@ -1784,13 +1864,15 @@ function empezar(clave,opts){
    pintarPlayas();return;
   }
   reanudar=clave===playaClave&&sacados>0&&sacados<TOTAL;
-  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;hoyos=[];hoyoProf={};aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;}
+  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;}
+  else maquinasPos=maquinas.map(m=>({x:m.x,z:m.z}));
   playaClave=clave;nivel=NIVELES[clave];TOTAL=nivel.total;
  }
  granitoMano.visible=false;
  palaFP.getObjectByName('arenita').visible=false;
  let px=jugador.position.x,pz=jugador.position.z,pyaw=yaw,ppitch=pitch;
  construirPlaya();
+ montarMaquinas();
  if(opts.datos){
   jugador.position.set(opts.datos.x||0,.32,opts.datos.z||4);
   yaw=opts.datos.yaw||0;pitch=opts.datos.pitch==null?-.18:opts.datos.pitch;
@@ -1904,6 +1986,7 @@ addEventListener('keydown',e=>{
   e.preventDefault();
   if(elMenu.style.display==='none'&&!enAire){enAire=true;velSalto=.62;}
  }
+ if((e.key==='c'||e.key==='C')&&elMenu.style.display==='none'&&!e.repeat)colocarMaquina();
  if((e.key==='e'||e.key==='E')&&elMenu.style.display==='none'){
   if(modoJuego==='pc')dejarEnHorno();
   else elAccion.click();
@@ -2240,6 +2323,7 @@ function animar(){
  actualizarCavarFx(dt);
  actualizarAspira(dt);
  seguirMaquina();
+ actualizarMaquinas(dt);
  actualizarBoton(false);
  arrastrarAspiradora();
  cielo.position.copy(camera.position);

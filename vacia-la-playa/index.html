@@ -2224,15 +2224,33 @@ function idxArena(lx,ly){
  iy=Math.max(0,Math.min(arenaSegZ,iy));
  return iy*(arenaSegX+1)+ix;
 }
+function pesosArena(x,z){
+ let p=localArena(x,z);
+ let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ;
+ let fx=(p.lx+arenaL/2)/pasoX;
+ let fy=(p.ly+arenaA/2)/pasoY;
+ fx=Math.max(0,Math.min(arenaSegX,fx));
+ fy=Math.max(0,Math.min(arenaSegZ,fy));
+ let ix=Math.min(arenaSegX-1,Math.floor(fx));
+ let iy=Math.min(arenaSegZ-1,Math.floor(fy));
+ let i00=iy*(arenaSegX+1)+ix;
+ return {i00:i00,i10:i00+1,i01:i00+arenaSegX+1,i11:i00+arenaSegX+2,tx:fx-ix,ty:fy-iy};
+}
+function mezclarAltura(h00,h10,h01,h11,tx,ty){
+ // Misma diagonal que PlaneGeometry: si no, en la pared del hoyo el piso queda bajo la arena.
+ if(tx+ty<=1)return h00+(h10-h00)*tx+(h01-h00)*ty;
+ return h11+(h01-h11)*(1-tx)+(h10-h11)*(1-ty);
+}
 function zEn(x,z){
  if(!arenaMesh||!arenaBase)return 0;
- let p=localArena(x,z);
- return arenaMesh.geometry.attributes.position.getZ(idxArena(p.lx,p.ly));
+ let w=pesosArena(x,z);
+ let pos=arenaMesh.geometry.attributes.position;
+ return mezclarAltura(pos.getZ(w.i00),pos.getZ(w.i10),pos.getZ(w.i01),pos.getZ(w.i11),w.tx,w.ty);
 }
 function baseEn(x,z){
  if(!arenaBase)return 0;
- let p=localArena(x,z);
- return arenaBase[idxArena(p.lx,p.ly)]||0;
+ let w=pesosArena(x,z);
+ return mezclarAltura(arenaBase[w.i00]||0,arenaBase[w.i10]||0,arenaBase[w.i01]||0,arenaBase[w.i11]||0,w.tx,w.ty);
 }
 function sueloEn(x,z){return zEn(x,z)+.32;}
 function pintarArenaCavada(col,i,prof){
@@ -3567,6 +3585,10 @@ function animar(){
  pintarMira();
  cielo.position.copy(camera.position);
  camera.position.set(jugador.position.x,jugador.position.y+1.28,jugador.position.z);
+ if(arenaMesh&&alturaPuente(jugador.position.x,jugador.position.z)==null){
+  let pisoVista=zEn(camera.position.x,camera.position.z)+.28;
+  if(camera.position.y<pisoVista)camera.position.y=pisoVista;
+ }
  camera.rotation.order='YXZ';
  camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=0;
  vista.position.y=-.2+Math.sin(paso)*.02-(cavando>0?Math.sin((1-Math.max(0,cavando))*Math.PI)*.16:0)-(chupando?.04:0);

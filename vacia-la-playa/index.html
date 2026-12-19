@@ -813,7 +813,7 @@ function apagarDestello(i){
 }
 function escribirConcha(c,inst,t){
  const q=c.calidad, esc=.85+q*.22;
- const y=-.78+Math.sin(t*1.1+c.fase)*.01;
+ const y=c.y;
  const pulso=1+Math.sin(t*3.4+c.fase)*.22;
  matrizEn(meshCapa[q],inst,c.x,y,c.z,0,c.rot,0,esc,esc,esc);
  matrizEn(meshRayas[q],inst,c.x,y,c.z,0,c.rot,0,esc,esc,esc);
@@ -837,6 +837,16 @@ function escribirConcha(c,inst,t){
   destelloPos[o+2]=c.z+(-ox*sn+oz*cs)*esc;
  }
 }
+function alturaConcha(x,z){return (arenaMesh?zEn(x,z):0)+.14;}
+function caerConcha(c,dt){
+ let suelo=alturaConcha(c.x,c.z);
+ if(c.y==null)c.y=suelo+.7;
+ if(c.y>suelo+.015){
+  c.vy=(c.vy||0)+14*dt;
+  c.y-=c.vy*dt;
+  if(c.y<=suelo){c.y=suelo;c.vy=0;}
+ }else{c.y=suelo;c.vy=0;}
+}
 function actualizarConchas(dt,t){
  if(!conchas.length||!M.matCapa)return;
  const usados=[0,0,0,0,0];
@@ -849,8 +859,12 @@ function actualizarConchas(dt,t){
    c.x=-nivel.largo/2+2.5+Math.random()*(nivel.largo-5);
    c.z=LIMITE_Z+.8+Math.random()*(nivel.ancho-7);
    c.rot=Math.random()*6.28;c.fase=Math.random()*6.28;c.viva=true;
+   c.y=alturaConcha(c.x,c.z)+.8;c.vy=0;
    pintarDestello(i,c.calidad);
-  }else c.rot+=dt*(c.calidad>=2?.35:.12);
+  }else{
+   caerConcha(c,dt);
+   c.rot+=dt*(c.calidad>=2?.35:.12);
+  }
   escribirConcha(c,usados[c.calidad]++,t);
  }
  for(let q=0;q<5;q++){
@@ -1440,7 +1454,7 @@ function construirPlaya(){
   conchas.push({
    x:-L/2+2.5+Math.random()*(L-5),
    z:LIMITE_Z+.8+Math.random()*(A-7),
-   calidad:calidad,fase:Math.random()*6.28,rot:Math.random()*6.28,viva:true,respawn:0
+   calidad:calidad,fase:Math.random()*6.28,rot:Math.random()*6.28,viva:true,respawn:0,y:null,vy:0
   });
   pintarDestello(i,calidad);
  }
@@ -1549,6 +1563,15 @@ function continuarPartida(){
  if(!d){msg('No hay partida guardada.');return;}
  empezar(d.clave,{continuar:true,datos:d});
 }
+function recogerConchaViva(i,como){
+ const c=conchas[i];
+ if(!c||!c.viva)return false;
+ const cal=c.calidad;
+ c.viva=false;c.vy=0;c.respawn=reloj.elapsedTime+12+Math.random()*8;
+ apagarDestello(i);
+ recogerConcha(cal,como);
+ return true;
+}
 function desenterrarCerca(){
  let mejor=-1,dist=2.4;
  for(let i=0;i<conchas.length;i++){
@@ -1558,11 +1581,18 @@ function desenterrarCerca(){
   if(d<dist){dist=d;mejor=i;}
  }
  if(mejor<0)return false;
- const c=conchas[mejor],cal=c.calidad;
- c.viva=false;c.respawn=reloj.elapsedTime+2.5+Math.random()*5;
- apagarDestello(mejor);
- recogerConcha(cal,'La desenterraste');
- return true;
+ return recogerConchaViva(mejor,'La desenterraste');
+}
+function tomarConchaAlPasar(){
+ let mejor=-1,dist=1.8;
+ for(let i=0;i<conchas.length;i++){
+  const c=conchas[i];
+  if(!c.viva)continue;
+  if(c.y!=null&&c.y>alturaConcha(c.x,c.z)+.35)continue;
+  const d=Math.hypot(jugador.position.x-c.x,jugador.position.z-c.z);
+  if(d<dist){dist=d;mejor=i;}
+ }
+ if(mejor>=0)recogerConchaViva(mejor,'La tomaste del suelo');
 }
 function arrastrarAspiradora(){
  let on=nivelDe('aspiradora')>0&&elMenu.style.display==='none';
@@ -2595,6 +2625,7 @@ function animar(){
  actualizarEspumas(t);
  actualizarPalmas(t);
  actualizarConchas(dt,t);
+ tomarConchaAlPasar();
  if(t-ultimaSalpicadura>.15){ultimaSalpicadura=t;salpicar();}
  actualizarGotas(k);
  for(let i=0;i<nubes.length;i++){

@@ -543,6 +543,7 @@ const M={};
 let mundo=null,espumaDatos=[],palmas=[],faroles=[],aguaUniforms=null;
 let balde,arenaBalde,castilloArena,horno,llamas=[],fuegoLuz=null,boca=null,botellas=[];
 let rocasMeshes=[],espumaMesh=null,monticuloMesh=null,pastoMesh=null,estrellaMallas=[];
+let apoyos=[],rocaLista=[],pastoLista=[],estrellaLista=[];
 let palmaTronco=null,palmaHojas=null,palmaCocos=null;
 let meshCapa=[],meshRayas=[],meshBisagra=[],meshPerla=[],meshAnillo=[],meshDisco=[];
 let puntosDestellos=null,destelloPos=null,destelloCol=null;
@@ -787,6 +788,7 @@ function botarMundo(){
  puntosDestellos=null;destelloPos=null;destelloCol=null;
  rocasMeshes=[];estrellaMallas=[];meshCapa=[];meshRayas=[];meshBisagra=[];
  meshPerla=[];meshAnillo=[];meshDisco=[];llamas=[];botellas=[];faroles=[];conchas=[];espumaDatos=[];palmas=[];
+ apoyos=[];rocaLista=[];pastoLista=[];estrellaLista=[];
 }
 
 function crearFarol(x,z){
@@ -799,7 +801,7 @@ function crearFarol(x,z){
  brillo.scale.set(3.4,3.4,1);brillo.position.y=3.75;g.add(brillo);
  const techoF=new THREE.Mesh(M.geoTechoFarol,M.matTechoFarol);techoF.position.y=4.16;g.add(techoF);
  const luz=new THREE.PointLight(0xffcc77,0,18,1.6);luz.position.y=3.75;g.add(luz);
- g.position.set(x,0,z);mundo.add(g);faroles.push(luz);
+ g.position.set(x,0,z);mundo.add(g);faroles.push(luz);apoyar(g,0);
 }
 function pintarDestello(i,q){
  if(!destelloCol)return;
@@ -903,14 +905,74 @@ function actualizarEspumas(t){
  }
  espumaMesh.instanceMatrix.needsUpdate=true;
 }
+function sueloArena(x,z){
+ if(!arenaMesh)return 0;
+ let p=localArena(x,z);
+ if(Math.abs(p.lx)>arenaL/2||Math.abs(p.ly)>arenaA/2)return null;
+ return zEn(x,z);
+}
+function caerHasta(item,dt,suelo){
+ if(suelo==null)return;
+ if(item.y==null)item.y=suelo;
+ if(item.y>suelo+.02){
+  item.vy=(item.vy||0)+16*dt;
+  item.y-=item.vy*dt;
+  if(item.y<=suelo){item.y=suelo;item.vy=0;}
+ }else{item.y=suelo;item.vy=0;}
+}
+function apoyar(obj,extra){
+ apoyos.push({obj:obj,x:obj.position.x,z:obj.position.z,extra:extra||0,y:null,vy:0});
+}
+function caerTodo(dt){
+ for(let i=0;i<apoyos.length;i++){
+  let a=apoyos[i];
+  let s=sueloArena(a.x,a.z);
+  if(s==null)continue;
+  caerHasta(a,dt,s+a.extra);
+  a.obj.position.y=a.y;
+ }
+ let tocados=[];
+ function marcar(m){if(tocados.indexOf(m)<0)tocados.push(m);}
+ for(let i=0;i<rocaLista.length;i++){
+  let r=rocaLista[i];
+  let s=sueloArena(r.x,r.z);
+  if(s==null)continue;
+  caerHasta(r,dt,s+r.y0);
+  matrizEn(r.mesh,r.i,r.x,r.y,r.z,r.rx,r.ry,r.rz,r.sx,r.sy,r.sz);
+  marcar(r.mesh);
+ }
+ for(let i=0;i<pastoLista.length;i++){
+  let p=pastoLista[i];
+  let s=sueloArena(p.x,p.z);
+  if(s==null)continue;
+  caerHasta(p,dt,s+p.y0);
+  matrizEn(pastoMesh,p.i,p.x,p.y,p.z,p.rx,0,p.rz,1,p.sy,1);
+  marcar(pastoMesh);
+ }
+ for(let i=0;i<estrellaLista.length;i++){
+  let e=estrellaLista[i];
+  let s=sueloArena(e.x,e.z);
+  if(s==null)continue;
+  caerHasta(e,dt,s);
+  matrizEn(e.mesh,e.i,e.x,e.y,e.z,0,e.rot,0,1,1,1);
+  marcar(e.mesh);
+ }
+ for(let i=0;i<palmas.length;i++){
+  let p=palmas[i];
+  let s=sueloArena(p.x,p.z);
+  if(s==null)continue;
+  caerHasta(p,dt,s);
+ }
+ for(let i=0;i<tocados.length;i++)tocados[i].instanceMatrix.needsUpdate=true;
+}
 function actualizarPalmas(t){
  if(!palmaTronco)return;
  for(let i=0;i<palmas.length;i++){
   const p=palmas[i];
   const sway=Math.sin(t*1.25+i)*.028;
-  matrizEn(palmaTronco,i,p.x,0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
-  matrizEn(palmaHojas,i,p.x,0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
-  matrizEn(palmaCocos,i,p.x,0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
+  matrizEn(palmaTronco,i,p.x,p.y||0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
+  matrizEn(palmaHojas,i,p.x,p.y||0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
+  matrizEn(palmaCocos,i,p.x,p.y||0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
  }
  palmaTronco.instanceMatrix.needsUpdate=true;
  palmaHojas.instanceMatrix.needsUpdate=true;
@@ -1289,6 +1351,7 @@ function construirPlaya(){
   for(let i=0;i<lotes[v].length;i++){
    const r=lotes[v][i];
    matrizEn(mesh,i,r.x,r.y,r.z,r.rx,r.ry,r.rz,r.sx,r.sy,r.sz);
+   if(sueloArena(r.x,r.z)!=null)rocaLista.push({mesh:mesh,i:i,x:r.x,z:r.z,y0:r.y,rx:r.rx,ry:r.ry,rz:r.rz,sx:r.sx,sy:r.sy,sz:r.sz,y:null,vy:0});
   }
   mesh.instanceMatrix.needsUpdate=true;rocasMeshes.push(mesh);
  }
@@ -1302,7 +1365,10 @@ function construirPlaya(){
  for(let k=0;k<2;k++){
   if(!est[k].length)continue;
   const mesh=crearInstancias(M.geoEstrella,M.matEstrella[k],est[k].length);
-  for(let i=0;i<est[k].length;i++)matrizEn(mesh,i,est[k][i].x,0,est[k][i].z,0,est[k][i].rot,0,1,1,1);
+  for(let i=0;i<est[k].length;i++){
+   matrizEn(mesh,i,est[k][i].x,0,est[k][i].z,0,est[k][i].rot,0,1,1,1);
+   estrellaLista.push({mesh:mesh,i:i,x:est[k][i].x,z:est[k][i].z,rot:est[k][i].rot,y:null,vy:0});
+  }
   mesh.instanceMatrix.needsUpdate=true;estrellaMallas.push(mesh);
  }
  const nMatas=Math.floor(L*1.2);
@@ -1314,8 +1380,10 @@ function construirPlaya(){
    const bz=arenaAtras-5+Math.random()*3.5;
    for(let h=0;h<6;h++){
     const alto=.65+Math.random()*.5;
-    matrizEn(pastoMesh,hi,bx+(Math.random()-.5)*.3,.3,bz+(Math.random()-.5)*.3,
-     (Math.random()-.5)*.65,0,(Math.random()-.5)*.65,1,alto/.8,1);
+    const px=bx+(Math.random()-.5)*.3,pz=bz+(Math.random()-.5)*.3;
+    const rx=(Math.random()-.5)*.65,rz=(Math.random()-.5)*.65,sy=alto/.8;
+    matrizEn(pastoMesh,hi,px,.3,pz,rx,0,rz,1,sy,1);
+    pastoLista.push({i:hi,x:px,z:pz,y0:.3,rx:rx,rz:rz,sy:sy,y:null,vy:0});
     hi++;
    }
   }
@@ -1337,6 +1405,7 @@ function construirPlaya(){
   s.position.set(-L/2+8+Math.random()*(L-16),0,-4+Math.random()*(A-14));
   s.rotation.y=Math.random()*6.28;
   mundo.add(s);
+  apoyar(s,0);
  }
  for(let x=-L/2+8;x<L/2-4;x+=22)crearFarol(x,2);
  crearFarol(8.5,10.5);crearFarol(16,3.5);crearFarol(24,10.5);
@@ -1376,9 +1445,9 @@ function construirPlaya(){
  let banderita=new THREE.Mesh(new THREE.ConeGeometry(.2,.42,4),plastico(0xff3355));
  banderita.rotation.z=-Math.PI/2;banderita.position.set(.2,1.02,0);castilloArena.add(banderita);
  castilloArena.position.y=1.55;castilloArena.visible=false;balde.add(castilloArena);
- balde.position.copy(posBalde);mundo.add(balde);
+ balde.position.copy(posBalde);mundo.add(balde);apoyar(balde,0);
  let baseBalde=new THREE.Mesh(new THREE.BoxGeometry(3.4,.18,2.4),plastico(0x00b4d8));
- baseBalde.position.set(11,.09,7);baseBalde.receiveShadow=true;mundo.add(baseBalde);
+ baseBalde.position.set(11,.09,7);baseBalde.receiveShadow=true;mundo.add(baseBalde);apoyar(baseBalde,.09);
 
  horno=new THREE.Group();
  let hornoCuerpo=new THREE.Mesh(new THREE.BoxGeometry(4.4,4.4,4),
@@ -1408,14 +1477,16 @@ function construirPlaya(){
   let f=new THREE.Mesh(M.geoLlama,M.matLlama[idx]);
   f.position.set(-.95+i*.19,1.3,2.16);horno.add(f);llamas.push(f);
  }
- horno.position.copy(posHorno);mundo.add(horno);
+ horno.position.copy(posHorno);mundo.add(horno);apoyar(horno,0);
  construirPuente();
+ let mesaGrupo=new THREE.Group();
+ mesaGrupo.position.set(20,0,13.5);
  let mesa=new THREE.Mesh(new THREE.BoxGeometry(4.6,.28,2.2),
   new THREE.MeshStandardMaterial({map:texMadera,bumpMap:texMadera,bumpScale:.05,roughness:.8}));
- mesa.position.set(20,.95,13.5);mesa.castShadow=true;mesa.receiveShadow=true;mundo.add(mesa);
+ mesa.position.set(0,.95,0);mesa.castShadow=true;mesa.receiveShadow=true;mesaGrupo.add(mesa);
  [[-2,-.9],[2,-.9],[-2,.9],[2,.9]].forEach(p=>{
   let pata=new THREE.Mesh(new THREE.BoxGeometry(.22,.95,.22),M.matMadera);
-  pata.position.set(20+p[0],.47,13.5+p[1]);mundo.add(pata);
+  pata.position.set(p[0],.47,p[1]);mesaGrupo.add(pata);
  });
  for(let i=0;i<6;i++){
   let b=new THREE.Group();
@@ -1423,8 +1494,9 @@ function construirPlaya(){
   let hombro=new THREE.Mesh(M.geoBotella[1],M.matVidrio);hombro.position.y=1.15;b.add(hombro);
   let cuello=new THREE.Mesh(M.geoBotella[2],M.matVidrio);cuello.position.y=1.5;b.add(cuello);
   let tapa=new THREE.Mesh(M.geoBotella[3],M.matTapa);tapa.position.y=1.76;b.add(tapa);
-  b.position.set(18.2+i*.72,1.1,13.5);b.visible=false;mundo.add(b);botellas.push(b);
+  b.position.set(18.2+i*.72-20,1.1,0);b.visible=false;mesaGrupo.add(b);botellas.push(b);
  }
+ mundo.add(mesaGrupo);apoyar(mesaGrupo,0);
  scene.add(mundo);
 
  const N=Math.max(1,Math.round(L*.85));
@@ -2626,6 +2698,7 @@ function animar(){
  actualizarPalmas(t);
  actualizarConchas(dt,t);
  tomarConchaAlPasar();
+ caerTodo(dt);
  if(t-ultimaSalpicadura>.15){ultimaSalpicadura=t;salpicar();}
  actualizarGotas(k);
  for(let i=0;i<nubes.length;i++){

@@ -120,6 +120,7 @@ let ROCAS_Z=-10,LIMITE_Z=-7.6;
 let nivel=NIVELES.chica,TOTAL=nivel.total,sacados=0,enMano=0,enBalde=0,enHorno=0,enCinta=0,derritiendo=false,vidrio=0,plata=0;
 let arenaMesh=null,arenaBase=null,arenaCentroZ=0,hoyos=[],hoyoProf={},modoJuego='';
 let arenaL=78,arenaA=52,arenaSegX=96,arenaSegZ=48,arenaSuma=0,arenaLleno=1,playaAvisada=false;
+let tiempoJuego=0,tiempoFinal=null,tiempoMarca=0;
 const FONDO_ARENA=4,SUBIDA_MAX=.46;
 let maquinas=[],maquinasPos=[],acumMaquina=0,avisoMaquina=0;
 let enAire=false,velSalto=0;
@@ -323,6 +324,33 @@ function recalcular(){
 }
 function fmt(n){return Math.floor(n).toLocaleString('es-CL')}
 function msg(t){document.getElementById('msg').textContent=t;}
+function sumarTiempoJuego(){
+ let ahora=performance.now();
+ if(tiempoMarca&&elMenu.style.display==='none'&&!document.hidden&&tiempoFinal==null){
+  tiempoJuego+=Math.min(1,(ahora-tiempoMarca)/1000);
+ }
+ tiempoMarca=ahora;
+}
+function cerrarTiempo(){
+ sumarTiempoJuego();
+ if(tiempoFinal==null)tiempoFinal=tiempoJuego;
+}
+function textoTiempo(seg){
+ let t=Math.max(0,Math.floor(seg==null?0:seg));
+ let h=Math.floor(t/3600),m=Math.floor((t%3600)/60),s=t%60;
+ let horas=h===1?'1 hora':h+' horas';
+ let minutos=m===1?'1 minuto':m+' minutos';
+ let segundos=s===1?'1 segundo':s+' segundos';
+ let totalMin=Math.floor(t/60);
+ let minTot=totalMin===1?'1 minuto':totalMin+' minutos';
+ let segTot=t===1?'1 segundo':t+' segundos';
+ let cuando=totalMin===0?'Lo pasaste en menos de un minuto.':'Lo pasaste en el minuto '+totalMin+'.';
+ return cuando+' Tiempo: '+horas+', '+minutos+' y '+segundos+'. En total: '+minTot+' y '+segTot+'.';
+}
+function fraseTiempo(){
+ if(tiempoFinal==null&&!(tiempoJuego>0))return '';
+ return ' '+textoTiempo(tiempoFinal!=null?tiempoFinal:tiempoJuego);
+}
 function plastico(c){return new THREE.MeshPhysicalMaterial({color:c,roughness:.24,clearcoat:.85,clearcoatRoughness:.25});}
 function marcar(o){o.userData.compartida=true;return o;}
 
@@ -1862,6 +1890,7 @@ function datosPartida(){
   maquinas:maquinas.map(m=>({x:+m.x.toFixed(2),z:+m.z.toFixed(2),tipo:m.tipo||'maquina'})),
   baldeSigue,baldeX:posBalde.x,baldeZ:posBalde.z,
   aspiraEnergia,aspiraRecarga,enCinta,playaAvisada,
+  tiempoJuego:tiempoJuego,tiempoFinal:tiempoFinal,
   ultimo:ultimo?{fase:ultimo.fase,x:ultimo.x,z:ultimo.z}:null,
   ciudad:enCiudad,ciudadVacia:ciudadVacia,
   cofres:cofresCiudad.map(c=>({x:c.x,z:c.z,abierto:!!c.abierto,premio:c.premio}))
@@ -2000,6 +2029,9 @@ function aplicarDatos(d){
  mejoras.forEach(m=>{m.nivel=0;});
  if(d.mejoras)mejoras.forEach((m,i)=>{if(d.mejoras[i]!=null)m.nivel=d.mejoras[i];});
  horaDia=d.horaDia==null?.34:d.horaDia;numeroDia=d.numeroDia||1;
+ tiempoJuego=Math.max(0,+d.tiempoJuego||0);
+ tiempoFinal=d.tiempoFinal==null||d.tiempoFinal===''?null:Math.max(0,+d.tiempoFinal||0);
+ tiempoMarca=performance.now();
  yaw=d.yaw||0;pitch=d.pitch==null?-.18:d.pitch;
  leerHoyos(d);
  maquinasPos=Array.isArray(d.maquinas)?d.maquinas.map(m=>({x:+m.x||0,z:+m.z||0,tipo:FICHA_MAQUINA[m.tipo]?m.tipo:'maquina'})):[];
@@ -2557,7 +2589,8 @@ function anunciarPlayaVacia(){
  if(enCiudad){
   if(ciudadVacia)return;
   ciudadVacia=true;playaAvisada=true;sincronizarArena();
-  msg('🏆 ¡Ciudad hundida vacía! Sacaste toda la arena de las calles y de adentro de las casas.');
+  cerrarTiempo();
+  msg('🏆 ¡Ciudad hundida vacía! Sacaste toda la arena de las calles y de adentro de las casas.'+fraseTiempo());
   guardarPartida();
   return;
  }
@@ -2565,7 +2598,8 @@ function anunciarPlayaVacia(){
  if(ultimo.fase!=='horno')return;
  sincronizarArena();
  playaAvisada=true;
- msg('🏆 ¡PLAYA VACÍA en el día '+numeroDia+'! El último grano ya está en el horno.');
+ cerrarTiempo();
+ msg('🏆 ¡PLAYA VACÍA en el día '+numeroDia+'! El último grano ya está en el horno.'+fraseTiempo());
  guardarPartida();
 }
 let ultimo=null,gentePlaya=null,silbidoT=0,flechasUltimo=null;
@@ -3346,7 +3380,7 @@ function empezar(clave,opts){
    msg('Termina '+(NIVELES[pendiente]?NIVELES[pendiente].nombre:'esta playa')+' antes de empezar otra. Los mundos guardados no se borran.');
    pintarPlayas();return;
   }
-  sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;playaAvisada=false;sitioMaquina=0;ultimo=null;baldeSigue=true;posBalde.set(11,0,7);enCiudad=false;ciudadVacia=false;tragando=0;
+  sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;playaAvisada=false;sitioMaquina=0;ultimo=null;baldeSigue=true;posBalde.set(11,0,7);enCiudad=false;ciudadVacia=false;tragando=0;tiempoJuego=0;tiempoFinal=null;tiempoMarca=performance.now();
   mejoras.forEach(m=>{m.nivel=0;});
   conchasGuardadas=[0,0,0,0,0];
   plata=0;vidrio=0;
@@ -3391,8 +3425,8 @@ function empezar(clave,opts){
  }
  elMenu.style.display='none';
  if(enCiudad&&opts.datos&&opts.datos.cofres)restaurarCofres(opts.datos.cofres);
- if(enCiudad)msg(ciudadVacia?'🏆 La ciudad hundida ya estaba vacía.':'🌊 Ciudad hundida. Vacía la arena de las calles y de adentro de las casas. E abre los cofres.');
- else if(playaAvisada)msg('🏆 '+nivel.nombre+' ya estaba vacía. La gente sigue en las piedras, aplaudiendo y silbando.');
+ if(enCiudad)msg(ciudadVacia?'🏆 La ciudad hundida ya estaba vacía.'+fraseTiempo():'🌊 Ciudad hundida. Vacía la arena de las calles y de adentro de las casas. E abre los cofres.');
+ else if(playaAvisada)msg('🏆 '+nivel.nombre+' ya estaba vacía. La gente sigue en las piedras, aplaudiendo y silbando.'+fraseTiempo());
  else msg(nivel.nombre+': al empezar sacas 1 grano con la mano. Clic cava. Con aspiradora, mantén clic para chupar. E deja en el horno.');
  actualizar();guardarPartida();
 }
@@ -3760,6 +3794,7 @@ function actualizar(){
 let reloj=new THREE.Clock(),paso=0,ultimaSalpicadura=0;
 function animar(){
  requestAnimationFrame(animar);
+ sumarTiempoJuego();
  if(elMenu.style.display!=='none'){reloj.getDelta();return;}
  let dt=Math.min(.05,reloj.getDelta()),t=reloj.elapsedTime,k=Math.min(2,dt*60);
  actualizarCielo(dt);
@@ -3920,7 +3955,7 @@ recalcular();actualizar();
 try{let m=localStorage.getItem('vacia_modo');if(m==='pc'||m==='celular')elegirModo(m);}catch(e){}
 pintarPlayas();animar();
 addEventListener('beforeunload',guardarPartida);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)guardarPartida();});
+document.addEventListener('visibilitychange',()=>{sumarTiempoJuego();if(document.hidden)guardarPartida();});
 </script>
 </body>
 </html>

@@ -668,7 +668,7 @@ function actualizarCielo(dt){
 }
 
 const M={};
-let mundo=null,espumaDatos=[],palmas=[],faroles=[],aguaUniforms=null;
+let mundo=null,espumaDatos=[],palmas=[],faroles=[],postesFarol=[],aguaUniforms=null;
 let balde,arenaBalde,castilloArena,horno,llamas=[],fuegoLuz=null,boca=null,botellas=[];
 let rocasMeshes=[],espumaMesh=null,monticuloMesh=null,pastoMesh=null,estrellaMallas=[];
 let apoyos=[],rocaLista=[],pastoLista=[],estrellaLista=[];
@@ -825,7 +825,7 @@ function asegurarModelos(){
   sombra.rotation.x=-Math.PI/2;sombra.position.y=.025;s.add(sombra);
   const toalla=new THREE.Mesh(M.geoToalla,M.matsColor[i]);
   toalla.position.set(1.8,.04,.8);toalla.receiveShadow=true;s.add(toalla);
-  s.rotation.z=.04;M.plantillas.push(s);
+  s.rotation.z=.04;s.userData.poste=true;M.plantillas.push(s);
  }
  M.geoPoste=marcar(new THREE.CylinderGeometry(.09,.12,3.6,10));
  M.matPoste=marcar(new THREE.MeshStandardMaterial({color:0x374151,metalness:.75,roughness:.35}));
@@ -915,7 +915,7 @@ function botarMundo(){
  palmaTronco=palmaHojas=palmaCocos=null;espumaMesh=null;monticuloMesh=null;pastoMesh=null;
  puntosDestellos=null;destelloPos=null;destelloCol=null;
  rocasMeshes=[];estrellaMallas=[];meshCapa=[];meshRayas=[];meshBisagra=[];
- meshPerla=[];meshAnillo=[];meshDisco=[];llamas=[];botellas=[];faroles=[];conchas=[];espumaDatos=[];palmas=[];
+ meshPerla=[];meshAnillo=[];meshDisco=[];llamas=[];botellas=[];faroles=[];postesFarol=[];conchas=[];espumaDatos=[];palmas=[];
  apoyos=[];rocaLista=[];pastoLista=[];estrellaLista=[];
  if(ultimo&&ultimo.mesh){scene.remove(ultimo.mesh);ultimo.mesh=null;}
  ultimo=null;
@@ -933,7 +933,7 @@ function crearFarol(x,z){
  brillo.scale.set(3.4,3.4,1);brillo.position.y=3.75;g.add(brillo);
  const techoF=new THREE.Mesh(M.geoTechoFarol,M.matTechoFarol);techoF.position.y=4.16;g.add(techoF);
  const luz=new THREE.PointLight(0xffcc77,0,18,1.6);luz.position.y=3.75;g.add(luz);
- g.position.set(x,0,z);mundo.add(g);faroles.push(luz);apoyar(g,0);
+ g.position.set(x,0,z);mundo.add(g);faroles.push(luz);postesFarol.push({x:x,z:z});apoyar(g,0);
 }
 function pintarDestello(i,q){
  if(!destelloCol)return;
@@ -1409,7 +1409,7 @@ function construirPlaya(){
  asegurarModelos();
  botarMundo();
  mundo=new THREE.Group();
- espumaDatos=[];palmas=[];llamas=[];botellas=[];faroles=[];conchas=[];
+ espumaDatos=[];palmas=[];llamas=[];botellas=[];faroles=[];postesFarol=[];conchas=[];
  zonaVista='';
  let L=nivel.largo,A=nivel.ancho,arenaAtras=ROCAS_Z+A;
  aguaUniforms={tiempo:{value:0},dirSol:{value:new THREE.Vector3(0,1,-1)},
@@ -2135,7 +2135,7 @@ function chuparArenaHoyo(granos){
  let g=Math.max(1,granos||1);
  let mira=puntoMira(ALCANCE_ASPIRA);
  if(!mira||mira.lejos)return false;
- sacarArenaGranos(mira.x,mira.z,g);
+ sacarArenaAspira(mira.x,mira.z,g);
  return true;
 }
 function empezarChupar(){
@@ -2377,6 +2377,42 @@ function sacarArenaGranos(cx,cz,granos){
   for(let k=0;k<orden.length&&falta>1e-7;k++){
    let quita=bajarVertice(pos,col,orden[k].i,falta);
    if(quita>0){falta-=quita;sacado+=quita;n++;}
+  }
+ }
+ if(n){pos.needsUpdate=true;col.needsUpdate=true;arenaMesh.geometry.computeVertexNormals();}
+ return {bajo:bajo,fondo:sacado<=1e-7,n:n,suma:sacado};
+}
+function sacarArenaAspira(cx,cz,granos){
+ if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
+ let falta=volumenDeGranos(granos);
+ if(falta<=0)return {bajo:0,fondo:false,n:0};
+ let pos=arenaMesh.geometry.attributes.position;
+ let col=arenaMesh.geometry.attributes.color;
+ let c=localArena(cx,cz);
+ let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ;
+ // Un poco más ancha que la marca chica, sin abrir el parche grande de antes.
+ let radio=0.85,radioMax=1.2;
+ let orden=[];
+ for(let iy=0;iy<=arenaSegZ;iy++){
+  for(let ix=0;ix<=arenaSegX;ix++){
+   let lx=-arenaL/2+ix*pasoX,ly=-arenaA/2+iy*pasoY;
+   let d=Math.hypot(lx-c.lx,ly-c.ly);
+   if(d<=radioMax)orden.push({i:iy*(arenaSegX+1)+ix,d:d});
+  }
+ }
+ orden.sort((a,b)=>a.d-b.d);
+ let bajo=0,n=0,sacado=0;
+ while(falta>1e-7){
+  let antes=falta;
+  for(let k=0;k<orden.length&&falta>1e-7;k++){
+   if(orden[k].d>radio)continue;
+   let t=1-orden[k].d/Math.max(radio,.001);
+   let quita=bajarVertice(pos,col,orden[k].i,Math.min(falta,.12*Math.max(.35,t)));
+   if(quita>0){falta-=quita;sacado+=quita;bajo=Math.max(bajo,quita);n++;}
+  }
+  if(falta>=antes-1e-7){
+   if(radio>=radioMax-.001)break;
+   radio=Math.min(radioMax,radio+.12);
   }
  }
  if(n){pos.needsUpdate=true;col.needsUpdate=true;arenaMesh.geometry.computeVertexNormals();}
@@ -2713,6 +2749,30 @@ function alturaPuente(x,z){
  return null;
 }
 function pisoDe(x,z){let a=alturaPuente(x,z);return a==null?sueloEn(x,z):a;}
+const CUERPO=.4;
+function pegaEn(x,z,cx,cz,radio){return Math.hypot(x-cx,z-cz)<radio+CUERPO;}
+function chocaCosa(x,z){
+ if(horno&&pegaEn(x,z,posHorno.x,posHorno.z,2.7*(horno.scale.x||1)))return true;
+ if(balde&&balde.visible&&pegaEn(x,z,balde.position.x,balde.position.z,.78))return true;
+ if(pegaEn(x,z,20,13.5,1.25))return true;
+ for(let i=0;i<palmas.length;i++){
+  let p=palmas[i];
+  if(!p.muerto&&pegaEn(x,z,p.x,p.z,.46*p.esc))return true;
+ }
+ for(let i=0;i<postesFarol.length;i++)if(pegaEn(x,z,postesFarol[i].x,postesFarol[i].z,.22))return true;
+ for(let i=0;i<apoyos.length;i++){
+  let a=apoyos[i];
+  if(a.muerto||!a.obj||!a.obj.userData.poste)continue;
+  if(pegaEn(x,z,a.obj.position.x,a.obj.position.z,.2))return true;
+ }
+ for(let i=0;i<rocaLista.length;i++){
+  let r=rocaLista[i];
+  if(r.muerto)continue;
+  if(pegaEn(x,z,r.x,r.z,.38*Math.max(r.sx,r.sz)))return true;
+ }
+ for(let i=0;i<maquinas.length;i++)if(pegaEn(x,z,maquinas[i].x,maquinas[i].z,1.65))return true;
+ return false;
+}
 function enLosa(x,z){return x>=LOSA.x0&&x<=LOSA.x1&&z>=LOSA.z0&&z<=LOSA.z1;}
 function puestosCemento(){
  let p=[];
@@ -3545,6 +3605,13 @@ function animar(){
     nuevoX=jugador.position.x;nuevoZ=jugador.position.z;
     if(t-avisoPared>3.5){avisoPared=t;msg('🧱 La pared está muy alta. Mira el lado y cava para poder subir.');}
    }
+  }
+  if(chocaCosa(nuevoX,nuevoZ)){
+   let cabeZ=!chocaCosa(jugador.position.x,nuevoZ);
+   let cabeX=!chocaCosa(nuevoX,jugador.position.z);
+   if(cabeZ&&!cabeX)nuevoX=jugador.position.x;
+   else if(cabeX&&!cabeZ)nuevoZ=jugador.position.z;
+   else{nuevoX=jugador.position.x;nuevoZ=jugador.position.z;}
   }
   jugador.position.x=nuevoX;
   jugador.position.z=nuevoZ;

@@ -491,7 +491,7 @@ solLuz.shadow.camera.top=55;solLuz.shadow.camera.bottom=-55;
 solLuz.shadow.camera.near=1;solLuz.shadow.camera.far=220;
 solLuz.shadow.bias=-0.0006;solLuz.shadow.radius=2;
 scene.add(solLuz);scene.add(solLuz.target);
-let lunaLuz=new THREE.DirectionalLight(0x93c5fd,0);lunaLuz.position.set(-30,45,-45);scene.add(lunaLuz);
+let lunaLuz=new THREE.DirectionalLight(0xc5d7f5,0);lunaLuz.position.set(-30,45,-45);scene.add(lunaLuz);scene.add(lunaLuz.target);
 let sol=new THREE.Mesh(new THREE.SphereGeometry(9,24,16),new THREE.MeshBasicMaterial({color:0xfff3b0,fog:false}));scene.add(sol);
 let luna=new THREE.Group();
 luna.add(new THREE.Mesh(new THREE.SphereGeometry(6.5,24,16),new THREE.MeshBasicMaterial({color:0xf8fafc,fog:false})));
@@ -562,8 +562,16 @@ function actualizarCielo(dt){
  let anguloLuna=((horaDia+.25)%1)/.5*Math.PI;
  _dirLuna.set(Math.cos(anguloLuna),Math.sin(anguloLuna),-.55).normalize();
  luna.position.copy(_dirLuna).multiplyScalar(375);luna.lookAt(0,0,0);luna.visible=_dirLuna.y>-.05;
+ lunaLuz.position.set(jugador.position.x+_dirLuna.x*90,Math.max(10,_dirLuna.y*90),jugador.position.z+_dirLuna.z*90);
+ lunaLuz.target.position.copy(jugador.position);
  oscuridadActual=THREE.MathUtils.clamp(1-(luzCielo.intensity-.17)/.72,0,1);
- lunaLuz.intensity=oscuridadActual*.42;
+ lunaLuz.intensity=oscuridadActual*.58;
+ // De noche la luna viene de lado y el relieve fuerte del grano se vuelve un ruido áspero.
+ // Se baja solo de noche; de día la arena sigue igual.
+ if(arenaMesh){
+  let relieve=1.15-oscuridadActual*.82;
+  arenaMesh.material.normalScale.set(relieve,relieve);
+ }
  estrellasMat.opacity=oscuridadActual;estrellas.rotation.y+=dt*.004;
  if(M.matAmpolleta){
   M.matBrilloFarol.opacity=oscuridadActual*.55;

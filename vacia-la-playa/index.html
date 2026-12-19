@@ -1457,8 +1457,13 @@ function actualizarVisuales(){
  if(horno)horno.scale.setScalar(.85+nivelDe('horno')*.11);
 }
 
+function ponerSitioHorno(){
+ if(enCiudad)posHorno.set(-5.4,0,2.2);
+ else posHorno.set(20,0,7);
+}
 function construirPlaya(){
  const t0=performance.now();
+ ponerSitioHorno();
  asegurarModelos();
  botarMundo();
  mundo=new THREE.Group();
@@ -2847,7 +2852,7 @@ function entrarCiudadHundida(){
  construirPlaya();
  jugador.position.set(AIRE_INICIO.x,.8,AIRE_INICIO.z);yaw=0;pitch=-.2;
  document.getElementById('aguaCiudad').style.display='block';
- msg('🛸 El horno te dejó en una nave alienígena estrellada. Partes con las manos y $10.000, en un espacio con aire. La arena llega al techo. Compra el traje para respirar y abre las puertas con la clave.');
+ msg('🛸 El horno te dejó en una nave alienígena estrellada. Partes con las manos y $10.000, junto al horno, en un espacio con aire. Deja la arena en el horno con E.');
  actualizar();
  guardarPartida();
 }
@@ -3032,8 +3037,16 @@ function armarCiudadHundida(){
  ponerPuerta('norte',0,16.4,'314',2.3,.35);
  ponerPuerta('oeste',-20.2,36,'582',.35,2.2);
  ponerPuerta('este',20.2,36,'907',.35,2.2);
- let techo=new THREE.Mesh(new THREE.PlaneGeometry(nivel.largo-2,nivel.ancho-2),new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.55,metalness:.4,side:THREE.DoubleSide}));
- techo.rotation.x=Math.PI/2;techo.position.set(0,TECHO_NAVE,ROCAS_Z+nivel.ancho/2);ciudadGrupo.add(techo);
+ let matTecho=new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.55,metalness:.4,side:THREE.DoubleSide});
+ function losaTecho(x,z,ancho,fondo){
+  let t=new THREE.Mesh(new THREE.PlaneGeometry(ancho,fondo),matTecho);
+  t.rotation.x=Math.PI/2;t.position.set(x,TECHO_NAVE,z);ciudadGrupo.add(t);
+ }
+ let z0=ROCAS_Z+1,z1=ROCAS_Z+nivel.ancho-1,hueco=AIRE_INICIO.r+.4;
+ losaTecho(0,(z0+AIRE_INICIO.z-hueco)/2,nivel.largo-2,Math.max(1,AIRE_INICIO.z-hueco-z0));
+ losaTecho(0,(AIRE_INICIO.z+hueco+z1)/2,nivel.largo-2,Math.max(1,z1-(AIRE_INICIO.z+hueco)));
+ losaTecho((-nivel.largo/2+1+AIRE_INICIO.x-hueco)/2,AIRE_INICIO.z,Math.max(1,AIRE_INICIO.x-hueco-(-nivel.largo/2+1)),hueco*2);
+ losaTecho((nivel.largo/2-1+AIRE_INICIO.x+hueco)/2,AIRE_INICIO.z,Math.max(1,nivel.largo/2-1-(AIRE_INICIO.x+hueco)),hueco*2);
  let domo=new THREE.Mesh(new THREE.SphereGeometry(10.2,18,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x64748b,metalness:.45,roughness:.4,side:THREE.DoubleSide,transparent:true,opacity:.55}));
  domo.position.set(AIRE_INICIO.x,1.1,AIRE_INICIO.z);ciudadGrupo.add(domo);
  let morro=new THREE.Mesh(new THREE.SphereGeometry(6,14,10),new THREE.MeshStandardMaterial({color:0x475569,metalness:.5,roughness:.4}));
@@ -3618,7 +3631,7 @@ function empezar(clave,opts){
  if(enCiudad&&(!opts.datos||!opts.datos.nave)){
   jugador.position.set(AIRE_INICIO.x,.8,AIRE_INICIO.z);
  }
- if(enCiudad)msg(ciudadVacia?'🏆 La nave ya estaba vacía.'+fraseTiempo():'🛸 Nave estrellada. Saca la arena con las manos. El traje se compra en la tienda. E abre las puertas con clave.');
+ if(enCiudad)msg(ciudadVacia?'🏆 La nave ya estaba vacía.'+fraseTiempo():'🛸 Nave estrellada. El horno está en el espacio con aire. Partes con $10.000. E deja la arena en el horno y abre las puertas con clave.');
  else if(playaAvisada)msg('🏆 '+nivel.nombre+' ya estaba vacía. La gente sigue en las piedras, aplaudiendo y silbando.'+fraseTiempo());
  else msg(nivel.nombre+': al empezar sacas 1 grano con la mano. Clic cava. Con aspiradora, mantén clic para chupar. E deja en el horno.');
  actualizar();guardarPartida();

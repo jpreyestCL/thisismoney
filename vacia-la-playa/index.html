@@ -162,8 +162,8 @@ let mejoras=[
   desc:n=>n===0?"Encuentras conchas más seguido cavando":"Suerte de conchas x"+suerteLupaDe(n).toFixed(1),
   descSig:n=>"Suerte de conchas x"+suerteLupaDe(n).toFixed(1)},
  {id:'aspiradora',nombre:"🧹 Aspiradora de arena",nivel:0,costoBase:110,
-  desc:n=>n===0?"Chupa arena 20 s y se recarga en 10 s":"Chupa "+fmt(ritmoAspiraDe(n))+" granitos por segundo",
-  descSig:n=>"Chupa "+fmt(ritmoAspiraDe(n))+" granitos por segundo"},
+  desc:n=>n===0?"Mantén apretado para chupar. Caben 1.000":"Caben "+fmt(capacidadAspiraDe(n))+" • chupa "+fmt(ritmoAspiraDe(n))+" por segundo",
+  descSig:n=>"Caben "+fmt(capacidadAspiraDe(n))+" granitos"},
  {id:'palaMetal',nombre:"⛏️ Pala de metal",nivel:0,costoBase:150,
   desc:n=>n===0?"Pala de acero en la mano":"Sacas "+fmt(poderMetalDe(n))+" por vez",
   descSig:n=>"Sacas "+fmt(poderMetalDe(n))+" por vez"},
@@ -176,7 +176,7 @@ function capacidadBaldeDe(n){return n===0?0:Math.round(20*Math.pow(2.15,n-1));}
 function poderPalaDe(n){return n===0?0:Math.round(3*Math.pow(2.3,n-1));}
 function poderGuantesDe(n){return n===0?0:Math.round(Math.pow(2,n-1));}
 function ritmoAspiraDe(n){return n===0?0:Math.round(12*Math.pow(1.45,n-1));}
-function capacidadAspiraDe(n){return n===0?0:Math.round(240*Math.pow(1.55,n-1));}
+function capacidadAspiraDe(n){return n<=0?0:Math.min(2000,1000+(n-1)*100);}
 function poderMetalDe(n){return n===0?0:Math.round(12*Math.pow(2.05,n-1));}
 function poderMaquinaDe(n){return n===0?0:Math.round(40*Math.pow(2.2,n-1));}
 function capacidadHornoDe(n){return Math.round(10*Math.pow(2.2,n));}
@@ -187,7 +187,7 @@ function suerteLupaDe(n){return 1+n*.55;}
 function costoDe(m){return Math.round(m.costoBase*Math.pow(2.6,m.nivel));}
 let puedoAgarrar=1,tieneBalde=false,capacidadBalde=0,capacidadHorno=10,tiempoDerretir=3000,precioVidrio=5,velocidad=1;
 const ASPIRA_USO=20,ASPIRA_RECARGA=10;
-let aspiraEnergia=ASPIRA_USO,aspiraRecarga=0,chupando=false,aspiraAcum=0,avisoAspira=0,capacidadAspira=0,ritmoAspira=0;
+let aspiraEnergia=ASPIRA_USO,aspiraRecarga=0,chupando=false,aspiraApretado=false,aspiraAcum=0,avisoAspira=0,capacidadAspira=0,ritmoAspira=0;
 function recalcular(){
  tieneBalde=nivelDe('balde')>0;capacidadBalde=capacidadBaldeDe(nivelDe('balde'));
  puedoAgarrar=1+poderPalaDe(nivelDe('pala'))+poderGuantesDe(nivelDe('guantes'))+poderMetalDe(nivelDe('palaMetal'))+poderMaquinaDe(nivelDe('maquina'));
@@ -1518,19 +1518,22 @@ function chuparArenaHoyo(x,z,granos){
  pintarHoyo(o);
 }
 function empezarChupar(){
+ if(!aspiraApretado)return false;
  if(nivelDe('aspiradora')<=0)return false;
  if(elMenu.style.display!=='none')return false;
  if(aspiraRecarga>0){msg('🔋 La aspiradora se está recargando. Espera '+aspiraRecarga.toFixed(0)+' s.');return false;}
- if(enMano>=capacidadAspira){msg('🧹 La aspiradora está llena. Al HORNO con E 🔥');return false;}
+ if(enMano>=capacidadAspira){msg('🧹 La aspiradora está llena ('+fmt(capacidadAspira)+'). Al HORNO con E 🔥');return false;}
  if(sacados>=TOTAL)return false;
  chupando=true;cavando=0;
- msg('🧹 Chupando arena… suelta para parar.');
+ msg('🧹 Mantén apretado. Caben '+fmt(capacidadAspira)+' granitos.');
  return true;
 }
+function soltarAspira(){aspiraApretado=false;pararChupar();}
 function pararChupar(){
  if(!chupando)return;
  chupando=false;
- if(enMano>0)msg('🧹 Llevas '+fmt(enMano)+' granito(s) en la aspiradora. '+(tieneBalde?'Al BALDE 🪣 o al HORNO con E':'Al HORNO con E 🔥'));
+ if(nivelDe('aspiradora')>0&&enMano>=capacidadAspira)msg('🧹 Llena: '+fmt(enMano)+'/'+fmt(capacidadAspira)+'. Al HORNO con E 🔥');
+ else if(enMano>0)msg('🧹 Llevas '+fmt(enMano)+'/'+fmt(capacidadAspira)+' granitos. '+(tieneBalde?'Al BALDE 🪣 o al HORNO con E':'Al HORNO con E 🔥'));
  actualizar();
 }
 let aspiraReloj=0;
@@ -1538,6 +1541,7 @@ function actualizarAspira(dt){
  let ahora=performance.now();
  let real=aspiraReloj?Math.min(1,(ahora-aspiraReloj)/1000):0;
  aspiraReloj=ahora;
+ if(!aspiraApretado&&chupando)pararChupar();
  if(nivelDe('aspiradora')<=0){chupando=false;chorroAsp.visible=false;pintarEnergiaAspira();return;}
  if(aspiraRecarga>0){
   aspiraRecarga=Math.max(0,aspiraRecarga-real);
@@ -1852,10 +1856,11 @@ function engancharRaton(){
    return;
   }
   if(modoJuego!=='pc')return;
-  if(nivelDe('aspiradora')>0&&aspiraRecarga<=0)empezarChupar();
+  if(nivelDe('aspiradora')>0&&aspiraRecarga<=0){aspiraApretado=true;empezarChupar();}
   else cavarConClic();
  });
- addEventListener('mouseup',e=>{if(e.button===0)pararChupar();});
+ addEventListener('mouseup',e=>{if(e.button===0)soltarAspira();});
+ addEventListener('blur',soltarAspira);
 }
 addEventListener('mousemove',e=>{
  if(!renderer||document.pointerLockElement!==renderer.domElement)return;
@@ -1943,9 +1948,9 @@ function dejarEnHorno(){
 let aspiraBoton=false;
 elAccion.addEventListener('pointerdown',e=>{
  if(zonaActual()!=='playa'||nivelDe('aspiradora')<=0)return;
- aspiraBoton=true;empezarChupar();
+ aspiraBoton=true;aspiraApretado=true;empezarChupar();
 });
-function soltarAspiraBoton(){if(!aspiraBoton)return;aspiraBoton=false;pararChupar();}
+function soltarAspiraBoton(){if(!aspiraBoton)return;aspiraBoton=false;soltarAspira();}
 elAccion.addEventListener('pointerup',soltarAspiraBoton);
 elAccion.addEventListener('pointercancel',soltarAspiraBoton);
 elAccion.addEventListener('click',()=>{
@@ -2047,7 +2052,7 @@ function crearTienda(){
 }
 function actualizar(){
  document.getElementById('quedan').textContent=fmt(TOTAL-sacados);
- document.getElementById('manoTxt').textContent=fmt(enMano);
+ document.getElementById('manoTxt').textContent=nivelDe('aspiradora')>0?fmt(enMano)+'/'+fmt(capacidadAspira):fmt(enMano);
  document.getElementById('baldeTxt').textContent=tieneBalde?fmt(enBalde)+'/'+fmt(capacidadBalde):'sin balde';
  document.getElementById('hornoTxt').textContent=derritiendo?fmt(enHorno)+' 🔥':fmt(enHorno);
  document.getElementById('vidrioTxt').textContent=fmt(vidrio);
@@ -2185,7 +2190,7 @@ window.__darAspira=function(){
  if(m.nivel<1)m.nivel=1;
  plata=Math.max(plata,500);recalcular();actualizarVisuales();actualizar();
 };
-window.__empezarChupar=empezarChupar;
+window.__empezarChupar=function(){aspiraApretado=true;return empezarChupar();};
 window.__pararChupar=pararChupar;
 window.__ponerEnergiaAspira=function(e,r){aspiraEnergia=e;aspiraRecarga=r||0;};
 recalcular();actualizar();

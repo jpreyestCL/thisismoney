@@ -1385,16 +1385,62 @@ function construirPlaya(){
   map:texArena,normalMap:texArenaNormal,normalScale:new THREE.Vector2(1.15,1.15),
   roughnessMap:texArenaRug,roughness:.92,metalness:.02,vertexColors:true
  });
+ // La arena de arriba usa el UV del plano. En las paredes del hoyo ese UV se estira:
+ // ahí el grano se proyecta desde el mundo para que se vea arena y no rayas.
+ matSuelo.customProgramCacheKey=function(){return 'arena-hoyo';};
  matSuelo.onBeforeCompile=function(shader){
+  shader.uniforms.uArenaEsc={value:new THREE.Vector2(16/L,10/A)};
   shader.vertexShader=shader.vertexShader
-   .replace('#include <uv_pars_vertex>','#include <uv_pars_vertex>\nvarying float vOrilla;')
-   .replace('#include <uv_vertex>','#include <uv_vertex>\nvOrilla=uv.y;');
+   .replace('#include <uv_pars_vertex>','#include <uv_pars_vertex>\nvarying float vOrilla;\nvarying vec3 vArenaPos;')
+   .replace('#include <uv_vertex>','#include <uv_vertex>\nvOrilla=uv.y;')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvArenaPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
   shader.fragmentShader=shader.fragmentShader
-   .replace('#include <uv_pars_fragment>','#include <uv_pars_fragment>\nvarying float vOrilla;')
-   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+   .replace('#include <uv_pars_fragment>',`#include <uv_pars_fragment>
+    varying float vOrilla;
+    varying vec3 vArenaPos;
+    uniform vec2 uArenaEsc;
+    vec3 caraArena(){return normalize(cross(dFdx(vArenaPos),dFdy(vArenaPos)));}
+    float paredArena(){return smoothstep(0.16,0.46,1.0-abs(caraArena().y));}
+    vec2 uvParedArena(){
+     vec3 n=abs(caraArena());
+     if(n.x>n.z)return vec2(vArenaPos.z*uArenaEsc.y,vArenaPos.y*uArenaEsc.y);
+     return vec2(vArenaPos.x*uArenaEsc.x,vArenaPos.y*uArenaEsc.x);
+    }
+    vec3 relievePared(vec3 ojo,vec3 n,vec3 mapa,vec2 uv,float lado){
+     vec3 q0=dFdx(ojo),q1=dFdy(ojo);
+     vec2 st0=dFdx(uv),st1=dFdy(uv);
+     vec3 T=cross(q1,n)*st0.x+cross(n,q0)*st1.x;
+     vec3 B=cross(q1,n)*st0.y+cross(n,q0)*st1.y;
+     float det=max(dot(T,T),dot(B,B));
+     float esc=det==0.0?0.0:lado*inversesqrt(det);
+     return normalize(T*(mapa.x*esc)+B*(mapa.y*esc)+n*mapa.z);
+    }`)
+   .replace('#include <map_fragment>',`#ifdef USE_MAP
+    float paredMapa=paredArena();
+    vec4 texelColor=mix(texture2D(map,vUv),texture2D(map,uvParedArena()),paredMapa);
+    texelColor=mapTexelToLinear(texelColor);
+    diffuseColor*=texelColor;
+   #endif`)
+   .replace('#include <roughnessmap_fragment>',`float roughnessFactor=roughness;
+   #ifdef USE_ROUGHNESSMAP
+    float paredRug=paredArena();
+    vec4 texelRoughness=mix(texture2D(roughnessMap,vUv),texture2D(roughnessMap,uvParedArena()),paredRug);
+    roughnessFactor*=texelRoughness.g;
+   #endif
     float orilla=smoothstep(0.78,1.0,vOrilla);
     roughnessFactor=mix(roughnessFactor,0.22,orilla);
-    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.55,0.66,0.72),orilla);`);
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.55,0.66,0.72),orilla);`)
+   .replace('#include <normal_fragment_maps>',`#ifdef USE_NORMALMAP
+    float paredNor=paredArena();
+    vec2 uvP=uvParedArena();
+    vec3 mapN=texture2D(normalMap,vUv).xyz*2.0-1.0;
+    vec3 mapP=texture2D(normalMap,uvP).xyz*2.0-1.0;
+    mapN.xy*=normalScale;
+    mapP.xy*=normalScale;
+    vec3 nPlano=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);
+    vec3 nPared=relievePared(-vViewPosition,normal,mapP,uvP,faceDirection);
+    normal=normalize(mix(nPlano,nPared,paredNor));
+   #endif`);
  };
  let arena=new THREE.Mesh(arenaGeo,matSuelo);
  arena.material.side=THREE.DoubleSide;
@@ -2039,6 +2085,11 @@ function baseEn(x,z){
  return arenaBase[idxArena(p.lx,p.ly)]||0;
 }
 function sueloEn(x,z){return zEn(x,z)+.32;}
+function pintarArenaCavada(col,i,prof){
+ let t=Math.min(1,Math.max(0,prof/FONDO_ARENA));
+ // Abajo la arena se ve un poco más húmeda, pero sigue siendo arena: el grano lo pone la textura.
+ col.setXYZ(i,1-t*.08,1-t*.10,1-t*.14);
+}
 function anotarHoyo(i,z){
  let b=arenaBase[i]-z;
  if(b<0.0004){delete hoyoProf[i];return;}
@@ -2097,9 +2148,7 @@ function sacarArenaGranos(cx,cz,granos){
    pos.setZ(i,nz);
    falta-=quita;sacado+=quita;
    if(arenaLleno>1)arenaSuma=Math.max(0,arenaSuma-quita);
-   let t=Math.min(1,(arenaBase[i]-nz)/FONDO_ARENA);
-   let osc=1-t*.72;
-   col.setXYZ(i,osc*.72,osc*.58,osc*.42);
+   pintarArenaCavada(col,i,arenaBase[i]-nz);
    anotarHoyo(i,nz);
    bajo=Math.max(bajo,quita);n++;
   }
@@ -2133,9 +2182,7 @@ function tocarArena(cx,cz,radio,cuanto,soloSobre){
    pos.setZ(i,nz);
    suma+=z-nz;
    if(arenaLleno>1)arenaSuma=Math.max(0,arenaSuma-(z-nz));
-   let t=Math.min(1,(arenaBase[i]-nz)/FONDO_ARENA);
-   let osc=1-t*.72;
-   col.setXYZ(i,osc*.72,osc*.58,osc*.42);
+   pintarArenaCavada(col,i,arenaBase[i]-nz);
    anotarHoyo(i,nz);
    bajo=Math.max(bajo,z-nz);n++;
   }
@@ -2154,8 +2201,7 @@ function pintarHoyo(o){
   let t=1-d/o.r, baja=o.p*t*t;
   let z=Math.min(pos.getZ(i), arenaBase[i]-baja);
   pos.setZ(i,z);
-  let osc=1-t*.55;
-  col.setXYZ(i,osc,osc*.92,osc*.78);
+  pintarArenaCavada(col,i,arenaBase[i]-z);
  }
  pos.needsUpdate=true;col.needsUpdate=true;
  arenaMesh.geometry.computeVertexNormals();
@@ -2169,9 +2215,7 @@ function aplicarHoyos(){
   let i=+k; if(i<0||i>=pos.count)return;
   let nz=Math.max(arenaBase[i]-FONDO_ARENA,arenaBase[i]-hoyoProf[i]);
   pos.setZ(i,nz);
-  let t=Math.min(1,(arenaBase[i]-nz)/FONDO_ARENA);
-  let osc=1-t*.72;
-  col.setXYZ(i,osc*.72,osc*.58,osc*.42);
+  pintarArenaCavada(col,i,arenaBase[i]-nz);
  });
  for(let i=0;i<hoyos.length;i++)if(hoyos[i]&&hoyos[i].i==null&&hoyos[i].r)pintarHoyo(hoyos[i]);
  pos.needsUpdate=true;col.needsUpdate=true;
@@ -2203,7 +2247,7 @@ function vaciarArenaDelTodo(){
  for(let i=0;i<pos.count;i++){
   let nz=arenaBase[i]-FONDO_ARENA;
   pos.setZ(i,nz);
-  col.setXYZ(i,.28,.22,.16);
+  pintarArenaCavada(col,i,FONDO_ARENA);
   hoyoProf[i]=FONDO_ARENA;
  }
  pos.needsUpdate=true;col.needsUpdate=true;

@@ -201,10 +201,10 @@ function tiposMaquina(){return ['maquina','retro','cargador','topadora'];}
 function ritmoTipo(id,n){let f=FICHA_MAQUINA[id];return !f||n<=0?0:Math.round(f.base*Math.pow(f.mul,n-1));}
 function ritmoMaquinaDe(n){return ritmoTipo('maquina',n);}
 function descAuto(id,n){
- if(n===0)return 'Automática de la tienda. Con C en el cemento, junto al horno';
- return 'Colocas '+n+' • echa '+fmt(ritmoTipo(id,n))+' granitos/s al horno';
+ if(n===0)return 'Automática. Con C en el puente, detrás de las rocas. Chupa arena y la cinta la lleva al horno';
+ return 'Colocas '+n+' • chupa '+fmt(ritmoTipo(id,n))+' granitos/s y la cinta los lleva al horno';
 }
-function sigAuto(id,n){return n+' • '+fmt(ritmoTipo(id,n))+'/s y hoyos en la playa';}
+function sigAuto(id,n){return n+' • chupa '+fmt(ritmoTipo(id,n))+'/s hacia la cinta';}
 function capacidadHornoDe(n){return Math.round(10*Math.pow(2.2,n));}
 function tiempoDe(n){return Math.max(250,3000*Math.pow(.78,n));}
 function precioDe(n){return 1;}
@@ -1226,6 +1226,7 @@ function construirPlaya(){
    let rx=Math.random()*3, ry=Math.random()*3, rz=Math.random()*3;
    let px=x+(Math.random()-.5)*.7+fila*.95;
    let pz=ROCAS_Z-fila*2.4+(Math.random()-.5)*.6;
+   if(px>16&&px<44)continue;
    let sy=.85+Math.random()*.45;
    agregarRoca(px,r*.44,pz,rx,ry,rz,r,r*sy,r);
    if(fila===1||Math.random()<.6)agregarEspuma(px,.15,pz-r*.85,r*.98*1.3,r*.98*.2,r*.98);
@@ -1239,7 +1240,8 @@ function construirPlaya(){
  });
  for(let i=0;i<L/8;i++){
   let r=1.7+Math.random()*2.4;
-  let px=-L/2+Math.random()*L, pz=ROCAS_Z-9-Math.random()*28;
+   let px=-L/2+Math.random()*L, pz=ROCAS_Z-9-Math.random()*28;
+   if(px>10&&px<52&&pz<-8&&pz>-56)continue;
   agregarRoca(px,r*.34,pz,Math.random()*3,Math.random()*3,0,r,r,r);
   agregarEspuma(px,.14,pz,r*1.08*1.35,r*1.08*.18,r*1.08*1.35);
  }
@@ -1380,19 +1382,7 @@ function construirPlaya(){
   f.position.set(-.95+i*.19,1.3,2.16);horno.add(f);llamas.push(f);
  }
  horno.position.copy(posHorno);mundo.add(horno);
- let losa=new THREE.Mesh(new THREE.BoxGeometry(36.3,.28,67),
-  new THREE.MeshStandardMaterial({color:0xc5c7c2,roughness:.92,metalness:.04}));
- losa.position.set(41.35,.14,28.5);losa.receiveShadow=true;mundo.add(losa);
- for(let i=0;i<3;i++){
-  let junta=new THREE.Mesh(new THREE.BoxGeometry(.08,.02,64),new THREE.MeshStandardMaterial({color:0x8d908a,roughness:1}));
-  junta.position.set(30+i*11.2,.29,28.5);mundo.add(junta);
- }
- let canal=new THREE.Mesh(new THREE.BoxGeometry(8,.35,.9),
-  new THREE.MeshStandardMaterial({color:0x6b7280,metalness:.55,roughness:.4}));
- canal.position.set(26,1.15,7);mundo.add(canal);
- let avisoLosa=new THREE.Mesh(new THREE.BoxGeometry(6,1.4,.1),
-  new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.5,metalness:.2}));
- avisoLosa.position.set(26,1.8,-3.2);mundo.add(avisoLosa);
+ construirPuente();
  let mesa=new THREE.Mesh(new THREE.BoxGeometry(4.6,.28,2.2),
   new THREE.MeshStandardMaterial({map:texMadera,bumpMap:texMadera,bumpScale:.05,roughness:.8}));
  mesa.position.set(20,.95,13.5);mesa.castShadow=true;mesa.receiveShadow=true;mundo.add(mesa);
@@ -1847,14 +1837,125 @@ function actualizarCavarFx(dt){
   if(f.vida<=0||f.m.position.y<0)f.m.visible=false;
  }
 }
-const LOSA={x0:23.2,z0:-5,x1:59.5,z1:62};
+const PUENTE={x0:12,x1:50,z0:-52,z1:-18,y:3.2};
+const RAMPA={x0:18,x1:42,zOrilla:-6};
+const LOSA={x0:14,z0:-50,x1:48,z1:-22};
+function enCubierta(x,z){return x>=PUENTE.x0&&x<=PUENTE.x1&&z>=PUENTE.z0&&z<=PUENTE.z1;}
+function enRampa(x,z){return x>=RAMPA.x0&&x<=RAMPA.x1&&z>PUENTE.z1&&z<=RAMPA.zOrilla;}
+function alturaPuente(x,z){
+ if(enCubierta(x,z))return PUENTE.y;
+ if(enRampa(x,z)){
+  let t=(RAMPA.zOrilla-z)/(RAMPA.zOrilla-PUENTE.z1);
+  return .38+(PUENTE.y-.38)*t;
+ }
+ return null;
+}
+function pisoDe(x,z){let a=alturaPuente(x,z);return a==null?sueloEn(x,z):a;}
 function enLosa(x,z){return x>=LOSA.x0&&x<=LOSA.x1&&z>=LOSA.z0&&z<=LOSA.z1;}
 function puestosCemento(){
  let p=[];
  for(let fila=0;fila<3;fila++){
-  for(let i=0;i<14;i++)p.push({x:30+fila*11.2,z:-1.5+i*4.6});
+  for(let i=0;i<7;i++)p.push({x:16+i*4.8,z:-46+fila*8.5});
  }
  return p;
+}
+function construirPuente(){
+ let hormigon=new THREE.MeshStandardMaterial({color:0xb7b9b4,roughness:.9,metalness:.04});
+ let acero=new THREE.MeshStandardMaterial({color:0x64748b,metalness:.7,roughness:.35});
+ let goma=new THREE.MeshStandardMaterial({color:0x1f2937,roughness:.85});
+ let cubierta=new THREE.Mesh(new THREE.BoxGeometry(PUENTE.x1-PUENTE.x0,.4,PUENTE.z1-PUENTE.z0),hormigon);
+ cubierta.position.set((PUENTE.x0+PUENTE.x1)/2,PUENTE.y-.2,(PUENTE.z0+PUENTE.z1)/2);
+ cubierta.receiveShadow=true;mundo.add(cubierta);
+ let largo=RAMPA.zOrilla-PUENTE.z1, sube=PUENTE.y-.38;
+ let hip=Math.hypot(largo,sube);
+ let rampa=new THREE.Mesh(new THREE.BoxGeometry(RAMPA.x1-RAMPA.x0,.35,hip),hormigon);
+ rampa.position.set((RAMPA.x0+RAMPA.x1)/2,.38+sube/2,(RAMPA.zOrilla+PUENTE.z1)/2);
+ rampa.rotation.x=Math.atan2(sube,largo);
+ rampa.receiveShadow=true;mundo.add(rampa);
+ for(let x=PUENTE.x0+4;x<PUENTE.x1;x+=10){
+  for(let z=PUENTE.z0+4;z<PUENTE.z1;z+=10){
+   let p=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,PUENTE.y,8),hormigon);
+   p.position.set(x,PUENTE.y/2,z);mundo.add(p);
+  }
+ }
+ [[PUENTE.x0+.3,PUENTE.x1-.3]].forEach(()=>{
+  [PUENTE.x0+.35,PUENTE.x1-.35].forEach(x=>{
+   let bar=new THREE.Mesh(new THREE.BoxGeometry(.12,.7,PUENTE.z1-PUENTE.z0),acero);
+   bar.position.set(x,PUENTE.y+.55,(PUENTE.z0+PUENTE.z1)/2);mundo.add(bar);
+  });
+ });
+ let cintaY=PUENTE.y+.55;
+ let tramo=new THREE.Mesh(new THREE.BoxGeometry(1.4,.18,PUENTE.z1-PUENTE.z0-4),goma);
+ tramo.position.set(31,cintaY,(PUENTE.z0+4+PUENTE.z1)/2);mundo.add(tramo);
+ let riel=new THREE.Mesh(new THREE.BoxGeometry(1.7,.12,PUENTE.z1-PUENTE.z0-4),acero);
+ riel.position.set(31,cintaY-.16,(PUENTE.z0+4+PUENTE.z1)/2);mundo.add(riel);
+ let desde=new THREE.Vector3(31,cintaY,PUENTE.z1);
+ let hasta=new THREE.Vector3(posHorno.x,2.15,posHorno.z+2.1);
+ let dir=hasta.clone().sub(desde);
+ let largoC=dir.length();
+ let faja=new THREE.Mesh(new THREE.BoxGeometry(1.35,.16,largoC),goma);
+ faja.position.copy(desde).add(hasta).multiplyScalar(.5);
+ faja.lookAt(hasta);mundo.add(faja);
+ let aviso=new THREE.Mesh(new THREE.BoxGeometry(7,1.3,.1),new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.5}));
+ aviso.position.set(30,PUENTE.y+1.6,PUENTE.z1+1.2);mundo.add(aviso);
+}
+let cintaGranos=[],chupaGranos=[];
+function asegurarGranosCinta(){
+ if(cintaGranos.length)return;
+ let mat=new THREE.MeshStandardMaterial({color:0xe8c98a,roughness:1});
+ for(let i=0;i<80;i++){
+  let m=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),mat);
+  m.visible=false;scene.add(m);
+  cintaGranos.push({m:m,u:Math.random()});
+ }
+ for(let i=0;i<64;i++){
+  let m=new THREE.Mesh(new THREE.SphereGeometry(.1,6,5),mat);
+  m.visible=false;scene.add(m);
+  chupaGranos.push({m:m,vida:0,destino:new THREE.Vector3()});
+ }
+}
+function puntoCinta(u){
+ let y=PUENTE.y+.72;
+ let a=new THREE.Vector3(31,y,-46);
+ let b=new THREE.Vector3(31,y,PUENTE.z1);
+ let c=new THREE.Vector3(posHorno.x,2.25,posHorno.z+2.15);
+ if(u<.42)return a.clone().lerp(b,u/.42);
+ return b.clone().lerp(c,(u-.42)/.58);
+}
+function lanzarChupada(m){
+ asegurarGranosCinta();
+ let dest=new THREE.Vector3(m.x,m.mesh.position.y+1.7,m.z+.8);
+ let n=0;
+ for(let i=0;i<chupaGranos.length&&n<4;i++){
+  let g=chupaGranos[i];
+  if(g.vida>0)continue;
+  g.vida=.9;
+  g.m.visible=true;
+  g.m.position.set(m.cavaX+(Math.random()-.5)*1.2,.45,m.cavaZ+(Math.random()-.5)*1.2);
+  g.destino.copy(dest);
+  n++;
+ }
+}
+function actualizarCinta(dt){
+ if(maquinas.length)asegurarGranosCinta();
+ if(!cintaGranos.length)return;
+ let anda=maquinas.length>0&&elMenu.style.display==='none';
+ for(let i=0;i<cintaGranos.length;i++){
+  let g=cintaGranos[i];
+  g.m.visible=anda;
+  if(!anda)continue;
+  g.u=(g.u+dt*.22)%1;
+  g.m.position.copy(puntoCinta(g.u));
+  g.m.position.x+=(i%5-2)*.12;
+ }
+ for(let i=0;i<chupaGranos.length;i++){
+  let g=chupaGranos[i];
+  if(g.vida<=0)continue;
+  g.vida-=dt;
+  let dir=g.destino.clone().sub(g.m.position);
+  if(g.vida<=0||dir.length()<.35){g.vida=0;g.m.visible=false;continue;}
+  g.m.position.add(dir.normalize().multiplyScalar(Math.min(dir.length(),16*dt)));
+ }
 }
 function colocadasDe(tipo){let n=0;for(let i=0;i<maquinas.length;i++)if(maquinas[i].tipo===tipo)n++;return n;}
 function siguienteTipoLibre(){
@@ -1882,8 +1983,8 @@ function ponerMaquinaEn(p,tipo){
  tipo=FICHA_MAQUINA[tipo]?tipo:'maquina';
  let mesh=crearMaquina(tipo);
  mesh.visible=true;
- mesh.position.set(p.x,.28,p.z);
- mesh.rotation.y=-Math.PI/2;
+ mesh.position.set(p.x,PUENTE.y,p.z);
+ mesh.rotation.y=0;
  let sitio=siguienteSitio();
  scene.add(mesh);
  maquinas.push({x:p.x,z:p.z,tipo:tipo,mesh:mesh,aviso:0,cavaX:sitio.x,cavaZ:sitio.z});
@@ -1924,11 +2025,11 @@ function montarMaquinas(){
 function colocarMaquina(){
  if(elMenu.style.display!=='none')return;
  if(!tiposMaquina().some(id=>nivelDe(id)>0)){
-  msg('🚜 Cómpralas en la tienda: excavadora, retroexcavadora, cargador o topadora. Con C van al cemento.');
+  msg('🚜 Cómpralas en la tienda: excavadora, retroexcavadora, cargador o topadora. Con C van al puente, detrás de las rocas.');
   return;
  }
  let x=jugador.position.x,z=jugador.position.z;
- if(!enLosa(x,z)){msg('🚜 Solo se colocan en el cemento, al lado del horno. Ahí el piso es plano.');return;}
+ if(!enLosa(x,z)){msg('🚜 El puente está detrás de las rocas, sobre el agua. Cruza la rampa y ponlas ahí.');return;}
  for(let i=0;i<maquinas.length;i++){
   if(Math.hypot(maquinas[i].x-x,maquinas[i].z-z)<2.6){
    let f=FICHA_MAQUINA[maquinas[i].tipo];
@@ -1951,7 +2052,7 @@ function colocarMaquina(){
  ponerMaquinaEn(puestos[slot],tipo);
  maquinasPos=maquinas.map(m=>({x:m.x,z:m.z,tipo:m.tipo}));
  let f=FICHA_MAQUINA[tipo];
- msg(f.emoji+' '+f.nombre+' en el cemento. Echa '+fmt(ritmoTipo(tipo,nivelDe(tipo)))+' granitos por segundo al horno y abre un hoyo en la playa.');
+ msg(f.emoji+' '+f.nombre+' en el puente. Chupa '+fmt(ritmoTipo(tipo,nivelDe(tipo)))+' granitos por segundo y la cinta los lleva al horno.');
  guardarPartida();
 }
 function actualizarMaquinas(dt){
@@ -1995,7 +2096,8 @@ function actualizarMaquinas(dt){
    continue;
   }
   enHorno+=n;sacados+=n;
-  if(Math.random()<.4)lanzarArenaFx(m.cavaX,m.cavaZ,.15);
+  lanzarChupada(m);
+  if(Math.random()<.25)lanzarArenaFx(m.cavaX,m.cavaZ,.15);
   if(!derritiendo)derretir();
   actualizar();
  }
@@ -2442,17 +2544,22 @@ function animar(){
   let fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
   let nuevoX=jugador.position.x+(fx*adel+rx*lad)*v;
   let nuevoZ=jugador.position.z+(fz*adel+rz*lad)*v;
-  if(nuevoZ<LIMITE_Z){
+  let sobreAgua=alturaPuente(nuevoX,nuevoZ)!=null;
+  let yaEnPuente=alturaPuente(jugador.position.x,jugador.position.z)!=null;
+  if(yaEnPuente&&!sobreAgua&&nuevoZ<LIMITE_Z){
+   nuevoX=jugador.position.x;nuevoZ=jugador.position.z;
+   if(t-avisoRocas>4){avisoRocas=t;msg('🌊 El puente se acaba. Vuelve por la rampa, detrás de las rocas.');}
+  }else if(nuevoZ<LIMITE_Z&&!sobreAgua){
    nuevoZ=LIMITE_Z;
    if(t-avisoRocas>4){avisoRocas=t;msg('🪨 ¡Hasta aquí! Las rocas son tu límite con el mar 🌊');}
   }
   nuevoX=Math.max(-nivel.largo/2+1.6,Math.min(nivel.largo/2-1.6,nuevoX));
-  nuevoZ=Math.min(ROCAS_Z+nivel.ancho-2.2,nuevoZ);
-  let pisoAqui=sueloEn(jugador.position.x,jugador.position.z);
+  if(!sobreAgua)nuevoZ=Math.min(ROCAS_Z+nivel.ancho-2.2,nuevoZ);
+  let pisoAqui=pisoDe(jugador.position.x,jugador.position.z);
   let altura=enAire?jugador.position.y:pisoAqui;
-  if(sueloEn(nuevoX,nuevoZ)>altura+SUBIDA_MAX){
-   let soloZ=sueloEn(jugador.position.x,nuevoZ)<=altura+SUBIDA_MAX;
-   let soloX=sueloEn(nuevoX,jugador.position.z)<=altura+SUBIDA_MAX;
+  if(pisoDe(nuevoX,nuevoZ)>altura+SUBIDA_MAX){
+   let soloZ=pisoDe(jugador.position.x,nuevoZ)<=altura+SUBIDA_MAX;
+   let soloX=pisoDe(nuevoX,jugador.position.z)<=altura+SUBIDA_MAX;
    if(soloZ&&!soloX)nuevoX=jugador.position.x;
    else if(soloX&&!soloZ)nuevoZ=jugador.position.z;
    else if(!soloX&&!soloZ){
@@ -2479,7 +2586,7 @@ function animar(){
   piernaIzq.rotation.x*=d;piernaDer.rotation.x*=d;
   jugador.rotation.z*=Math.pow(.9,k);
  }
- let suelo=sueloEn(jugador.position.x,jugador.position.z);
+ let suelo=pisoDe(jugador.position.x,jugador.position.z);
  let bob=largo>.12?Math.abs(Math.sin(paso))*.08:Math.sin(t*2.2)*.018;
  if(enAire){
   velSalto-=.02*k;
@@ -2492,6 +2599,7 @@ function animar(){
  actualizarAspira(dt);
  seguirMaquina();
  actualizarMaquinas(dt);
+ actualizarCinta(dt);
  actualizarBoton(false);
  arrastrarAspiradora();
  cielo.position.copy(camera.position);

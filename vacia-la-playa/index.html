@@ -47,6 +47,7 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
  background:rgba(255,255,255,.96);border-radius:24px;padding:18px 24px;text-align:center;font-weight:bold;
  font-size:22px;box-shadow:0 12px 34px rgba(0,0,0,.45);pointer-events:none;transition:transform .22s}
 #avisoConcha.muestra{transform:translate(-50%,-50%) scale(1)}
+#mira{display:none;position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.72);box-shadow:0 0 0 1px rgba(255,255,255,.7);z-index:12;pointer-events:none}
 #barraAspira{display:none;height:12px;border-radius:8px;margin-top:6px;background:#1e293b;overflow:hidden}
 #rellenoAspira{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#facc15);transition:width .08s linear}
 #txtAspira{font-size:13px;margin-top:3px}
@@ -57,8 +58,8 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <h1>🏖️ VACÍA LA PLAYA 3D</h1>
 <p>✨ GRÁFICOS ULTRA ✨ 🌅 Día y noche 🌙<br>🪨 Las rocas son tu límite • 🐚 ¡Busca conchas!</p>
 <div id="eligeModo">
-<button class="nivel" id="modoPc" onclick="elegirModo('pc')">💻 COMPUTADOR<small>WASD camina • Flechas mueven la cámara • Espacio salta • Clic cava • Mantén clic para chupar • E deja en el horno • B: el balde te sigue o se queda • las máquinas aparecen en el puente</small></button>
-<button class="nivel" id="modoCel" onclick="elegirModo('celular')">📱 CELULAR<small>Joystick para caminar • Arrastra para mirar • Botón para cavar • Mantén para chupar • el botón del balde lo deja seguirte o quieto</small></button>
+<button class="nivel" id="modoPc" onclick="elegirModo('pc')">💻 COMPUTADOR<small>WASD camina • Flechas mueven la cámara • Espacio salta • El puntito del centro es la mira • Clic cava donde apuntas • Mantén clic para chupar • E deja en el horno • B: el balde te sigue o se queda • las máquinas aparecen en el puente</small></button>
+<button class="nivel" id="modoCel" onclick="elegirModo('celular')">📱 CELULAR<small>Joystick para caminar • Arrastra para mirar • El puntito del centro es la mira • Botón para cavar donde apuntas • Mantén para chupar • el botón del balde lo deja seguirte o quieto</small></button>
 </div>
 <div id="eligePlaya">
 <button class="nivel" id="btnContinuar" style="display:none;background:linear-gradient(90deg,#0f766e,#115e59)" onclick="continuarPartida()">▶️ CONTINUAR<small>Retoma la playa, la plata, las herramientas y las conchas guardadas</small></button>
@@ -82,6 +83,7 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <div id="txtAspira"></div>
 </div>
 <div id="msg">👀 Primera persona. Las conchas están enterradas: párate encima y cava. Esc guarda y sale.</div>
+<div id="mira"></div>
 <div id="avisoConcha"></div>
 <div id="joy"><div id="stick"></div></div>
 <button id="accion">✋<br>AGARRAR</button>
@@ -1989,6 +1991,7 @@ function abrirMenuPlayas(){
  guardarPartida();
  if(document.exitPointerLock)document.exitPointerLock();
  elMenu.style.display='block';
+ pintarMira();
  pintarPlayas();
 }
 function continuarPartida(){
@@ -2086,11 +2089,12 @@ function actualizarSuccionFx(dt){
   if(f.vida<=0||f.t>=1){f.m.visible=false;f.m.scale.setScalar(1);}
  }
 }
-function chuparArenaHoyo(x,z,granos){
+function chuparArenaHoyo(granos){
  let g=Math.max(1,granos||1);
- let paredChupa=puntoPared();
- if(paredChupa)sacarArenaGranos(paredChupa.x,paredChupa.z,g);
- else sacarArenaGranos(x,z,g);
+ let mira=puntoMira(ALCANCE_ASPIRA);
+ if(!mira||mira.lejos)return false;
+ sacarArenaGranos(mira.x,mira.z,g);
+ return true;
 }
 function empezarChupar(){
  if(!aspiraApretado)return false;
@@ -2100,6 +2104,7 @@ function empezarChupar(){
  if(enMano>=capacidadAspira){msg('🧹 La aspiradora está llena ('+fmt(capacidadAspira)+'). Al HORNO con E 🔥');return false;}
  if(arenaVacia())return false;
  if(cercaDelUltimo()){msg('🧹 La aspiradora sigue tuya, pero el último grano se recoge con la mano.');return false;}
+ if(!miraLista(ALCANCE_ASPIRA))return false;
  chupando=true;cavando=0;
  msg('🧹 Mantén apretado. Caben '+fmt(capacidadAspira)+' granitos.');
  return true;
@@ -2130,6 +2135,9 @@ function actualizarAspira(dt){
  if(chupando){
   if(!enArenaDePlaya()||enMano>=capacidadAspira||arenaVacia()){pararChupar();}
   else{
+   let mira=puntoMira(ALCANCE_ASPIRA);
+   if(!mira||mira.lejos){aspiraAcum=0;chorroAsp.visible=false;chorroAsp.material.opacity=0;}
+   else{
    aspiraEnergia=Math.max(0,aspiraEnergia-real);
    aspiraAcum+=ritmoAspira*real;
    let n=Math.floor(aspiraAcum);
@@ -2137,7 +2145,7 @@ function actualizarAspira(dt){
     n=Math.min(n,capacidadAspira-enMano,granosQueQuedan());
     if(n>0){
      aspiraAcum-=n;enMano+=n;
-     chuparArenaHoyo(jugador.position.x-Math.sin(yaw)*1.1,jugador.position.z-Math.cos(yaw)*1.1,n);
+     chuparArenaHoyo(n);
      sincronizarArena();
      desenterrarCerca();
      if(arenaVacia()){anunciarPlayaVacia();chupando=false;}
@@ -2155,6 +2163,7 @@ function actualizarAspira(dt){
     chupando=false;aspiraRecarga=ASPIRA_RECARGA;chorroAsp.visible=false;chorroAsp.material.opacity=0;
     actualizarVisuales();actualizarBoton(true);
     msg('🔋 Se acabó la energía. Mientras se recarga, cava con la pala.');
+   }
    }
   }
  }else{
@@ -2194,6 +2203,31 @@ function anotarHoyo(i,z){
  let b=arenaBase[i]-z;
  if(b<0.0004){delete hoyoProf[i];return;}
  hoyoProf[i]=b;
+}
+const ALCANCE_PALA=4.6,ALCANCE_ASPIRA=11;
+let rayoMira=new THREE.Raycaster(),centroMira=new THREE.Vector2(0,0);
+function alcanceMira(){return aspiraLista()?ALCANCE_ASPIRA:ALCANCE_PALA;}
+function puntoMira(alcance){
+ if(!arenaMesh||!camera)return null;
+ camera.position.set(jugador.position.x,jugador.position.y+1.28,jugador.position.z);
+ camera.rotation.order='YXZ';
+ camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=0;
+ camera.updateMatrixWorld();
+ rayoMira.setFromCamera(centroMira,camera);
+ let golpes=rayoMira.intersectObject(arenaMesh,false);
+ if(!golpes.length)return null;
+ let g=golpes[0];
+ return {x:g.point.x,z:g.point.z,dist:g.distance,lejos:g.distance>(alcance||alcanceMira())};
+}
+function miraLista(alcance){
+ let m=puntoMira(alcance);
+ if(!m){msg('👀 Apunta a la arena con el puntito.');return null;}
+ if(m.lejos){msg(alcance>=ALCANCE_ASPIRA?'🧹 Esa arena está lejos para la aspiradora.':'🪏 Esa arena está lejos. Acércate.');return null;}
+ return m;
+}
+function pintarMira(){
+ let m=document.getElementById('mira');
+ if(m)m.style.display=elMenu.style.display==='none'?'block':'none';
 }
 function puntoPared(){
  let fx=-Math.sin(yaw),fz=-Math.cos(yaw);
@@ -2536,16 +2570,8 @@ function entregarUltimoAlHorno(){
  guardarPartida();
 }
 function cavarHoyo(x,z,granos){
- let px=jugador.position.x,pz=jugador.position.z;
- let pared=puntoPared();
- if(pared){
-  let r=sacarArenaGranos(pared.x,pared.z,granos||1);
-  lanzarArenaFx(pared.x,pared.z,jugador.position.y+.4);
-  msg(r.n? '🪨 Sacaste arena del lado.':'🪨 Ese lado ya no tiene arena.');
-  return;
- }
- let r=sacarArenaGranos(px,pz,granos||1);
- lanzarArenaFx(px,pz,jugador.position.y);
+ let r=sacarArenaGranos(x,z,granos||1);
+ lanzarArenaFx(x,z,zEn(x,z));
  if(r.fondo||r.n===0)msg('🪨 Llegaste al fondo. Aquí se acaba la arena.');
  else if((granos||1)<=1)msg('· Sacaste 1 grano. Quedó una marquita en la arena.');
  else msg('🕳️ Sacaste '+fmt(granos)+' granitos. La arena bajó un poco.');
@@ -3100,6 +3126,7 @@ addEventListener('keydown',e=>{
   document.getElementById('tienda').style.display='none';
   if(document.exitPointerLock)document.exitPointerLock();
   elMenu.style.display='block';
+  pintarMira();
   pintarPlayas();
   msg('Guardado. Al volver, CONTINUAR retoma la playa, la plata y las herramientas.');
  }
@@ -3169,6 +3196,8 @@ function cavarConClic(){
  if(recogerUltimoMano()){actualizar();return;}
  if(aspiraLista()){empezarChupar();return;}
  if(manoLlena())return;
+ let mira=miraLista(ALCANCE_PALA);
+ if(!mira)return;
  cavando=1;
  let n=Math.min(granosPorClic(),capacidadCarga-enMano,granosQueQuedan());
  if(modoCarga()==='mano')n=Math.min(n,1);
@@ -3177,7 +3206,7 @@ function cavarConClic(){
  granitoMano.visible=nivelDe('pala')===0&&nivelDe('palaMetal')===0&&enMano>0;
  let arenita=palaFP.getObjectByName('arenita');
  if(arenita)arenita.visible=(nivelDe('pala')>0||nivelDe('palaMetal')>0)&&enMano>0;
- cavarHoyo(jugador.position.x,jugador.position.z,n);
+ cavarHoyo(mira.x,mira.z,n);
  if(modoCarga()==='mano')msg(enMano>=capacidadCarga?'Sacaste 1 grano. La mano está llena. Al HORNO con E 🔥':'Sacaste 1 grano. Llevas '+fmt(enMano)+'/'+fmt(capacidadCarga)+'. Puedes cavar otra vez.');
  else if(enMano>=capacidadCarga)msg('Agarraste '+fmt(n)+'. Lleno: '+fmt(enMano)+'/'+fmt(capacidadCarga)+'. Al HORNO con E 🔥');
  else msg('Agarraste '+fmt(n)+'. Llevas '+fmt(enMano)+'/'+fmt(capacidadCarga)+'.');
@@ -3456,6 +3485,7 @@ function animar(){
  actualizarCinta(dt);
  actualizarBoton(false);
  arrastrarAspiradora();
+ pintarMira();
  cielo.position.copy(camera.position);
  camera.position.set(jugador.position.x,jugador.position.y+1.28,jugador.position.z);
  camera.rotation.order='YXZ';

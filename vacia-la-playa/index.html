@@ -789,6 +789,8 @@ function botarMundo(){
  rocasMeshes=[];estrellaMallas=[];meshCapa=[];meshRayas=[];meshBisagra=[];
  meshPerla=[];meshAnillo=[];meshDisco=[];llamas=[];botellas=[];faroles=[];conchas=[];espumaDatos=[];palmas=[];
  apoyos=[];rocaLista=[];pastoLista=[];estrellaLista=[];
+ if(ultimo&&ultimo.mesh){scene.remove(ultimo.mesh);ultimo.mesh=null;}
+ if(gentePlaya){scene.remove(gentePlaya);gentePlaya=null;}
 }
 
 function crearFarol(x,z){
@@ -926,6 +928,7 @@ function apoyar(obj,extra){
 function caerTodo(dt){
  for(let i=0;i<apoyos.length;i++){
   let a=apoyos[i];
+  if(a.muerto)continue;
   let s=sueloArena(a.x,a.z);
   if(s==null)continue;
   caerHasta(a,dt,s+a.extra);
@@ -935,6 +938,7 @@ function caerTodo(dt){
  function marcar(m){if(tocados.indexOf(m)<0)tocados.push(m);}
  for(let i=0;i<rocaLista.length;i++){
   let r=rocaLista[i];
+  if(r.muerto){matrizEn(r.mesh,r.i,r.x,-80,r.z,r.rx,r.ry,r.rz,0,0,0);marcar(r.mesh);continue;}
   let s=sueloArena(r.x,r.z);
   if(s==null)continue;
   caerHasta(r,dt,s+r.y0);
@@ -943,6 +947,7 @@ function caerTodo(dt){
  }
  for(let i=0;i<pastoLista.length;i++){
   let p=pastoLista[i];
+  if(p.muerto){matrizEn(pastoMesh,p.i,p.x,-80,p.z,0,0,0,0,0,0);marcar(pastoMesh);continue;}
   let s=sueloArena(p.x,p.z);
   if(s==null)continue;
   caerHasta(p,dt,s+p.y0);
@@ -951,6 +956,7 @@ function caerTodo(dt){
  }
  for(let i=0;i<estrellaLista.length;i++){
   let e=estrellaLista[i];
+  if(e.muerto){matrizEn(e.mesh,e.i,e.x,-80,e.z,0,e.rot,0,0,0,0);marcar(e.mesh);continue;}
   let s=sueloArena(e.x,e.z);
   if(s==null)continue;
   caerHasta(e,dt,s);
@@ -959,6 +965,7 @@ function caerTodo(dt){
  }
  for(let i=0;i<palmas.length;i++){
   let p=palmas[i];
+  if(p.muerto)continue;
   let s=sueloArena(p.x,p.z);
   if(s==null)continue;
   caerHasta(p,dt,s);
@@ -970,6 +977,12 @@ function actualizarPalmas(t){
  for(let i=0;i<palmas.length;i++){
   const p=palmas[i];
   const sway=Math.sin(t*1.25+i)*.028;
+  if(p.muerto){
+   matrizEn(palmaTronco,i,p.x,-80,p.z,0,p.rot,0,0,0,0);
+   matrizEn(palmaHojas,i,p.x,-80,p.z,0,p.rot,0,0,0,0);
+   matrizEn(palmaCocos,i,p.x,-80,p.z,0,p.rot,0,0,0,0);
+   continue;
+  }
   matrizEn(palmaTronco,i,p.x,p.y||0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
   matrizEn(palmaHojas,i,p.x,p.y||0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
   matrizEn(palmaCocos,i,p.x,p.y||0,p.z,0,p.rot,sway,p.esc,p.esc,p.esc);
@@ -1576,7 +1589,8 @@ function datosPartida(){
   x:jugador.position.x,z:jugador.position.z,yaw,pitch,horaDia,numeroDia,
   hoyos:serializarHoyos(),
   maquinas:maquinas.map(m=>({x:+m.x.toFixed(2),z:+m.z.toFixed(2),tipo:m.tipo||'maquina'})),
-  aspiraEnergia,aspiraRecarga,enCinta
+  aspiraEnergia,aspiraRecarga,enCinta,
+  ultimo:ultimo?{fase:ultimo.fase,x:ultimo.x,z:ultimo.z}:null
  };
 }
 function guardarPartida(){
@@ -1746,6 +1760,7 @@ function empezarChupar(){
  if(aspiraRecarga>0){msg('🔋 La aspiradora se está recargando. Espera '+aspiraRecarga.toFixed(0)+' s.');return false;}
  if(enMano>=capacidadAspira){msg('🧹 La aspiradora está llena ('+fmt(capacidadAspira)+'). Al HORNO con E 🔥');return false;}
  if(arenaVacia())return false;
+ if(cercaDelUltimo()){msg('🧹 La aspiradora sigue tuya, pero el último grano se recoge con la mano.');return false;}
  chupando=true;cavando=0;
  msg('🧹 Mantén apretado. Caben '+fmt(capacidadAspira)+' granitos.');
  return true;
@@ -1930,6 +1945,7 @@ function granosEnArena(){
 function arenaVacia(){return !!(arenaMesh&&arenaLleno>1&&arenaSuma<=arenaMesh.geometry.attributes.position.count*0.03);}
 function granosQueQuedan(){
  let g=granosEnArena();
+ if(ultimo&&ultimo.fase!=='horno')return Math.max(1,g);
  if(arenaVacia())return 0;
  return Math.max(1,g);
 }
@@ -1939,9 +1955,115 @@ function sincronizarArena(){
 }
 function anunciarPlayaVacia(){
  if(!arenaVacia()||playaAvisada)return;
+ if(!ultimo){lanzarUltimoGrano();return;}
+ if(ultimo.fase!=='horno')return;
  sincronizarArena();
  playaAvisada=true;
- msg('🏆 ¡PLAYA VACÍA en el día '+numeroDia+'! No quedó ni un grano.');
+ msg('🏆 ¡PLAYA VACÍA en el día '+numeroDia+'! El último grano ya está en el horno.');
+ guardarPartida();
+}
+let ultimo=null,gentePlaya=null;
+function crearMallaUltimo(){
+ let m=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),new THREE.MeshStandardMaterial({color:0xffe08a,emissive:0xffb703,emissiveIntensity:.9,roughness:.35}));
+ m.castShadow=true;scene.add(m);return m;
+}
+function lanzarUltimoGrano(){
+ if(ultimo)return;
+ let x=jugador.position.x+(Math.random()*10-5);
+ let z=jugador.position.z+8;
+ if(z<LIMITE_Z+4||z>ROCAS_Z+nivel.ancho-4){x=6;z=14;}
+ x=Math.max(-nivel.largo/2+8,Math.min(nivel.largo/2-8,x));
+ z=Math.max(LIMITE_Z+4,Math.min(ROCAS_Z+nivel.ancho-4,z));
+ let mesh=crearMallaUltimo();
+ mesh.position.set(x,52,z);
+ ultimo={fase:'cayendo',x:x,z:z,y:52,vy:0,mesh:mesh};
+ msg('☄️ ¡El último grano cae del cielo! Donde caiga, no queda nada en pie.');
+}
+function arrasarImpacto(x,z){
+ let radio=9;
+ tocarArena(x,z,radio,2.4,null);
+ lanzarArenaFx(x,z,3);
+ function cerca(px,pz){return Math.hypot(px-x,pz-z)<=radio;}
+ for(let i=0;i<apoyos.length;i++){
+  let a=apoyos[i];
+  if(!cerca(a.x,a.z))continue;
+  a.muerto=true;if(a.obj)a.obj.visible=false;
+ }
+ for(let i=0;i<palmas.length;i++)if(cerca(palmas[i].x,palmas[i].z))palmas[i].muerto=true;
+ for(let i=0;i<rocaLista.length;i++)if(cerca(rocaLista[i].x,rocaLista[i].z))rocaLista[i].muerto=true;
+ for(let i=0;i<pastoLista.length;i++)if(cerca(pastoLista[i].x,pastoLista[i].z))pastoLista[i].muerto=true;
+ for(let i=0;i<estrellaLista.length;i++)if(cerca(estrellaLista[i].x,estrellaLista[i].z))estrellaLista[i].muerto=true;
+ if(Math.hypot(jugador.position.x-x,jugador.position.z-z)<7){
+  let dx=jugador.position.x-x,dz=jugador.position.z-z,d=Math.hypot(dx,dz)||1;
+  jugador.position.x+=dx/d*6;jugador.position.z+=dz/d*6;
+  enAire=true;velSalto=.55;
+ }
+}
+function hacerPersona(color){
+ let g=new THREE.Group();
+ let piel=new THREE.MeshStandardMaterial({color:0xf1c3a0,roughness:.7});
+ let ropa=new THREE.MeshStandardMaterial({color:color,roughness:.8});
+ let cuerpo=new THREE.Mesh(new THREE.CylinderGeometry(.26,.3,.75,8),ropa);cuerpo.position.y=.85;g.add(cuerpo);
+ let cabeza=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),piel);cabeza.position.y=1.42;g.add(cabeza);
+ let bi=new THREE.Mesh(new THREE.BoxGeometry(.1,.42,.1),piel);bi.position.set(-.38,.95,0);g.add(bi);
+ let bd=bi.clone();bd.position.x=.38;g.add(bd);
+ g.userData.brazos=[bi,bd];g.userData.fase=Math.random()*6;return g;
+}
+function llegarGente(){
+ if(gentePlaya)return;
+ gentePlaya=new THREE.Group();scene.add(gentePlaya);
+ let colores=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xa855f7,0xf472b6,0x0ea5e9,0xf97316];
+ let puestos=[];
+ for(let i=0;i<rocaLista.length&&puestos.length<12;i++){
+  let r=rocaLista[i];
+  if(r.z>ROCAS_Z+6||r.muerto)continue;
+  puestos.push({x:r.x,z:r.z,y:(r.y==null?r.y0:r.y)+.55});
+ }
+ for(let i=0;i<10;i++)puestos.push({x:-nivel.largo/2+8+i*(nivel.largo/11),z:ROCAS_Z+1.4,y:null});
+ puestos.forEach((p,i)=>{
+  let g=hacerPersona(colores[i%colores.length]);
+  let y=p.y==null?(sueloArena(p.x,p.z)||0):p.y;
+  g.position.set(p.x,y,p.z);g.userData.base=y;g.rotation.y=Math.PI;
+  gentePlaya.add(g);
+ });
+ msg('🎉 Llegó la gente. Se paran alrededor de las piedras, arriba de las piedras, y empiezan a celebrar.');
+}
+function actualizarUltimo(dt){
+ if(gentePlaya){
+  let t=performance.now()/1000;
+  for(let i=0;i<gentePlaya.children.length;i++){
+   let g=gentePlaya.children[i];
+   g.position.y=g.userData.base+Math.abs(Math.sin(t*5+g.userData.fase))*.22;
+   let b=g.userData.brazos;
+   if(b){b[0].rotation.z=Math.sin(t*8+g.userData.fase)*.9;b[1].rotation.z=-Math.sin(t*8+g.userData.fase)*.9;}
+  }
+ }
+ if(!ultimo||ultimo.fase==='horno'||ultimo.fase==='mano')return;
+ if(ultimo.fase!=='cayendo')return;
+ ultimo.vy+=18*dt;ultimo.y-=ultimo.vy*dt;
+ let suelo=(sueloArena(ultimo.x,ultimo.z)||0)+.28;
+ ultimo.mesh.position.set(ultimo.x,ultimo.y,ultimo.z);
+ if(ultimo.y<=suelo){
+  ultimo.y=suelo;ultimo.mesh.position.y=suelo;ultimo.fase='suelo';
+  arrasarImpacto(ultimo.x,ultimo.z);
+  msg('💥 Donde cayó no quedó nada en pie. La aspiradora sigue tuya, pero el último grano se recoge con la mano y se deja en el horno.');
+ }
+}
+function cercaDelUltimo(){
+ return !!(ultimo&&ultimo.fase==='suelo'&&Math.hypot(jugador.position.x-ultimo.x,jugador.position.z-ultimo.z)<2.6);
+}
+function recogerUltimoMano(){
+ if(!cercaDelUltimo())return false;
+ ultimo.fase='mano';ultimo.mesh.visible=false;
+ enMano=Math.max(1,enMano);granitoMano.visible=true;
+ msg('✋ Último grano en la mano. Llévalo al horno con E. La aspiradora sigue tuya.');
+ return true;
+}
+function entregarUltimoAlHorno(){
+ if(!ultimo||ultimo.fase!=='mano')return;
+ ultimo.fase='horno';
+ llegarGente();
+ anunciarPlayaVacia();
  guardarPartida();
 }
 function cavarHoyo(x,z,granos){
@@ -2323,7 +2445,7 @@ function empezar(clave,opts){
    pintarPlayas();return;
   }
   reanudar=clave===playaClave&&sacados>0&&sacados<TOTAL;
-  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;playaAvisada=false;sitioMaquina=0;}
+  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;playaAvisada=false;sitioMaquina=0;ultimo=null;}
   else maquinasPos=maquinas.map(m=>({x:m.x,z:m.z}));
   playaClave=clave;nivel=NIVELES[clave];TOTAL=nivel.total;
  }
@@ -2341,6 +2463,15 @@ function empezar(clave,opts){
   jugador.position.set(0,.32,4);yaw=0;pitch=-.18;
  }
  if(camera.fov!==72){camera.fov=72;camera.updateProjectionMatrix();}
+ if(opts.datos&&opts.datos.ultimo&&opts.datos.ultimo.fase&&opts.datos.ultimo.fase!=='cayendo'){
+  let u=opts.datos.ultimo;
+  let y=(sueloArena(u.x,u.z)||0)+.28;
+  ultimo={fase:u.fase,x:u.x,z:u.z,y:y,vy:0,mesh:crearMallaUltimo()};
+  ultimo.mesh.position.set(u.x,y,u.z);
+  ultimo.mesh.visible=u.fase==='suelo';
+  if(u.fase==='mano'){enMano=Math.max(1,enMano);granitoMano.visible=true;}
+  if(u.fase==='horno')llegarGente();
+ }
  elMenu.style.display='none';
  msg(nivel.nombre+': al empezar sacas 1 grano con la mano. Clic cava. Con aspiradora, mantén clic para chupar. E deja en el horno.');
  actualizar();guardarPartida();
@@ -2522,6 +2653,7 @@ function manoLlena(){
  return true;
 }
 function cavarConClic(){
+ if(recogerUltimoMano()){actualizar();return;}
  if(nivelDe('aspiradora')>0&&aspiraRecarga<=0){empezarChupar();return;}
  if(manoLlena())return;
  cavando=1;
@@ -2569,6 +2701,7 @@ function dejarEnHorno(){
  lluviaArena(new THREE.Vector3(posHorno.x,0,posHorno.z+2.4));
  msg('🔥 ¡'+fmt(echo)+' granitos al horno DE UNA!');
  derretir();
+ entregarUltimoAlHorno();
  actualizar();
 }
 let aspiraBoton=false;
@@ -2605,6 +2738,7 @@ elAccion.addEventListener('click',()=>{
   lluviaArena(new THREE.Vector3(posHorno.x,0,posHorno.z+2.4));
   msg('🔥 ¡'+fmt(echo)+' granitos al horno DE UNA!');
   derretir();
+  entregarUltimoAlHorno();
  }
  if(navigator.vibrate)navigator.vibrate(18);
  actualizar();
@@ -2664,8 +2798,8 @@ function crearTienda(){
 }
 function actualizar(){
  sincronizarArena();
- document.getElementById('quedan').textContent=fmt(granosQueQuedan());
  if(arenaMesh&&arenaVacia())anunciarPlayaVacia();
+ document.getElementById('quedan').textContent=fmt(granosQueQuedan());
  document.getElementById('manoTxt').textContent=fmt(enMano)+'/'+fmt(capacidadCarga);
  document.getElementById('baldeTxt').textContent=tieneBalde?fmt(enBalde)+'/'+fmt(capacidadBalde):'sin balde';
  document.getElementById('hornoTxt').textContent=derritiendo?fmt(enHorno)+' 🔥':fmt(enHorno);
@@ -2699,6 +2833,7 @@ function animar(){
  actualizarConchas(dt,t);
  tomarConchaAlPasar();
  caerTodo(dt);
+ actualizarUltimo(dt);
  if(t-ultimaSalpicadura>.15){ultimaSalpicadura=t;salpicar();}
  actualizarGotas(k);
  for(let i=0;i<nubes.length;i++){

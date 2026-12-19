@@ -1187,6 +1187,28 @@ function construirPlaya(){
  for(let i=0;i<ap.count;i++){let x=ap.getX(i),y=ap.getY(i);
   ap.setZ(i,Math.sin(x*.55)*Math.cos(y*.7)*.07+Math.sin(x*2.1+y*1.7)*.025);
   coloresArena[i*3]=1;coloresArena[i*3+1]=1;coloresArena[i*3+2]=1;}
+ let pasoX=L/segX,pasoY=A/segZ,centroZ=ROCAS_Z+A/2;
+ let nMont=Math.floor(L*A/70);
+ for(let m=0;m<nMont;m++){
+  let cx=-L/2+3+Math.random()*(L-6);
+  let wz=LIMITE_Z+2+Math.random()*(A-8);
+  if(Math.hypot(cx-posHorno.x,wz-posHorno.z)<8)continue;
+  if(Math.hypot(cx-posBalde.x,wz-posBalde.z)<6)continue;
+  let cy=centroZ-wz,radio=1.8+Math.random()*2.6,alto=.55+Math.random()*.75;
+  let ix0=Math.max(0,Math.floor((cx+L/2-radio)/pasoX));
+  let ix1=Math.min(segX,Math.ceil((cx+L/2+radio)/pasoX));
+  let iy0=Math.max(0,Math.floor((cy+A/2-radio)/pasoY));
+  let iy1=Math.min(segZ,Math.ceil((cy+A/2+radio)/pasoY));
+  for(let iy=iy0;iy<=iy1;iy++){
+   for(let ix=ix0;ix<=ix1;ix++){
+    let lx=-L/2+ix*pasoX,ly=-A/2+iy*pasoY;
+    let d=Math.hypot(lx-cx,ly-cy);
+    if(d>=radio)continue;
+    let t=1-d/radio,i=iy*(segX+1)+ix;
+    ap.setZ(i,ap.getZ(i)+alto*t*t);
+   }
+  }
+ }
  arenaGeo.setAttribute('color',new THREE.BufferAttribute(coloresArena,3));
  arenaBase=new Float32Array(ap.count);
  for(let i=0;i<ap.count;i++)arenaBase[i]=ap.getZ(i);
@@ -1261,16 +1283,6 @@ function construirPlaya(){
   actualizarEspumas(0);
  }
  function zArena(){return LIMITE_Z+.6+Math.random()*(A-6);}
- const nMont=Math.floor(L*A/52);
- if(nMont>0){
-  monticuloMesh=crearInstancias(M.geoMonticulo,M.matArena,nMont);
-  monticuloMesh.castShadow=true;monticuloMesh.receiveShadow=true;
-  for(let i=0;i<nMont;i++){
-   const radio=.65+Math.random()*.85;
-   matrizEn(monticuloMesh,i,-L/2+2+Math.random()*(L-4),.22,zArena(),0,0,0,radio,1,radio);
-  }
-  monticuloMesh.instanceMatrix.needsUpdate=true;
- }
  const nEst=Math.floor(L/4), est=[[],[]];
  for(let i=0;i<nEst;i++)est[i%2].push({x:-L/2+3+Math.random()*(L-6),z:zArena(),rot:Math.random()*6.28});
  for(let k=0;k<2;k++){
@@ -1715,7 +1727,7 @@ function baseEn(x,z){
  let p=localArena(x,z);
  return arenaBase[idxArena(p.lx,p.ly)]||0;
 }
-function sueloEn(x,z){return .32-(baseEn(x,z)-zEn(x,z));}
+function sueloEn(x,z){return zEn(x,z)+.32;}
 function anotarHoyo(i,z){
  let b=arenaBase[i]-z;
  if(b<0.02){delete hoyoProf[i];return;}

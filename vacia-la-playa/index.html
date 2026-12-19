@@ -57,6 +57,17 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 #clavePuerta{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#0f172a;color:#e2e8f0;border:3px solid #f97316;border-radius:18px;padding:16px;z-index:28;text-align:center;min-width:240px}
 #clavePuerta .teclas{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin-top:10px}
 #clavePuerta button{padding:12px;border:none;border-radius:12px;background:#1e293b;color:#fff;font-weight:bold;font-size:18px}
+#eligeDestino,#mapaMundo{display:none;position:fixed;inset:0;z-index:36;background:linear-gradient(180deg,#082f49,#0c4a6e 55%,#f2c96b 56%);overflow:auto;text-align:center;padding:18px 12px 28px;color:#fff}
+#eligeDestino h2,#mapaMundo h2{margin:8px 0 6px;font-size:28px;text-shadow:0 3px 0 #075985}
+#eligeDestino p,#mapaMundo p{font-weight:bold;margin:0 0 12px}
+#destinoNave{background:linear-gradient(90deg,#7c3aed,#4c1d95)}
+#destinoMundo{background:linear-gradient(90deg,#0284c7,#0f766e)}
+#globoMundo{display:block;margin:8px auto;width:min(92vw,420px);height:min(92vw,420px);touch-action:none;cursor:grab;border-radius:50%;box-shadow:0 12px 30px rgba(0,0,0,.35);background:#0369a1}
+#buscaPais{width:min(92vw,420px);margin:10px auto;display:block;padding:12px 14px;border:none;border-radius:16px;font-size:16px;font-weight:bold}
+#listaPaises,#listaPlayasMundo{width:min(92vw,520px);margin:8px auto;text-align:left}
+#listaPaises button,#listaPlayasMundo button{width:100%;margin:6px 0;padding:12px;border:none;border-radius:14px;background:rgba(255,255,255,.94);color:#0f172a;font-weight:bold;font-size:16px;text-align:left}
+#listaPlayasMundo button small{display:block;font-weight:normal;color:#475569;margin-top:3px}
+#volverDestino,#cerrarMapa{margin-top:8px;padding:12px 18px;border:none;border-radius:18px;background:#7f1d1d;color:#fff;font-weight:bold}
 #barraAspira{display:none;height:12px;border-radius:8px;margin-top:6px;background:#1e293b;overflow:hidden}
 #rellenoAspira{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#facc15);transition:width .08s linear}
 #txtAspira{font-size:13px;margin-top:3px}
@@ -77,6 +88,8 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <button class="nivel" id="nivelChica" onclick="empezar('chica')">🏖️ PLAYA CHICA<small>100.000 granitos • Cada grano vale $1 • Mejoras hasta NIVEL 5<br>🐚 Conchas bajo la arena</small></button>
 <button class="nivel" id="nivelMediana" onclick="empezar('mediana')">🏖️🏖️ PLAYA MEDIANA<small>2.000.000 de granitos • Cada grano vale $1 • Mejoras hasta NIVEL 8<br>🐚 Más conchas raras 💜</small></button>
 <button class="nivel" id="nivelExtrema" onclick="empezar('extrema')">🔥 PLAYA EXTREMADAMENTE DIFÍCIL<small>10.000.000 de granitos • Cada grano vale $1 • Mejoras hasta NIVEL 11 👑<br>🐚 ¡Conchas épicas y legendarias! ✨👑</small></button>
+<button class="nivel" id="btnNave" style="display:none;background:linear-gradient(90deg,#7c3aed,#4c1d95)" onclick="elegirNave()">🛸 NAVE ESPACIAL<small>Entra a la nave estrellada y vacía sus 2.000.000 de granitos.</small></button>
+<button class="nivel" id="btnMundo" style="display:none;background:linear-gradient(90deg,#0284c7,#0f766e)" onclick="abrirMapaMundo()">🌍 EL MUNDO<small>Gira el mundo, busca un país y elige la playa que quieres vaciar.</small></button>
 <button class="nivel" id="cambiarModo" style="background:linear-gradient(90deg,#475569,#1e293b)" onclick="mostrarModos()">💻📱 CAMBIAR COMPUTADOR O CELULAR</button>
 </div>
 </div>
@@ -104,6 +117,22 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <button id="venderBtn" onclick="vender()">💵 VENDER</button>
 <button id="colocarBtn" onclick="colocarMaquina()">🚜 COLOCAR</button>
 <button id="baldeBtn" onclick="alternarBalde()">🪣 ME SIGUE</button>
+<div id="eligeDestino">
+<h2>🏆 Pasaste la playa extrema</h2>
+<p>Elige qué desbloqueas. Después puedes volver y elegir la otra.</p>
+<button class="nivel" id="destinoNave" onclick="elegirNave()">🛸 NAVE ESPACIAL<small>El horno te lleva a la nave estrellada, llena de arena.</small></button>
+<button class="nivel" id="destinoMundo" onclick="abrirMapaMundo()">🌍 EL MUNDO<small>Gira el mundo, busca un país y elige una playa para vaciar.</small></button>
+</div>
+<div id="mapaMundo">
+<h2>🌍 Playas del mundo</h2>
+<p>Arrastra para girar el mundo. Busca un país o tócalo, y elige la playa.</p>
+<canvas id="globoMundo" width="420" height="420"></canvas>
+<input id="buscaPais" type="search" placeholder="Buscar país o playa" autocomplete="off">
+<div id="listaPaises"></div>
+<div id="listaPlayasMundo"></div>
+<button id="volverDestino" onclick="volverAEleccion()">Volver a elegir</button>
+<button id="cerrarMapa" onclick="cerrarMapaMundo()">Cerrar</button>
+</div>
 <button id="menuBtn" onclick="abrirMenuPlayas()">🏖️ PLAYAS</button>
 <button id="tiendaBtn" onclick="abrirTienda()">🛒 TIENDA</button>
 <div id="tienda"><h2>🛒 MEJORAS</h2><p id="infoTienda" style="font-weight:bold;margin:6px"></p>
@@ -124,6 +153,66 @@ let NIVELES={
  mediana:{nombre:"🏖️🏖️ Playa Mediana",total:2000000,largo:240,ancho:128,maxMejora:8,suerteConchas:1.8,conchas:10},
  extrema:{nombre:"🔥 Playa EXTREMA",total:10000000,largo:360,ancho:168,maxMejora:11,suerteConchas:3.2,conchas:14}
 };
+const PAISES_MUNDO=[
+ {id:'chile',nombre:'Chile',oceano:'Pacífico',lat:-33,lon:-71.6,playas:[['vina','Viña del Mar',180000],['renaca','Reñaca',220000],['cavancha','Cavancha, Iquique',260000],['bahiainglesa','Bahía Inglesa',140000],['anakena','Anakena, Rapa Nui',90000],['laserena','La Serena',300000]]},
+ {id:'peru',nombre:'Perú',oceano:'Pacífico',lat:-12.1,lon:-77.1,playas:[['miraflores','Miraflores',200000],['mancora','Máncora',240000],['paracas','Paracas',160000],['puntaNegra','Punta Negra',180000]]},
+ {id:'ecuador',nombre:'Ecuador',oceano:'Pacífico',lat:-2.2,lon:-80.9,playas:[['montanita','Montañita',210000],['salinas','Salinas',250000],['canoa','Canoa',150000]]},
+ {id:'colombia',nombre:'Colombia',oceano:'Pacífico y Caribe',lat:3.9,lon:-77.1,playas:[['sanandres','San Andrés',280000],['palomino','Palomino',190000],['nuqui','Nuquí',120000],['cabo','Cabo de la Vela',170000]]},
+ {id:'mexico',nombre:'México',oceano:'Pacífico',lat:16.8,lon:-99.9,playas:[['acapulco','Acapulco',420000],['vallarta','Puerto Vallarta',380000],['cabos','Los Cabos',340000],['cancun','Cancún',500000],['tulum','Tulum',260000],['mazatlan','Mazatlán',300000]]},
+ {id:'usa',nombre:'Estados Unidos',oceano:'Pacífico',lat:34,lon:-118.5,playas:[['santamonica','Santa Monica',360000],['malibu','Malibú',280000],['waikiki','Waikiki, Hawái',400000],['miami','Miami Beach',450000],['venice','Venice Beach',240000]]},
+ {id:'canada',nombre:'Canadá',oceano:'Pacífico',lat:49.2,lon:-123.2,playas:[['englishbay','English Bay',180000],['tofino','Tofino',160000],['kitsilano','Kitsilano',150000]]},
+ {id:'costarica',nombre:'Costa Rica',oceano:'Pacífico',lat:9.6,lon:-84.6,playas:[['manuelantonio','Manuel Antonio',170000],['tamarindo','Tamarindo',200000],['jaco','Jacó',190000]]},
+ {id:'panama',nombre:'Panamá',oceano:'Pacífico',lat:8.9,lon:-79.5,playas:[['santaclara','Santa Clara',160000],['bocas','Bocas del Toro',180000],['contadora','Contadora',120000]]},
+ {id:'brasil',nombre:'Brasil',oceano:'Atlántico',lat:-22.97,lon:-43.18,playas:[['copacabana','Copacabana',520000],['ipanema','Ipanema',400000],['jericoacoara','Jericoacoara',220000],['pipa','Praia da Pipa',180000]]},
+ {id:'argentina',nombre:'Argentina',oceano:'Atlántico',lat:-38,lon:-57.55,playas:[['mardelplata','Mar del Plata',340000],['pinamar','Pinamar',200000],['lasgrutas','Las Grutas',160000]]},
+ {id:'uruguay',nombre:'Uruguay',oceano:'Atlántico',lat:-34.9,lon:-54.95,playas:[['pocitos','Pocitos',180000],['puntadeleste','Punta del Este',260000],['joseignacio','José Ignacio',120000]]},
+ {id:'espana',nombre:'España',oceano:'Atlántico y Mediterráneo',lat:36.7,lon:-4.4,playas:[['barceloneta','Barceloneta',300000],['concha','La Concha',220000],['bolonia','Bolonia',140000],['ibiza','Ibiza',280000],['maspalomas','Maspalomas',260000]]},
+ {id:'portugal',nombre:'Portugal',oceano:'Atlántico',lat:37.1,lon:-8.67,playas:[['nazare','Nazaré',200000],['carvoeiro','Carvoeiro',150000],['caparica','Costa da Caparica',240000]]},
+ {id:'francia',nombre:'Francia',oceano:'Atlántico y Mediterráneo',lat:43.7,lon:7.27,playas:[['niza','Niza',280000],['biarritz','Biarritz',200000],['cannes','Cannes',220000]]},
+ {id:'italia',nombre:'Italia',oceano:'Mediterráneo',lat:40.8,lon:14.25,playas:[['positano','Positano',160000],['rimini','Rímini',260000],['mondello','Mondello',180000]]},
+ {id:'grecia',nombre:'Grecia',oceano:'Mediterráneo',lat:36.4,lon:25.4,playas:[['navagio','Navagio',90000],['elafonisi','Elafonissi',140000],['mykonos','Mykonos',180000]]},
+ {id:'croacia',nombre:'Croacia',oceano:'Mediterráneo',lat:43.5,lon:16.4,playas:[['zrce','Zrće',150000],['zlatni','Zlatni Rat',170000],['dubrovnik','Banje, Dubrovnik',130000]]},
+ {id:'marruecos',nombre:'Marruecos',oceano:'Atlántico',lat:30.4,lon:-9.6,playas:[['agadir','Agadir',240000],['essaouira','Essaouira',180000],['legzira','Legzira',110000]]},
+ {id:'sudafrica',nombre:'Sudáfrica',oceano:'Atlántico e Índico',lat:-33.9,lon:18.4,playas:[['camps','Camps Bay',200000],['muizenberg','Muizenberg',180000],['durban','Durban',260000]]},
+ {id:'australia',nombre:'Australia',oceano:'Pacífico',lat:-33.89,lon:151.27,playas:[['bondi','Bondi',320000],['whitehaven','Whitehaven',140000],['surfers','Surfers Paradise',280000],['cable','Cable Beach',160000]]},
+ {id:'nuevazelanda',nombre:'Nueva Zelanda',oceano:'Pacífico',lat:-36.85,lon:174.76,playas:[['piha','Piha',150000],['hotwater','Hot Water Beach',120000],['cathedral','Cathedral Cove',90000]]},
+ {id:'japon',nombre:'Japón',oceano:'Pacífico',lat:26.5,lon:127.9,playas:[['okinawa','Okinawa',260000],['shirahama','Shirahama',180000],['yuigahama','Yuigahama',160000]]},
+ {id:'filipinas',nombre:'Filipinas',oceano:'Pacífico',lat:11.2,lon:119.4,playas:[['boracay','Boracay',240000],['elnido','El Nido',160000],['panglao','Panglao',180000]]},
+ {id:'indonesia',nombre:'Indonesia',oceano:'Pacífico e Índico',lat:-8.7,lon:115.2,playas:[['kuta','Kuta, Bali',280000],['gili','Gili Trawangan',140000],['rajaampat','Raja Ampat',100000]]},
+ {id:'tailandia',nombre:'Tailandia',oceano:'Pacífico e Índico',lat:7.9,lon:98.3,playas:[['patong','Patong',260000],['railay','Railay',120000],['samui','Koh Samui',200000]]},
+ {id:'india',nombre:'India',oceano:'Índico',lat:15.5,lon:73.8,playas:[['goa','Goa',300000],['kovalam','Kovalam',180000],['marina','Marina Beach',340000]]},
+ {id:'maldivas',nombre:'Maldivas',oceano:'Índico',lat:4.2,lon:73.5,playas:[['maafushi','Maafushi',110000],['hulhumale','Hulhumalé',130000],['fulhadhoo','Fulhadhoo',80000]]},
+ {id:'fiji',nombre:'Fiyi',oceano:'Pacífico',lat:-17.8,lon:177.4,playas:[['natadola','Natadola',120000],['yasawa','Yasawa',90000],['coralcoast','Coral Coast',140000]]},
+ {id:'polinesia',nombre:'Polinesia Francesa',oceano:'Pacífico',lat:-17.5,lon:-149.5,playas:[['matira','Matira, Bora Bora',100000],['tahiti','Tahití',160000],['moorea','Moorea',120000]]},
+ {id:'republicadominicana',nombre:'República Dominicana',oceano:'Caribe',lat:18.5,lon:-68.4,playas:[['bavaro','Bávaro',300000],['samana','Samaná',180000],['macao','Macao',160000]]},
+ {id:'cuba',nombre:'Cuba',oceano:'Caribe',lat:23.1,lon:-81.4,playas:[['varadero','Varadero',280000],['cayo','Cayo Coco',160000],['guardalavaca','Guardalavaca',140000]]},
+ {id:'jamaica',nombre:'Jamaica',oceano:'Caribe',lat:18.5,lon:-77.9,playas:[['negril','Negril',200000],['doctor','Doctor\'s Cave',120000],['ocho','Ocho Ríos',160000]]},
+ {id:'turquia',nombre:'Turquía',oceano:'Mediterráneo',lat:36.6,lon:30.6,playas:[['antalya','Antalya',260000],['oludeniz','Ölüdeniz',150000],['kaputas','Kaputaş',90000]]},
+ {id:'egipto',nombre:'Egipto',oceano:'Mediterráneo y Rojo',lat:27.2,lon:33.8,playas:[['hurghada','Hurghada',240000],['sharm','Sharm el Sheikh',220000],['dahab','Dahab',140000]]},
+ {id:'vietnam',nombre:'Vietnam',oceano:'Pacífico',lat:16.05,lon:108.2,playas:[['danang','Đà Nẵng',240000],['nhatrang','Nha Trang',220000],['phuquoc','Phu Quoc',180000]]},
+ {id:'corea',nombre:'Corea del Sur',oceano:'Pacífico',lat:35.16,lon:129.16,playas:[['haeundae','Haeundae',260000],['gwangan','Gwangalli',180000],['jeju','Jeju',160000]]},
+ {id:'china',nombre:'China',oceano:'Pacífico',lat:18.25,lon:109.5,playas:[['sanya','Sanya',280000],['qingdao','Qingdao',240000],['beidaihe','Beidaihe',160000]]}
+];
+function clavePlayaMundo(pais,playa){return 'mundo_'+pais+'_'+playa;}
+function registrarPlayasMundo(){
+ PAISES_MUNDO.forEach(pais=>{
+  pais.playas.forEach(p=>{
+   let total=p[2],grande=total>=300000,media=total>=180000;
+   NIVELES[clavePlayaMundo(pais.id,p[0])]={
+    nombre:'🏖️ '+p[1]+', '+pais.nombre,
+    total:total,
+    largo:grande?220:media?160:128,
+    ancho:grande?120:media?100:86,
+    maxMejora:grande?8:media?6:5,
+    suerteConchas:grande?1.8:1.2,
+    conchas:grande?10:7,
+    pais:pais.id,playa:p[0]
+   };
+  });
+ });
+}
+registrarPlayasMundo();
+function esPlayaMundo(clave){return !!(clave&&String(clave).indexOf('mundo_')===0&&NIVELES[clave]);}
 const NIVEL_CIUDAD={nombre:"🛸 Nave estrellada",total:2000000,largo:168,ancho:112,maxMejora:11,suerteConchas:1,conchas:0};
 let enCiudad=false,ciudadVacia=false,tragando=0,cofresCiudad=[],murosCiudad=[],ciudadGrupo=null,aguaTecho=null,burbujasCiudad=null;
 const TECHO_NAVE=4.05,ARENA_NAVE=3.82,AIRE_TRAJE=55,PRECIO_PUERTA=250;
@@ -2035,6 +2124,7 @@ function leerLibro(){
 }
 function mundoTerminado(d){
  if(!d)return false;
+ if(d.ciudad)return true;
  let total=NIVELES[d.clave]?NIVELES[d.clave].total:0;
  return !!(d.playaAvisada||(d.ultimo&&d.ultimo.fase==='horno')||(total&&d.sacados>=total));
 }
@@ -2111,11 +2201,23 @@ function aplicarDatos(d){
  recalcular();
  if(enHorno>0)derretir();
 }
+function extremaTerminada(libro){
+ libro=libro||leerLibro();
+ return mundoTerminado(libro.mundos&&libro.mundos.extrema);
+}
+function destinoAbierto(){
+ let a=document.getElementById('eligeDestino'),b=document.getElementById('mapaMundo');
+ return (a&&a.style.display==='block')||(b&&b.style.display==='block');
+}
 function pintarPlayas(){
  let libro=leerLibro();
  let d=cargarPartida();
  let btn=document.getElementById('btnContinuar');
  if(btn)btn.style.display=d?'block':'none';
+ let abierto=extremaTerminada(libro);
+ let btnNave=document.getElementById('btnNave'),btnMundo=document.getElementById('btnMundo');
+ if(btnNave)btnNave.style.display=abierto?'block':'none';
+ if(btnMundo)btnMundo.style.display=abierto?'block':'none';
  let pendiente=mundoPendiente(libro);
  ['chica','mediana','extrema'].forEach(id=>{
   let b=document.getElementById('nivel'+id.charAt(0).toUpperCase()+id.slice(1));
@@ -2151,6 +2253,182 @@ function continuarPartida(){
  let d=cargarPartida();
  if(!d){msg('No hay partida guardada.');return;}
  empezar(d.clave,{continuar:true,datos:d});
+}
+let globoLon=-70,globoLat=-15,paisElegido=null,globoArrastre=null;
+const TIERRAS_GLOBO=[
+ [[12,-72],[9,-79],[2,-80],[-5,-81],[-14,-76],[-18,-71],[-30,-72],[-42,-74],[-52,-69],[-55,-67],[-50,-68],[-42,-63],[-35,-57],[-28,-49],[-23,-42],[-13,-38],[-5,-35],[0,-50],[7,-60],[11,-64],[12,-72]],
+ [[8,-77],[9,-83],[15,-92],[16,-96],[22,-106],[23,-110],[32,-117],[38,-123],[48,-125],[55,-132],[60,-146],[66,-164],[71,-156],[70,-130],[69,-105],[68,-82],[60,-65],[52,-56],[47,-53],[44,-66],[41,-70],[35,-76],[30,-81],[25,-80],[25,-90],[21,-97],[18,-88],[14,-87],[9,-80],[8,-77]],
+ [[60,-44],[64,-52],[70,-54],[76,-68],[82,-60],[83,-30],[76,-20],[70,-22],[65,-38],[60,-44]],
+ [[36,-9],[37,-8],[42,-9],[43,-2],[48,-5],[51,2],[53,5],[57,8],[58,11],[63,10],[71,26],[70,30],[60,30],[55,38],[46,38],[41,29],[40,26],[38,24],[36,22],[36,14],[37,10],[36,-5],[36,-9]],
+ [[37,-6],[35,10],[32,25],[31,32],[22,37],[12,43],[11,51],[2,45],[-5,39],[-16,40],[-26,33],[-34,26],[-34,18],[-28,16],[-18,12],[-12,14],[-6,12],[4,9],[5,1],[4,-8],[10,-15],[15,-17],[21,-17],[28,-13],[33,-8],[36,-6],[37,-6]],
+ [[30,48],[25,57],[24,67],[20,73],[8,77],[8,80],[16,82],[22,88],[21,92],[16,96],[8,98],[6,102],[1,104],[6,116],[14,109],[22,114],[30,122],[35,129],[39,128],[43,132],[45,142],[41,141],[35,140],[31,131],[22,120],[28,122],[39,118],[41,128],[53,142],[60,150],[66,170],[70,179],[73,140],[73,80],[70,60],[60,50],[50,50],[40,50],[36,36],[30,48]],
+ [[7,80],[10,80],[13,80],[10,77],[7,80]],
+ [[-1,131],[-8,140],[-9,150],[-2,141],[-1,131]],
+ [[-11,132],[-12,136],[-15,129],[-20,119],[-22,114],[-32,116],[-35,117],[-35,137],[-38,145],[-37,150],[-33,152],[-28,153],[-20,149],[-15,145],[-12,142],[-11,132]],
+ [[-34,173],[-37,175],[-41,175],[-46,167],[-46,170],[-41,174],[-37,178],[-34,173]]
+];
+function puntoGlobo(lat,lon,cx,cy,r){
+ let la=lat*Math.PI/180,lo=(lon-globoLon)*Math.PI/180,t=globoLat*Math.PI/180;
+ let x=Math.cos(la)*Math.sin(lo);
+ let y=Math.sin(la)*Math.cos(t)-Math.cos(la)*Math.cos(lo)*Math.sin(t);
+ let z=Math.sin(la)*Math.sin(t)+Math.cos(la)*Math.cos(lo)*Math.cos(t);
+ return {x:cx+x*r,y:cy-y*r,z:z};
+}
+function dibujarGlobo(){
+ let c=document.getElementById('globoMundo');
+ if(!c)return;
+ let g=c.getContext('2d'),w=c.width,h=c.height,cx=w/2,cy=h/2,r=w*0.46;
+ g.clearRect(0,0,w,h);
+ g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.fillStyle='#0e7490';g.fill();
+ g.save();g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.clip();
+ TIERRAS_GLOBO.forEach(poly=>{
+  let visibles=poly.map(p=>puntoGlobo(p[0],p[1],cx,cy,r));
+  if(visibles.some(q=>q.z<0.02))return;
+  g.beginPath();
+  visibles.forEach((q,i)=>{if(i)g.lineTo(q.x,q.y);else g.moveTo(q.x,q.y);});
+  g.closePath();g.fillStyle='#86efac';g.fill();
+ });
+ PAISES_MUNDO.forEach(pais=>{
+  let q=puntoGlobo(pais.lat,pais.lon,cx,cy,r);
+  if(q.z<0.08)return;
+  g.beginPath();g.arc(q.x,q.y,paisElegido===pais.id?7:5,0,Math.PI*2);
+  g.fillStyle=paisElegido===pais.id?'#f97316':'#fef08a';g.fill();
+ });
+ g.restore();
+ g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=3;g.stroke();
+}
+function paisEnGlobo(px,py){
+ let c=document.getElementById('globoMundo');
+ let rect=c.getBoundingClientRect();
+ let x=(px-rect.left)*c.width/rect.width,y=(py-rect.top)*c.height/rect.height;
+ let mejor=null,dist=18;
+ PAISES_MUNDO.forEach(pais=>{
+  let q=puntoGlobo(pais.lat,pais.lon,c.width/2,c.height/2,c.width*0.46);
+  if(q.z<0.08)return;
+  let d=Math.hypot(q.x-x,q.y-y);
+  if(d<dist){dist=d;mejor=pais;}
+ });
+ return mejor;
+}
+function textoBusca(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function pintarListaMundo(){
+ let q=textoBusca(document.getElementById('buscaPais').value);
+ let caja=document.getElementById('listaPaises');
+ caja.innerHTML='';
+ PAISES_MUNDO.filter(p=>{
+  if(!q)return true;
+  if(textoBusca(p.nombre+' '+p.oceano).indexOf(q)>=0)return true;
+  return p.playas.some(pl=>textoBusca(pl[1]).indexOf(q)>=0);
+ }).forEach(pais=>{
+  let b=document.createElement('button');
+  b.textContent=pais.nombre+' · '+pais.oceano+' · '+pais.playas.length+' playas';
+  b.onclick=()=>elegirPaisMundo(pais.id);
+  caja.appendChild(b);
+ });
+ let playas=document.getElementById('listaPlayasMundo');
+ playas.innerHTML='';
+ let pais=PAISES_MUNDO.find(p=>p.id===paisElegido);
+ if(!pais)return;
+ let titulo=document.createElement('p');
+ titulo.textContent='Playas de '+pais.nombre;
+ playas.appendChild(titulo);
+ let libro=leerLibro();
+ pais.playas.forEach(pl=>{
+  if(q&&textoBusca(pais.nombre+' '+pl[1]).indexOf(q)<0&&textoBusca(pl[1]).indexOf(q)<0)return;
+  let clave=clavePlayaMundo(pais.id,pl[0]);
+  let guardado=libro.mundos[clave];
+  let b=document.createElement('button');
+  b.innerHTML=pl[1]+'<small>'+fmt(pl[2])+' granitos'+(guardado?(mundoTerminado(guardado)?' • ya vacía':' • partida guardada'):'')+'</small>';
+  b.onclick=()=>empezarPlayaMundo(clave);
+  playas.appendChild(b);
+ });
+}
+function elegirPaisMundo(id){
+ let pais=PAISES_MUNDO.find(p=>p.id===id);
+ if(!pais)return;
+ paisElegido=id;globoLon=pais.lon;globoLat=Math.max(-50,Math.min(50,pais.lat));
+ dibujarGlobo();pintarListaMundo();
+}
+function engancharGlobo(){
+ let c=document.getElementById('globoMundo');
+ if(!c||c.dataset.listo)return;
+ c.dataset.listo='1';
+ c.addEventListener('pointerdown',e=>{
+  c.setPointerCapture(e.pointerId);
+  globoArrastre={x:e.clientX,y:e.clientY,lon:globoLon,lat:globoLat,movio:false};
+ });
+ c.addEventListener('pointermove',e=>{
+  if(!globoArrastre)return;
+  let dx=e.clientX-globoArrastre.x,dy=e.clientY-globoArrastre.y;
+  if(Math.hypot(dx,dy)>4)globoArrastre.movio=true;
+  globoLon=globoArrastre.lon-dx*0.45;
+  globoLat=Math.max(-60,Math.min(60,globoArrastre.lat+dy*0.35));
+  dibujarGlobo();
+ });
+ c.addEventListener('pointerup',e=>{
+  let toque=globoArrastre&&!globoArrastre.movio;
+  globoArrastre=null;
+  if(!toque)return;
+  let pais=paisEnGlobo(e.clientX,e.clientY);
+  if(pais)elegirPaisMundo(pais.id);
+ });
+ document.getElementById('buscaPais').addEventListener('input',pintarListaMundo);
+}
+function mostrarEleccionDestino(){
+ tragando=0;
+ let velo=document.getElementById('trago');
+ if(velo){velo.style.display='none';velo.style.opacity='0';}
+ if(document.exitPointerLock)document.exitPointerLock();
+ document.getElementById('mapaMundo').style.display='none';
+ document.getElementById('eligeDestino').style.display='block';
+ elMenu.style.display='none';
+ msg('🏆 Pasaste la playa extrema. Elige la nave espacial o el mundo.');
+}
+function volverAEleccion(){
+ document.getElementById('mapaMundo').style.display='none';
+ document.getElementById('eligeDestino').style.display='block';
+}
+function cerrarMapaMundo(){
+ document.getElementById('mapaMundo').style.display='none';
+ document.getElementById('eligeDestino').style.display='none';
+ elMenu.style.display='block';
+ pintarPlayas();
+}
+function abrirMapaMundo(){
+ if(!extremaTerminada()){msg('Primero termina la playa extremadamente difícil.');return;}
+ if(document.exitPointerLock)document.exitPointerLock();
+ document.getElementById('eligeDestino').style.display='none';
+ document.getElementById('mapaMundo').style.display='block';
+ elMenu.style.display='none';
+ engancharGlobo();
+ dibujarGlobo();
+ pintarListaMundo();
+}
+function elegirNave(){
+ if(!extremaTerminada()){msg('Primero termina la playa extremadamente difícil.');return;}
+ let libro=leerLibro();
+ document.getElementById('eligeDestino').style.display='none';
+ document.getElementById('mapaMundo').style.display='none';
+ let d=libro.mundos.extrema;
+ if(d&&d.ciudad){empezar('extrema',{continuar:true,datos:partidaDeMundo(libro,'extrema')});return;}
+ if(!modoJuego){mostrarModos();return;}
+ if(!abrirGraficos()){msg('No se pudo abrir el gráfico 3D. Recarga la página en Chrome.');return;}
+ engancharRaton();
+ playaClave='extrema';
+ entrarCiudadHundida();
+ elMenu.style.display='none';
+}
+function empezarPlayaMundo(clave){
+ if(!esPlayaMundo(clave))return;
+ let libro=leerLibro();
+ let pendiente=mundoPendiente(libro);
+ if(pendiente&&pendiente!==clave&&pendiente!=='extrema'&&!libro.mundos[clave]){
+  msg('Termina '+(NIVELES[pendiente]?NIVELES[pendiente].nombre:'esta playa')+' antes de empezar otra.');
+  return;
+ }
+ document.getElementById('mapaMundo').style.display='none';
+ document.getElementById('eligeDestino').style.display='none';
+ empezar(clave);
 }
 function recogerConchaViva(i,como){
  const c=conchas[i];
@@ -2882,8 +3160,8 @@ function entrarCiudadHundida(){
  mejoras.forEach(m=>{m.nivel=0;});
  plata=10000;vidrio=0;trajeAire=0;sinAireT=0;
  limpiarMaquinas();
- ultimo={fase:'horno',x:8,z:12,y:0,vy:0,mesh:null};
  construirPlaya();
+ ultimo={fase:'horno',x:8,z:12,y:0,vy:0,mesh:null};
  jugador.position.set(AIRE_INICIO.x,.8,AIRE_INICIO.z);yaw=0;pitch=-.2;
  document.getElementById('aguaCiudad').style.display='block';
  msg('🛸 El horno te dejó en una nave espacial estrellada, llena de 2.000.000 de granitos. Partes con las manos y $10.000. Espacio o SALTAR te sube al techo de vidrio, y otro salto te mete al agua. En la escotilla naranja, E te baja.');
@@ -3412,7 +3690,7 @@ function actualizarCiudad(dt){
   tragando+=dt;
   let velo=document.getElementById('trago');
   if(!enCiudad)velo.style.opacity=String(Math.min(1,tragando/1.05));
-  if(!enCiudad&&tragando>1.2)entrarCiudadHundida();
+  if(!enCiudad&&tragando>1.2)mostrarEleccionDestino();
   if(enCiudad){
    velo.style.opacity=String(Math.max(0,1-(tragando-1.2)/.7));
    if(tragando>2){tragando=0;velo.style.display='none';}
@@ -4029,7 +4307,7 @@ function empezar(clave,opts){
  if(enCiudad){
   ultimo={fase:'horno',x:8,z:12,y:0,vy:0,mesh:null};
  }else if(playaClave==='extrema'&&opts.datos&&opts.datos.ultimo&&opts.datos.ultimo.fase==='horno'&&!opts.datos.ciudad){
-  entrarCiudadHundida();
+  mostrarEleccionDestino();
  }else if(playaAvisada&&!(opts.datos&&opts.datos.ultimo&&opts.datos.ultimo.fase==='horno')){
   ultimo={fase:'horno',x:8,z:12,y:0,vy:0,mesh:null};
   llegarGente();
@@ -4444,7 +4722,7 @@ let reloj=new THREE.Clock(),paso=0,ultimaSalpicadura=0;
 function animar(){
  requestAnimationFrame(animar);
  sumarTiempoJuego();
- if(elMenu.style.display!=='none'){reloj.getDelta();return;}
+ if(elMenu.style.display!=='none'||destinoAbierto()){reloj.getDelta();return;}
  let dt=Math.min(.05,reloj.getDelta()),t=reloj.elapsedTime,k=Math.min(2,dt*60);
  actualizarCielo(dt);
  if(aguaUniforms){aguaUniforms.tiempo.value=t;aguaUniforms.ojo.value.copy(camera.position);}

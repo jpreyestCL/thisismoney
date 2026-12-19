@@ -793,6 +793,7 @@ function botarMundo(){
  if(ultimo&&ultimo.mesh){scene.remove(ultimo.mesh);ultimo.mesh=null;}
  ultimo=null;
  if(gentePlaya){scene.remove(gentePlaya);gentePlaya=null;}
+ if(flechasUltimo)flechasUltimo.visible=false;
 }
 
 function crearFarol(x,z){
@@ -2053,7 +2054,39 @@ function anunciarPlayaVacia(){
  msg('🏆 ¡PLAYA VACÍA en el día '+numeroDia+'! El último grano ya está en el horno.');
  guardarPartida();
 }
-let ultimo=null,gentePlaya=null,silbidoT=0;
+let ultimo=null,gentePlaya=null,silbidoT=0,flechasUltimo=null;
+function asegurarFlechasUltimo(){
+ if(flechasUltimo)return;
+ flechasUltimo=new THREE.Group();
+ scene.add(flechasUltimo);
+ let mat=new THREE.MeshBasicMaterial({color:0xfff3b0});
+ for(let i=0;i<7;i++){
+  let g=new THREE.Group();
+  let palo=new THREE.Mesh(new THREE.BoxGeometry(.22,.05,.85),mat);
+  palo.position.z=-.1;g.add(palo);
+  let punta=new THREE.Mesh(new THREE.ConeGeometry(.34,.55,3),mat);
+  punta.rotation.x=Math.PI/2;punta.position.z=.55;g.add(punta);
+  flechasUltimo.add(g);
+ }
+}
+function actualizarFlechasUltimo(){
+ let guia=ultimo&&(ultimo.fase==='cayendo'||ultimo.fase==='suelo');
+ if(!guia){if(flechasUltimo)flechasUltimo.visible=false;return;}
+ asegurarFlechasUltimo();
+ flechasUltimo.visible=true;
+ let dx=ultimo.x-jugador.position.x,dz=ultimo.z-jugador.position.z;
+ let dist=Math.hypot(dx,dz)||1;
+ let ang=Math.atan2(dx,dz);
+ for(let i=0;i<flechasUltimo.children.length;i++){
+  let f=flechasUltimo.children[i];
+  if(dist<2.4){f.visible=false;continue;}
+  let t=(i+1)/(flechasUltimo.children.length+1);
+  let x=jugador.position.x+dx*t,z=jugador.position.z+dz*t;
+  f.visible=true;
+  f.position.set(x,(sueloArena(x,z)||0)+.1,z);
+  f.rotation.y=ang;
+ }
+}
 function silbarGente(){
  try{
   let ctx=silbarGente.ctx||(silbarGente.ctx=new (window.AudioContext||window.webkitAudioContext)());
@@ -2134,6 +2167,7 @@ function llegarGente(){
  silbidoT=0;
 }
 function actualizarUltimo(dt){
+ actualizarFlechasUltimo();
  if(gentePlaya){
   silbidoT-=dt;
   if(silbidoT<=0){silbarGente();silbidoT=1.6+Math.random()*1.4;}

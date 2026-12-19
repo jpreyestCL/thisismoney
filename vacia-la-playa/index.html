@@ -105,7 +105,7 @@ let NIVELES={
  extrema:{nombre:"🔥 Playa EXTREMA",total:10000000,largo:360,ancho:168,maxMejora:11,suerteConchas:3.2}
 };
 let ROCAS_Z=-10,LIMITE_Z=-7.6;
-let nivel=NIVELES.chica,TOTAL=nivel.total,sacados=0,enMano=0,enBalde=0,enHorno=0,derritiendo=false,vidrio=0,plata=0;
+let nivel=NIVELES.chica,TOTAL=nivel.total,sacados=0,enMano=0,enBalde=0,enHorno=0,enCinta=0,derritiendo=false,vidrio=0,plata=0;
 let arenaMesh=null,arenaBase=null,arenaCentroZ=0,hoyos=[],hoyoProf={},modoJuego='';
 let arenaL=78,arenaA=52,arenaSegX=96,arenaSegZ=48;
 const FONDO_ARENA=4,PASO_POZO=1.65,SUBIDA_MAX=.46;
@@ -1114,6 +1114,7 @@ function crearMaquina(tipo){
  return g;
 }
 let maquinaArena=crearMaquina();
+maquinaArena.scale.setScalar(.68);
 maquinaArena.visible=false;scene.add(maquinaArena);
 let arenaFx=[];
 for(let i=0;i<14;i++){
@@ -1477,7 +1478,7 @@ function datosPartida(){
   x:jugador.position.x,z:jugador.position.z,yaw,pitch,horaDia,numeroDia,
   hoyos:serializarHoyos(),
   maquinas:maquinas.map(m=>({x:+m.x.toFixed(2),z:+m.z.toFixed(2),tipo:m.tipo||'maquina'})),
-  aspiraEnergia,aspiraRecarga
+  aspiraEnergia,aspiraRecarga,enCinta
  };
 }
 function guardarPartida(){
@@ -1493,7 +1494,7 @@ function cargarPartida(){
 }
 function aplicarDatos(d){
  plata=d.plata||0;vidrio=d.vidrio||0;
- enMano=d.enMano||0;enBalde=d.enBalde||0;enHorno=d.enHorno||0;sacados=d.sacados||0;
+ enMano=d.enMano||0;enBalde=d.enBalde||0;enHorno=d.enHorno||0;enCinta=d.enCinta||0;sacados=d.sacados||0;
  conchasGuardadas=(d.conchas&&d.conchas.length===5?d.conchas:[0,0,0,0,0]).slice();
  if(d.mejoras)mejoras.forEach((m,i)=>{if(d.mejoras[i]!=null)m.nivel=d.mejoras[i];});
  horaDia=d.horaDia==null?.34:d.horaDia;numeroDia=d.numeroDia||1;
@@ -1937,9 +1938,10 @@ function lanzarChupada(m){
  }
 }
 function actualizarCinta(dt){
- if(maquinas.length)asegurarGranosCinta();
+ vaciarCinta();
+ if(maquinas.length||enCinta>0)asegurarGranosCinta();
  if(!cintaGranos.length)return;
- let anda=maquinas.length>0&&elMenu.style.display==='none';
+ let anda=enCinta>0&&elMenu.style.display==='none';
  for(let i=0;i<cintaGranos.length;i++){
   let g=cintaGranos[i];
   g.m.visible=anda;
@@ -1993,8 +1995,8 @@ function seguirMaquina(){
  let on=!!siguienteTipoLibre()&&elMenu.style.display==='none';
  maquinaArena.visible=on;
  if(!on)return;
- let destX=jugador.position.x-Math.sin(yaw)*7+Math.cos(yaw)*3.4;
- let destZ=jugador.position.z-Math.cos(yaw)*7-Math.sin(yaw)*3.4;
+ let destX=jugador.position.x-Math.sin(yaw)*5.2+Math.cos(yaw)*2.4;
+ let destZ=jugador.position.z-Math.cos(yaw)*5.2-Math.sin(yaw)*2.4;
  maquinaArena.position.x+=(destX-maquinaArena.position.x)*.1;
  maquinaArena.position.z+=(destZ-maquinaArena.position.z)*.1;
  maquinaArena.position.y=Math.max(0,sueloEn(maquinaArena.position.x,maquinaArena.position.z));
@@ -2076,13 +2078,9 @@ function actualizarMaquinas(dt){
  for(let i=0;i<maquinas.length;i++){
   let m=maquinas[i];
   let f=FICHA_MAQUINA[m.tipo]||FICHA_MAQUINA.maquina;
-  if(enHorno>=capacidadHorno){
-   if(ahora-avisoMaquina>5){avisoMaquina=ahora;msg('🔥 El horno está lleno. Las máquinas esperan.');}
-   continue;
-  }
   if(sacados>=TOTAL)continue;
   let ritmo=ritmoTipo(m.tipo,nivelDe(m.tipo));
-  let n=Math.min(Math.max(1,Math.round(ritmo*paso)),capacidadHorno-enHorno,TOTAL-sacados);
+  let n=Math.min(Math.max(1,Math.round(ritmo*paso)),TOTAL-sacados);
   if(n<=0)continue;
   let cuanto=Math.min(.48,Math.max(.06,n*f.hoyo));
   if(m.cavaX==null){let sitio=siguienteSitio();m.cavaX=sitio.x;m.cavaZ=sitio.z;}
@@ -2095,12 +2093,20 @@ function actualizarMaquinas(dt){
    if(ahora-m.aviso>8){m.aviso=ahora;msg(f.emoji+' Esa '+f.nombre.toLowerCase()+' llegó al fondo de la arena en ese lado.');}
    continue;
   }
-  enHorno+=n;sacados+=n;
+  sacados+=n;enCinta+=n;
   lanzarChupada(m);
   if(Math.random()<.25)lanzarArenaFx(m.cavaX,m.cavaZ,.15);
-  if(!derritiendo)derretir();
   actualizar();
  }
+ vaciarCinta();
+}
+function vaciarCinta(){
+ if(enCinta<=0||derritiendo)return;
+ let cupo=Math.max(0,capacidadHorno-enHorno);
+ if(cupo<=0)return;
+ let n=Math.min(enCinta,cupo);
+ enCinta-=n;enHorno+=n;
+ if(!derritiendo)derretir();
 }
 function elegirModo(m){
  modoJuego=m;
@@ -2134,7 +2140,7 @@ function empezar(clave,opts){
    pintarPlayas();return;
   }
   reanudar=clave===playaClave&&sacados>0&&sacados<TOTAL;
-  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;}
+  if(!reanudar){sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;}
   else maquinasPos=maquinas.map(m=>({x:m.x,z:m.z}));
   playaClave=clave;nivel=NIVELES[clave];TOTAL=nivel.total;
  }
@@ -2427,6 +2433,7 @@ function derretir(){
   clearInterval(humoInt);
   let hechos=enHorno;enHorno=0;vidrio+=hechos;derritiendo=false;
   msg('🍾 ¡'+fmt(hechos)+' granito(s) ahora son VIDRIO! Véndelo 💵');
+  vaciarCinta();
   actualizar();
  },tiempoDerretir);
 }

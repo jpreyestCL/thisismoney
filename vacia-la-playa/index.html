@@ -2073,7 +2073,10 @@ function arrastrarAspiradora(){
  let destZ=jugador.position.z-Math.cos(yaw)*1.2-Math.sin(yaw)*1.15;
  aspiraCuerpo.position.x+=(destX-aspiraCuerpo.position.x)*.08;
  aspiraCuerpo.position.z+=(destZ-aspiraCuerpo.position.z)*.08;
- aspiraCuerpo.position.y=Math.abs(Math.sin(paso))*.04+(chupando?Math.sin(performance.now()*.04)*.02:0);
+ let puenteMaleta=alturaPuente(aspiraCuerpo.position.x,aspiraCuerpo.position.z);
+ let pisoMaleta=puenteMaleta!=null?puenteMaleta:(sueloArena(aspiraCuerpo.position.x,aspiraCuerpo.position.z)||0);
+ let altoMaleta=pisoMaleta+Math.abs(Math.sin(paso))*.04+(chupando?Math.sin(performance.now()*.04)*.02:0);
+ aspiraCuerpo.position.y=altoMaleta;
  aspiraCuerpo.rotation.y=yaw;
  let vent=aspiraCuerpo.getObjectByName('ventilador'),aspa=aspiraCuerpo.getObjectByName('aspa'),luz=aspiraCuerpo.getObjectByName('luzAspira');
  if(vent)vent.rotation.x+=chupando?.55:.04;
@@ -2083,8 +2086,8 @@ function arrastrarAspiradora(){
   else if(chupando){luz.material.color.set(0x38bdf8);luz.material.emissive.set(0x0ea5e9);}
   else{luz.material.color.set(0x22c55e);luz.material.emissive.set(0x16a34a);}
  }
- _aspira.set(aspiraCuerpo.position.x,.52,aspiraCuerpo.position.z);
- _manoMundo.set(jugador.position.x-Math.sin(yaw)*.25,1.12,jugador.position.z-Math.cos(yaw)*.25);
+ _aspira.set(aspiraCuerpo.position.x,aspiraCuerpo.position.y+.52,aspiraCuerpo.position.z);
+ _manoMundo.set(jugador.position.x-Math.sin(yaw)*.25,jugador.position.y+.8,jugador.position.z-Math.cos(yaw)*.25);
  for(let i=0;i<manguera.length;i++){
   let u=(i+1)/(manguera.length+1);
   manguera[i].position.lerpVectors(_aspira,_manoMundo,u);

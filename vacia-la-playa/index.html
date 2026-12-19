@@ -2285,6 +2285,25 @@ function volumenDeGranos(granos){
  if(!arenaLleno||!TOTAL)return 0;
  return Math.max(0,granos)*arenaLleno/TOTAL;
 }
+function medidaHoyo(granos){
+ let g=Math.max(1,granos||1);
+ // 1 grano: marca chica. 7 granos de la pala nivel 2: un hoyo corto, no un pozo.
+ let radio=Math.min(1.7,.24+Math.sqrt(g)*.08);
+ let hondo=Math.min(.62,.028+Math.sqrt(g)*.024);
+ return {radio:radio,hondo:hondo};
+}
+function bajarVertice(pos,col,i,quita){
+ if(quita<=0.0004)return 0;
+ let z=pos.getZ(i),minZ=arenaBase[i]-FONDO_ARENA;
+ let real=Math.min(quita,Math.max(0,z-minZ));
+ if(real<=0.0004)return 0;
+ let nz=z-real;
+ pos.setZ(i,nz);
+ if(arenaLleno>1)arenaSuma=Math.max(0,arenaSuma-real);
+ pintarArenaCavada(col,i,arenaBase[i]-nz);
+ anotarHoyo(i,nz);
+ return real;
+}
 function sacarArenaGranos(cx,cz,granos){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
  let falta=volumenDeGranos(granos);
@@ -2293,7 +2312,9 @@ function sacarArenaGranos(cx,cz,granos){
  let col=arenaMesh.geometry.attributes.color;
  let c=localArena(cx,cz);
  let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ;
- let alcance=Math.max(3.2,Math.sqrt(Math.max(1,granos))*0.08);
+ let medida=medidaHoyo(granos);
+ let radio=Math.max(medida.radio,Math.max(pasoX,pasoY)*.72);
+ let alcance=Math.max(radio,10);
  let ix0=Math.max(0,Math.floor((c.lx-alcance+arenaL/2)/pasoX));
  let ix1=Math.min(arenaSegX,Math.ceil((c.lx+alcance+arenaL/2)/pasoX));
  let iy0=Math.max(0,Math.floor((c.ly-alcance+arenaA/2)/pasoY));
@@ -2306,27 +2327,28 @@ function sacarArenaGranos(cx,cz,granos){
   }
  }
  orden.sort((a,b)=>a.d-b.d);
- let tope=granos<=1?0.035:Math.min(.28,.035+Math.sqrt(granos)*.012);
  let bajo=0,n=0,sacado=0;
- for(let paso=0;paso<2&&falta>1e-7;paso++){
-  let limite=paso===0?tope:FONDO_ARENA;
+ for(let k=0;k<orden.length&&falta>1e-7;k++){
+  if(orden[k].d>radio)break;
+  let i=orden[k].i;
+  let t=1-orden[k].d/radio;
+  let tope=medida.hondo*t*t;
+  let ya=arenaBase[i]-pos.getZ(i);
+  let puede=Math.min(falta,Math.max(0,tope-Math.max(0,ya-0)));
+  // El hoyo visible no pasa de su hondura. Lo que falta se reparte después, casi sin verse.
+  let quita=bajarVertice(pos,col,i,puede);
+  if(quita>0){falta-=quita;sacado+=quita;bajo=Math.max(bajo,quita);n++;}
+ }
+ if(falta>1e-7){
   for(let k=0;k<orden.length&&falta>1e-7;k++){
-   let i=orden[k].i;
-   let z=pos.getZ(i);
-   let minZ=arenaBase[i]-FONDO_ARENA;
-   let queda=z-minZ;
-   if(queda<=0.0004)continue;
-   let ya=arenaBase[i]-z;
-   let puede=Math.min(queda,Math.max(0,limite-ya));
-   if(puede<=0.0004)continue;
-   let quita=Math.min(puede,falta);
-   let nz=z-quita;
-   pos.setZ(i,nz);
-   falta-=quita;sacado+=quita;
-   if(arenaLleno>1)arenaSuma=Math.max(0,arenaSuma-quita);
-   pintarArenaCavada(col,i,arenaBase[i]-nz);
-   anotarHoyo(i,nz);
-   bajo=Math.max(bajo,quita);n++;
+   let quita=bajarVertice(pos,col,orden[k].i,Math.min(falta,.012));
+   if(quita>0){falta-=quita;sacado+=quita;n++;}
+  }
+ }
+ if(falta>1e-7){
+  for(let k=0;k<orden.length&&falta>1e-7;k++){
+   let quita=bajarVertice(pos,col,orden[k].i,falta);
+   if(quita>0){falta-=quita;sacado+=quita;bajo=Math.max(bajo,quita);n++;}
   }
  }
  if(n){pos.needsUpdate=true;col.needsUpdate=true;arenaMesh.geometry.computeVertexNormals();}

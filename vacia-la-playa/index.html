@@ -260,19 +260,30 @@ let puedoAgarrar=1,capacidadCarga=1,tieneBalde=false,capacidadBalde=0,capacidadH
 const ASPIRA_USO=20,ASPIRA_RECARGA=10;
 let aspiraEnergia=ASPIRA_USO,aspiraRecarga=0,chupando=false,aspiraApretado=false,aspiraAcum=0,avisoAspira=0,capacidadAspira=0,ritmoAspira=0;
 function palaLista(){return nivelDe('pala')>0;}
+function aspiraLista(){return palaLista()&&nivelDe('aspiradora')>0&&aspiraRecarga<=0;}
 function modoCarga(){
  // Sin la pala comprada se cava con la mano: un grano. La aspiradora y la pala de metal no cuentan.
  if(!palaLista())return 'mano';
- if(nivelDe('aspiradora')>0)return 'aspira';
+ // Mientras la aspiradora se recarga, el clic vuelve a ser la pala.
+ if(aspiraLista())return 'aspira';
  if(nivelDe('palaMetal')>0)return 'metal';
  return 'pala';
+}
+function granosPorClic(){
+ if(!palaLista())return 1;
+ if(aspiraLista())return ritmoAspira;
+ if(nivelDe('palaMetal')>0)return poderMetalDe(nivelDe('palaMetal'));
+ return poderPalaDe(nivelDe('pala'));
 }
 function recalcular(){
  tieneBalde=nivelDe('balde')>0;capacidadBalde=capacidadBaldeDe(nivelDe('balde'));
  capacidadAspira=capacidadAspiraDe(nivelDe('aspiradora'));ritmoAspira=ritmoAspiraDe(nivelDe('aspiradora'));
  let modo=modoCarga();
- if(modo==='aspira'){puedoAgarrar=ritmoAspira;capacidadCarga=capacidadAspira;}
- else if(modo==='metal'){puedoAgarrar=poderMetalDe(nivelDe('palaMetal'));capacidadCarga=puedoAgarrar;}
+ if(palaLista()&&nivelDe('aspiradora')>0){
+  // La bolsa sigue siendo la de la aspiradora. El clic, mientras se recarga, es de la pala.
+  capacidadCarga=capacidadAspira;
+  puedoAgarrar=granosPorClic();
+ }else if(modo==='metal'){puedoAgarrar=poderMetalDe(nivelDe('palaMetal'));capacidadCarga=puedoAgarrar;}
  else if(modo==='pala'){puedoAgarrar=poderPalaDe(nivelDe('pala'));capacidadCarga=puedoAgarrar;}
  else{puedoAgarrar=1;capacidadCarga=capacidadManoDe(nivelDe('guantes'));}
  capacidadHorno=capacidadHornoDe(nivelDe('horno'));tiempoDerretir=tiempoDe(nivelDe('rapido'));
@@ -1327,7 +1338,7 @@ function actualizarVisuales(){
   palaFP.userData.matPala.metalness=metal?.88:.22;
   palaFP.userData.matPala.roughness=metal?.24:.32;
   if(metal)palaFP.userData.matPala.color.set(np>=6?0xf8fafc:0xc5ced8);}
- let aspiraOn=nivelDe('aspiradora')>0;
+ let aspiraOn=aspiraLista();
  palaFP.visible=!aspiraOn&&nivelDe('pala')>0;
  palaMetalFP.visible=!aspiraOn&&nivelDe('palaMetal')>0;
  maquinaArena.visible=false;
@@ -2044,7 +2055,7 @@ function actualizarAspira(dt){
  if(aspiraRecarga>0){
   aspiraRecarga=Math.max(0,aspiraRecarga-real);
   chupando=false;chorroAsp.visible=false;chorroAsp.material.opacity=0;
-  if(aspiraRecarga<=0){aspiraEnergia=ASPIRA_USO;msg('🔋 ¡Aspiradora recargada! Mantén clic para chupar.');}
+  if(aspiraRecarga<=0){aspiraEnergia=ASPIRA_USO;msg('🔋 ¡Aspiradora recargada! Mantén clic para chupar.');actualizarVisuales();actualizarBoton(true);}
   pintarEnergiaAspira();
   actualizarSuccionFx(dt);
   return;
@@ -2075,7 +2086,8 @@ function actualizarAspira(dt){
    actualizar();
    if(aspiraEnergia<=0){
     chupando=false;aspiraRecarga=ASPIRA_RECARGA;chorroAsp.visible=false;chorroAsp.material.opacity=0;
-    msg('🔋 Se acabó la energía. La aspiradora se recarga en 10 segundos.');
+    actualizarVisuales();actualizarBoton(true);
+    msg('🔋 Se acabó la energía. Mientras se recarga, cava con la pala.');
    }
   }
  }else{
@@ -3008,7 +3020,7 @@ function engancharRaton(){
    return;
   }
   if(modoJuego!=='pc')return;
-  if(palaLista()&&nivelDe('aspiradora')>0&&aspiraRecarga<=0){aspiraApretado=true;empezarChupar();}
+  if(aspiraLista()){aspiraApretado=true;empezarChupar();}
   else cavarConClic();
  });
  addEventListener('mouseup',e=>{if(e.button===0)soltarAspira();});
@@ -3042,11 +3054,11 @@ function actualizarBoton(forzar){
  let z=zonaActual();
  if(!forzar&&z===zonaVista)return;
  zonaVista=z;
- if(modoJuego==='pc')elAccion.innerHTML=(palaLista()&&nivelDe('aspiradora')>0?'🧹<br>CHUPAR':(nivelDe('pala')>0?'🪏':'✋')+'<br>CAVAR');
+ if(modoJuego==='pc')elAccion.innerHTML=(aspiraLista()?'🧹<br>CHUPAR':(nivelDe('pala')>0?'🪏':'✋')+'<br>CAVAR');
  else if(z==='horno')elAccion.innerHTML='🔥<br>ECHAR AL<br>HORNO';
  else if(z==='balde')elAccion.innerHTML='🪣<br>ECHAR AL<br>BALDE';
- else if(palaLista()&&nivelDe('aspiradora')>0)elAccion.innerHTML='🧹<br>CHUPAR';
- else elAccion.innerHTML=(nivelDe('pala')>0?'🪏':'✋')+'<br>AGARRAR';
+ else if(aspiraLista())elAccion.innerHTML='🧹<br>CHUPAR';
+ else elAccion.innerHTML=(nivelDe('palaMetal')>0?'⛏️':nivelDe('pala')>0?'🪏':'✋')+'<br>AGARRAR';
 }
 let cavando=0,avisoRocas=0,avisoPared=0;
 function manoLlena(){
@@ -3059,10 +3071,10 @@ function manoLlena(){
 }
 function cavarConClic(){
  if(recogerUltimoMano()){actualizar();return;}
- if(palaLista()&&nivelDe('aspiradora')>0&&aspiraRecarga<=0){empezarChupar();return;}
+ if(aspiraLista()){empezarChupar();return;}
  if(manoLlena())return;
  cavando=1;
- let n=Math.min(puedoAgarrar,capacidadCarga-enMano,granosQueQuedan());
+ let n=Math.min(granosPorClic(),capacidadCarga-enMano,granosQueQuedan());
  if(modoCarga()==='mano')n=Math.min(n,1);
  if(n<=0){manoLlena();return;}
  enMano+=n;
@@ -3108,7 +3120,7 @@ function dejarEnHorno(){
 }
 let aspiraBoton=false;
 elAccion.addEventListener('pointerdown',e=>{
- if(zonaActual()!=='playa'||!palaLista()||nivelDe('aspiradora')<=0)return;
+ if(zonaActual()!=='playa'||!aspiraLista())return;
  aspiraBoton=true;aspiraApretado=true;empezarChupar();
 });
 function soltarAspiraBoton(){if(!aspiraBoton)return;aspiraBoton=false;soltarAspira();}
@@ -3116,7 +3128,7 @@ elAccion.addEventListener('pointerup',soltarAspiraBoton);
 elAccion.addEventListener('pointercancel',soltarAspiraBoton);
 elAccion.addEventListener('click',()=>{
  if(aspiraBoton)return;
- if(palaLista()&&nivelDe('aspiradora')>0&&aspiraRecarga<=0&&(modoJuego==='pc'||zonaActual()==='playa'))return;
+ if(aspiraLista()&&(modoJuego==='pc'||zonaActual()==='playa'))return;
  if(modoJuego==='pc'){cavarConClic();return;}
  let z=zonaActual();
  if(z==='playa'){

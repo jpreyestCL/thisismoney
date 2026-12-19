@@ -1414,24 +1414,59 @@ function construirPlaya(){
  let L=nivel.largo,A=nivel.ancho,arenaAtras=ROCAS_Z+A;
  aguaUniforms={tiempo:{value:0},dirSol:{value:new THREE.Vector3(0,1,-1)},
   colorSol:{value:new THREE.Color(0xffe9a8)},colorCielo:{value:new THREE.Color(0xcfeeff)},
-  colorProfundo:{value:new THREE.Color(0x045a8a)},colorBajo:{value:new THREE.Color(0x12b5d9)}};
- let mar=new THREE.Mesh(new THREE.PlaneGeometry(L+160,90,110,44),new THREE.ShaderMaterial({
-  transparent:true,uniforms:aguaUniforms,
-  vertexShader:'uniform float tiempo;varying vec3 vPos;varying vec3 vNormal;'+
-   'float ola(vec2 p){return sin(p.x*0.32+tiempo*1.7)*0.16+sin(p.y*0.55-tiempo*2.6)*0.24+sin((p.x+p.y)*0.18+tiempo*1.1)*0.13;}'+
-   'void main(){vec3 pos=position;float h=ola(pos.xy);pos.z+=h;float e=0.65;'+
-   'vNormal=normalize(vec3(-(ola(pos.xy+vec2(e,0.0))-h)/e,-(ola(pos.xy+vec2(0.0,e))-h)/e,1.0));'+
-   'vec4 wp=modelMatrix*vec4(pos,1.0);vPos=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}',
-  fragmentShader:'uniform float tiempo;uniform vec3 dirSol;uniform vec3 colorSol;uniform vec3 colorCielo;'+
-   'uniform vec3 colorProfundo;uniform vec3 colorBajo;varying vec3 vPos;varying vec3 vNormal;'+
-   'void main(){vec3 n=normalize(vec3(vNormal.x,vNormal.z,vNormal.y));'+
-   'float r=max(dot(reflect(-normalize(dirSol),n),vec3(0.0,0.35,0.94)),0.0);'+
-   'float espuma=smoothstep(0.34,0.52,sin(vPos.z*1.35-tiempo*3.0+sin(vPos.x*0.7)*1.4)*0.5+0.5);'+
-   'vec3 col=mix(colorBajo,colorProfundo,clamp((-vPos.z-10.0)/55.0,0.0,1.0));'+
-   'col=mix(col,colorCielo,0.34);col+=colorSol*(pow(r,90.0)*0.85+pow(r,420.0)*2.2);'+
-   'col=mix(col,vec3(1.0),espuma*0.28);gl_FragColor=vec4(col,0.94);}'
- }));
- mar.rotation.x=-Math.PI/2;mar.position.set(0,.08,ROCAS_Z-46);mundo.add(mar);
+  colorProfundo:{value:new THREE.Color(0x045f8c)},colorBajo:{value:new THREE.Color(0x149fbe)},
+  centro:{value:new THREE.Vector2(0,ROCAS_Z+A/2)},mitad:{value:new THREE.Vector2(L/2,A/2)},
+  ojo:{value:new THREE.Vector3()}};
+ let matMar=new THREE.ShaderMaterial({
+  transparent:true,fog:false,uniforms:aguaUniforms,
+  vertexShader:[
+   'uniform float tiempo;varying vec3 vPos;varying vec3 vNormal;varying float vOla;',
+   'float ola(vec2 p){',
+   ' float h=sin(p.x*0.21+tiempo*1.15)*0.22;',
+   ' h+=sin(p.y*0.27-tiempo*1.55)*0.18;',
+   ' h+=sin((p.x*0.62+p.y*0.38)+tiempo*2.05)*0.11;',
+   ' h+=sin((p.x*1.35-p.y*0.9)-tiempo*2.7)*0.055;',
+   ' h+=sin(p.x*2.4+p.y*1.7+tiempo*3.3)*0.025;',
+   ' return h;}',
+   'void main(){vec3 pos=position;vec4 base=modelMatrix*vec4(pos,1.0);float h=ola(base.xz);pos.z+=h;vOla=h;float e=0.55;',
+   'vNormal=normalize(vec3(-(ola(base.xz+vec2(e,0.0))-h)/e,-(ola(base.xz+vec2(0.0,e))-h)/e,1.0));',
+   'vec4 wp=modelMatrix*vec4(pos,1.0);vPos=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}'
+  ].join(''),
+  fragmentShader:[
+   'uniform float tiempo;uniform vec3 dirSol;uniform vec3 colorSol;uniform vec3 colorCielo;',
+   'uniform vec3 colorProfundo;uniform vec3 colorBajo;uniform vec2 centro;uniform vec2 mitad;uniform vec3 ojo;',
+   'varying vec3 vPos;varying vec3 vNormal;varying float vOla;',
+   'float fueraPlaya(vec2 p){',
+   ' vec2 d=abs(p-centro)-mitad;',
+   ' return length(max(d,0.0))+min(max(d.x,d.y),0.0);}',
+   'void main(){',
+   ' vec3 n=normalize(vec3(vNormal.x,vNormal.z,vNormal.y));',
+   ' vec3 vista=normalize(ojo-vPos);',
+   ' float fres=pow(1.0-max(dot(n,vista),0.0),3.2);',
+   ' float lejos=clamp(fueraPlaya(vPos.xz)/42.0,0.0,1.0);',
+   ' float orilla=1.0-smoothstep(0.3,8.0,fueraPlaya(vPos.xz));',
+   ' vec3 col=mix(colorBajo,colorProfundo,smoothstep(0.0,1.0,lejos));',
+   ' col*=0.82+0.28*smoothstep(-0.22,0.3,vOla);',
+   ' col=mix(col,colorCielo,0.06+fres*0.14);',
+   ' float brillo=max(dot(reflect(-normalize(dirSol),n),vista),0.0);',
+   ' col+=colorSol*(pow(brillo,80.0)*0.7+pow(brillo,320.0)*1.6);',
+   ' float olaEspuma=smoothstep(0.18,0.36,vOla);',
+   ' float cinta=smoothstep(0.38,0.74,sin(fueraPlaya(vPos.xz)*1.25-tiempo*2.4+sin(vPos.x*0.35+vPos.z*0.28)*1.6)*0.5+0.5);',
+   ' float espuma=max(orilla*cinta,olaEspuma*0.45*orilla);',
+   ' col=mix(col,vec3(0.9,0.97,1.0),espuma*0.78);',
+   ' float alfa=mix(0.9,0.98,lejos);',
+   ' gl_FragColor=vec4(col,alfa);}'
+  ].join('')
+ });
+ function ponerMar(w,d,sx,sz,x,z){
+  let trozo=new THREE.Mesh(new THREE.PlaneGeometry(w,d,sx,sz),matMar);
+  trozo.rotation.x=-Math.PI/2;trozo.position.set(x,.02,z);mundo.add(trozo);
+ }
+ let margen=130;
+ ponerMar(L+margen*2,margen,140,48,0,ROCAS_Z-margen/2);
+ ponerMar(L+margen*2,margen,140,48,0,arenaAtras+margen/2);
+ ponerMar(margen,A,48,90,-L/2-margen/2,ROCAS_Z+A/2);
+ ponerMar(margen,A,48,90,L/2+margen/2,ROCAS_Z+A/2);
  let segX=Math.min(180,Math.max(96,Math.round(L*1.05)));
  let segZ=Math.min(110,Math.max(48,Math.round(A)));
  let arenaGeo=new THREE.PlaneGeometry(L,A,segX,segZ);
@@ -1556,7 +1591,7 @@ function construirPlaya(){
  }
  for(let x=-L/2-5;x<=L/2+5;x+=1.95){
   for(let fila=0;fila<2;fila++){
-   let r=1.25+Math.random()*1.25;
+   let r=1.12+Math.random()*1.12;
    let rx=Math.random()*3, ry=Math.random()*3, rz=Math.random()*3;
    let px=x+(Math.random()-.5)*.7+fila*.95;
    let pz=ROCAS_Z-fila*2.4+(Math.random()-.5)*.6;
@@ -1570,8 +1605,15 @@ function construirPlaya(){
   for(let z=ROCAS_Z;z<arenaAtras;z+=3.4){
    let r=1.5+Math.random()*1.1;
    agregarRoca(x,r*.42,z,Math.random()*3,Math.random()*3,0,r,r,r);
+   if(Math.random()<.55)agregarEspuma(x+(x<0?-r*.7:r*.7),.14,z,r*1.15,r*.18,r*1.15);
   }
  });
+ for(let x=-L/2-2;x<=L/2+2;x+=2.15){
+  let r=1.15+Math.random()*1.05;
+  let pz=arenaAtras+1.7+(Math.random()-.5)*.5;
+  agregarRoca(x+(Math.random()-.5)*.6,r*.4,pz,Math.random()*3,Math.random()*3,Math.random()*3,r,r*(.82+Math.random()*.3),r);
+  if(Math.random()<.6)agregarEspuma(x,.14,pz+r*.8,r*1.2,r*.18,r*1.2);
+ }
  for(let i=0;i<L/8;i++){
   let r=1.7+Math.random()*2.4;
    let px=-L/2+Math.random()*L, pz=ROCAS_Z-9-Math.random()*28;
@@ -2365,11 +2407,7 @@ function medirArenaSuma(){
 }
 function soloQuedaPolvo(){
  if(!arenaMesh||!arenaBase)return false;
- let pos=arenaMesh.geometry.attributes.position,max=0;
- for(let i=0;i<pos.count;i++){
-  let queda=pos.getZ(i)-(arenaBase[i]-FONDO_ARENA);
-  if(queda>max)max=queda;
- }
+ let max=quedaArenaMax();
  if(max<=0.06)return true;
  let g=granosEnArena();
  return g>0&&g<=Math.max(2500,Math.round(TOTAL*0.012))&&max<=0.12;
@@ -2392,7 +2430,16 @@ function granosEnArena(){
  if(!arenaLleno)return Math.max(0,TOTAL-sacados);
  return Math.max(0,Math.round(TOTAL*arenaSuma/arenaLleno));
 }
-function arenaVacia(){return !!(arenaMesh&&arenaLleno>1&&arenaSuma<=arenaMesh.geometry.attributes.position.count*0.03);}
+function quedaArenaMax(){
+ if(!arenaMesh||!arenaBase)return 0;
+ let pos=arenaMesh.geometry.attributes.position,max=0;
+ for(let i=0;i<pos.count;i++){
+  let queda=pos.getZ(i)-(arenaBase[i]-FONDO_ARENA);
+  if(queda>max)max=queda;
+ }
+ return max;
+}
+function arenaVacia(){return !arenaMesh||!arenaBase||quedaArenaMax()<=0.0004;}
 function granosQueQuedan(){
  let g=granosEnArena();
  if(ultimo&&ultimo.fase!=='horno')return Math.max(1,g);
@@ -2741,7 +2788,7 @@ let sitioMaquina=0,seguidoraChupa=false;
 let seguidoraEstado={x:0,z:0,tipo:'retro',mesh:null,aviso:0,cavaX:null,cavaZ:null,chupando:false};
 function tieneArena(x,z){
  if(!arenaBase)return false;
- return zEn(x,z)>baseEn(x,z)-FONDO_ARENA+.07;
+ return zEn(x,z)>baseEn(x,z)-FONDO_ARENA+.045;
 }
 function siguienteSitio(){
  let L=nivel.largo,A=nivel.ancho,paso=2.15;
@@ -2764,8 +2811,8 @@ function sitioRestante(){
  if(s)return s;
  if(!arenaMesh||!arenaBase)return null;
  let pos=arenaMesh.geometry.attributes.position;
- for(let i=0;i<pos.count;i+=4){
-  if(pos.getZ(i)<=arenaBase[i]-FONDO_ARENA+.07)continue;
+ for(let i=0;i<pos.count;i++){
+  if(pos.getZ(i)<=arenaBase[i]-FONDO_ARENA+.045)continue;
   return {x:pos.getX(i),z:arenaCentroZ-pos.getY(i)};
  }
  return null;
@@ -2984,7 +3031,7 @@ function empezar(clave,opts){
  construirPlaya();
  montarMaquinas();
  colocarMaquinasCompradas();
- if(opts.datos&&(opts.datos.playaAvisada||opts.datos.sacados>=TOTAL||(opts.datos.ultimo&&opts.datos.ultimo.fase==='horno')||soloQuedaPolvo()||granosEnArena()<=Math.round(TOTAL*0.0075))){
+ if(opts.datos&&(opts.datos.playaAvisada||opts.datos.sacados>=TOTAL||(opts.datos.ultimo&&opts.datos.ultimo.fase==='horno')||soloQuedaPolvo())){
   vaciarArenaDelTodo();
   playaAvisada=true;
  }
@@ -3379,7 +3426,7 @@ function animar(){
  if(elMenu.style.display!=='none'){reloj.getDelta();return;}
  let dt=Math.min(.05,reloj.getDelta()),t=reloj.elapsedTime,k=Math.min(2,dt*60);
  actualizarCielo(dt);
- if(aguaUniforms)aguaUniforms.tiempo.value=t;
+ if(aguaUniforms){aguaUniforms.tiempo.value=t;aguaUniforms.ojo.value.copy(camera.position);}
  actualizarEspumas(t);
  actualizarPalmas(t);
  actualizarConchas(dt,t);

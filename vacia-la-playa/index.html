@@ -55,7 +55,7 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <h1>🏖️ VACÍA LA PLAYA 3D</h1>
 <p>✨ GRÁFICOS ULTRA ✨ 🌅 Día y noche 🌙<br>🪨 Las rocas son tu límite • 🐚 ¡Busca conchas!</p>
 <div id="eligeModo">
-<button class="nivel" id="modoPc" onclick="elegirModo('pc')">💻 COMPUTADOR<small>WASD camina • Flechas mueven la cámara • Espacio salta • Clic cava • Mantén clic para chupar • E deja en el horno • C coloca una máquina en el cemento</small></button>
+<button class="nivel" id="modoPc" onclick="elegirModo('pc')">💻 COMPUTADOR<small>WASD camina • Flechas mueven la cámara • Espacio salta • Clic cava • Mantén clic para chupar • E deja en el horno • las máquinas aparecen en el puente</small></button>
 <button class="nivel" id="modoCel" onclick="elegirModo('celular')">📱 CELULAR<small>Joystick para caminar • Arrastra para mirar • Botón para cavar • Mantén para chupar</small></button>
 </div>
 <div id="eligePlaya">
@@ -202,7 +202,7 @@ function tiposMaquina(){return ['maquina','retro','cargador','topadora'];}
 function ritmoTipo(id,n){let f=FICHA_MAQUINA[id];return !f||n<=0?0:Math.round(f.base*Math.pow(f.mul,n-1));}
 function ritmoMaquinaDe(n){return ritmoTipo('maquina',n);}
 function descAuto(id,n){
- if(n===0)return 'Automática. Con C en el puente, detrás de las rocas. Chupa arena y la cinta la lleva al horno';
+ if(n===0)return 'Al comprarla aparece en el puente, detrás de las rocas. Chupa arena y la cinta la lleva al horno';
  return 'Colocas '+n+' • chupa '+fmt(ritmoTipo(id,n))+' granitos/s y la cinta los lleva al horno';
 }
 function sigAuto(id,n){return n+' • chupa '+fmt(ritmoTipo(id,n))+'/s hacia la cinta';}
@@ -2726,6 +2726,27 @@ function montarMaquinas(){
  }
  maquinasPos=maquinas.map(m=>({x:m.x,z:m.z,tipo:m.tipo}));
 }
+function puestoLibreMaquina(){
+ let puestos=puestosCemento();
+ for(let i=0;i<puestos.length;i++){
+  if(maquinas.some(m=>Math.hypot(m.x-puestos[i].x,m.z-puestos[i].z)<3))continue;
+  return puestos[i];
+ }
+ return null;
+}
+function colocarMaquinasCompradas(){
+ // Las que ya compraste aparecen solas en el cemento del puente.
+ let ids=tiposMaquina();
+ for(let t=0;t<ids.length;t++){
+  let tipo=ids[t];
+  while(colocadasDe(tipo)<nivelDe(tipo)){
+   let puesto=puestoLibreMaquina();
+   if(!puesto)break;
+   ponerMaquinaEn(puesto,tipo);
+  }
+ }
+ maquinasPos=maquinas.map(m=>({x:m.x,z:m.z,tipo:m.tipo}));
+}
 function colocarMaquina(){
  if(elMenu.style.display!=='none')return;
  if(!tiposMaquina().some(id=>nivelDe(id)>0)){
@@ -2863,6 +2884,7 @@ function empezar(clave,opts){
  let px=jugador.position.x,pz=jugador.position.z,pyaw=yaw,ppitch=pitch;
  construirPlaya();
  montarMaquinas();
+ colocarMaquinasCompradas();
  if(opts.datos&&(opts.datos.playaAvisada||opts.datos.sacados>=TOTAL||(opts.datos.ultimo&&opts.datos.ultimo.fase==='horno')||soloQuedaPolvo()||granosEnArena()<=Math.round(TOTAL*0.0075))){
   vaciarArenaDelTodo();
   playaAvisada=true;
@@ -3207,7 +3229,12 @@ function crearTienda(){
   b.onclick=()=>{
    if(motivoCandado(m)||m.nivel>=nivel.maxMejora||plata<costoDe(m))return;
    plata-=costoDe(m);m.nivel++;recalcular();actualizarVisuales();
-   msg(m.nivel>=11?'👑 ¡¡'+m.nombre+' NIVEL 11!!':'⬆️ ¡'+m.nombre+' NIVEL '+m.nivel+'!');
+   if(FICHA_MAQUINA[m.id]){
+    let antes=maquinas.length;
+    colocarMaquinasCompradas();
+    guardarPartida();
+    msg(maquinas.length>antes?m.nombre+' ya está en el puente, detrás de las rocas, chupando arena.':(m.nivel>=11?'👑 ¡¡'+m.nombre+' NIVEL 11!!':'⬆️ ¡'+m.nombre+' NIVEL '+m.nivel+'!'));
+   }else msg(m.nivel>=11?'👑 ¡¡'+m.nombre+' NIVEL 11!!':'⬆️ ¡'+m.nombre+' NIVEL '+m.nivel+'!');
    crearTienda();actualizar();
   };
   c.appendChild(b);

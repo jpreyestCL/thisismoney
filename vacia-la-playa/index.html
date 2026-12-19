@@ -127,7 +127,7 @@ const TECHO_NAVE=4.05,ARENA_NAVE=3.82,AIRE_TRAJE=55,PRECIO_PUERTA=250;
 const AIRE_INICIO={x:0,z:5,r:13.4};
 const ZONAS_AIRE=[AIRE_INICIO,{x:-22,z:48,r:5.6},{x:22,z:68,r:5.6}];
 let puertasNave=[],puertaClave=null,claveEscrita='',trajeAire=0,sinAireT=0,naveGuardada=false;
-let cabinaPiezas=[],salasNave=[],pecesNave=[];
+let cabinaPiezas=[],salasNave=[],pecesNave=[],robotsNave=[];
 const BOLSAS_PECES=[{x:-33.6,z:48,rx:2.6,rz:4.2},{x:33.6,z:28,rx:2.6,rz:4.2},{x:0,z:100.2,rx:8,rz:2.2}];
 let ROCAS_Z=-10,LIMITE_Z=-7.6;
 let nivel=NIVELES.chica,TOTAL=nivel.total,sacados=0,enMano=0,enBalde=0,enHorno=0,enCinta=0,derritiendo=false,vidrio=0,plata=0;
@@ -211,13 +211,20 @@ let mejoras=[
   descSig:n=>"Puedes respirar bajo el agua"},
  {id:'barreta',nombre:"🛠️ Barreta para forzar",nivel:0,costoBase:1800,
   desc:n=>n===0?"Con E fuerzas las puertas trabadas de la nave":"Ya puedes forzar las puertas",
-  descSig:n=>"Abre las puertas de la nave"}
+  descSig:n=>"Abre las puertas de la nave"},
+ {id:'robot',nombre:"🤖 Robot aspirador",nivel:0,costoBase:2400,
+  desc:n=>n===0?"Solo en la nave. Aspira solo, un poco peor que tu aspiradora":n+" robot"+(n===1?"":"s")+" • cada uno aspira "+fmt(ritmoRobot())+" granitos/s",
+  descSig:n=>"Otro robot. Aspira "+fmt(ritmoRobot())+" granitos/s y los descuenta del total"}
 ];
 function nivelDe(id){return mejoras.find(m=>m.id===id).nivel;}
 function capacidadBaldeDe(n){return n===0?0:Math.round(20*Math.pow(2.15,n-1));}
 function poderPalaDe(n){return n===0?0:Math.round(3*Math.pow(2.3,n-1));}
 function poderGuantesDe(n){return n===0?0:Math.round(Math.pow(2,n-1));}
 function ritmoAspiraDe(n){return n===0?0:Math.round(28*Math.pow(1.72,n-1));}
+function ritmoRobot(){
+ let mia=nivelDe('aspiradora')>0?ritmoAspiraDe(nivelDe('aspiradora')):ritmoAspiraDe(1);
+ return Math.max(8,Math.round(mia*.72));
+}
 function capacidadManoDe(n){return 1+Math.max(0,n)*4;}
 function capacidadMaquinaDe(n){return n<=0?0:Math.round(1000*Math.pow(1.6,n-1));}
 function capacidadAspiraDe(n){return n<=0?0:Math.round(1200*Math.pow(1.7,n-1));}
@@ -259,7 +266,8 @@ const DESBLOQUEO={
  retro:{granos:300000,pide:'maquina'},
  topadora:{granos:300000,pide:'retro'},
  traje:{granos:0},
- barreta:{granos:0}
+ barreta:{granos:0},
+ robot:{granos:0}
 };
 function escalaGranos(){return Math.max(1,Math.sqrt((TOTAL||100000)/100000));}
 function granosDesbloqueo(granos){
@@ -281,6 +289,7 @@ function granosParaMejora(m){
 function motivoCandado(m){
  if(m.id==='traje'&&!enCiudad)return '🔒 El traje se compra en la nave';
  if(m.id==='barreta'&&!enCiudad)return '🔒 La barreta se compra en la nave';
+ if(m.id==='robot'&&!enCiudad)return '🔒 Los robots se compran en la nave';
  if(enCiudad&&FICHA_MAQUINA[m.id])return '🔒 En la nave no hay máquinas';
  let d=DESBLOQUEO[m.id]||{};
  if(d.pide&&nivelDe(d.pide)<1){
@@ -962,6 +971,7 @@ function quitarNave(){
  if(aguaTecho){scene.remove(aguaTecho);aguaTecho=null;}
  if(burbujasCiudad){scene.remove(burbujasCiudad);burbujasCiudad=null;}
  murosCiudad=[];cofresCiudad=[];puertasNave=[];cabinaPiezas=[];salasNave=[];pecesNave=[];
+ quitarRobots();
  let agua=document.getElementById('aguaCiudad');
  if(agua)agua.style.display='none';
  let alerta=document.getElementById('alertaAire');
@@ -1893,6 +1903,7 @@ function construirPlaya(){
  window.__luces=luces;
  window.__conchas=conchas.length;
  if(enCiudad)armarCiudadHundida();
+ montarRobots();
 }
 function serializarHoyos(){
  let trozos=[];
@@ -3254,6 +3265,105 @@ function abrirCofreCerca(){
  actualizar();guardarPartida();
  return true;
 }
+function quitarRobots(){
+ for(let i=0;i<robotsNave.length;i++)scene.remove(robotsNave[i].mesh);
+ robotsNave=[];
+}
+function hacerRobotNave(){
+ let g=new THREE.Group();
+ let cuerpo=new THREE.Mesh(new THREE.BoxGeometry(.86,.56,.7),new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:.45,roughness:.32}));
+ cuerpo.position.y=.42;g.add(cuerpo);
+ let cabeza=new THREE.Mesh(new THREE.BoxGeometry(.54,.36,.46),new THREE.MeshStandardMaterial({color:0xfde68a,metalness:.35,roughness:.34}));
+ cabeza.position.y=.82;g.add(cabeza);
+ let ojoMat=new THREE.MeshStandardMaterial({color:0x67e8f9,emissive:0x22d3ee,emissiveIntensity:.8});
+ [-.12,.12].forEach(x=>{
+  let ojo=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),ojoMat);
+  ojo.position.set(x,.86,.2);g.add(ojo);
+ });
+ let tubo=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.55,8),new THREE.MeshStandardMaterial({color:0x334155,metalness:.5,roughness:.35}));
+ tubo.rotation.x=Math.PI/2;tubo.position.set(0,.28,.42);g.add(tubo);
+ let boca=new THREE.Mesh(new THREE.CylinderGeometry(.16,.12,.1,10),new THREE.MeshStandardMaterial({color:0x0f172a,metalness:.4,roughness:.4}));
+ boca.position.set(0,.08,.68);g.add(boca);
+ let ruedaMat=new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.6});
+ [-.28,.28].forEach(x=>{
+  let rueda=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.1,10),ruedaMat);
+  rueda.rotation.z=Math.PI/2;rueda.position.set(x,.14,0);g.add(rueda);
+ });
+ let luz=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshStandardMaterial({color:0xf97316,emissive:0xea580c,emissiveIntensity:.7}));
+ luz.position.set(0,.98,0);luz.name='luzRobot';g.add(luz);
+ return g;
+}
+function montarRobots(){
+ quitarRobots();
+ if(!enCiudad)return;
+ let n=Math.min(4,nivelDe('robot'));
+ let sitios=[[1.6,16.4],[-1.8,16.8],[2.8,15.2],[-2.6,15.6]];
+ for(let i=0;i<n;i++){
+  let mesh=hacerRobotNave();
+  let x=sitios[i][0],z=sitios[i][1];
+  mesh.position.set(x,(sueloArena(x,z)||0)+.02,z);
+  scene.add(mesh);
+  robotsNave.push({mesh:mesh,x:x,z:z,rumbo:i*1.4,espera:0,acum:0});
+ }
+}
+function chocaRobot(x,z){
+ if(x<-76||x>76||z<ROCAS_Z+4||z>ROCAS_Z+nivel.ancho-3)return true;
+ for(let i=0;i<murosCiudad.length;i++){
+  let m=murosCiudad[i];
+  if(m.puerta){
+   let p=puertasNave.find(d=>d.id===m.puerta);
+   if(p&&p.abierta)continue;
+  }
+  if(Math.abs(x-m.x)<m.hw+.38&&Math.abs(z-m.z)<m.hd+.38)return true;
+ }
+ return false;
+}
+function arenaRobot(x,z){
+ let s=sueloArena(x,z);
+ return s==null?-9:s;
+}
+function actualizarRobots(dt){
+ if(!enCiudad||!robotsNave.length||!arenaMesh||arenaVacia()||ciudadVacia)return;
+ let ritmo=ritmoRobot(),hubo=false;
+ for(let i=0;i<robotsNave.length;i++){
+  let r=robotsNave[i];
+  let aqui=arenaRobot(r.x,r.z);
+  let alrededor=Math.max(arenaRobot(r.x+1.3,r.z),arenaRobot(r.x-1.3,r.z),arenaRobot(r.x,r.z+1.3),arenaRobot(r.x,r.z-1.3));
+  if(aqui<.05||aqui<alrededor-.55){
+   r.espera-=dt;
+   if(r.espera<=0){
+    let mejor=r.rumbo,alto=aqui;
+    for(let k=0;k<8;k++){
+     let a=r.rumbo+(k-3.5)*.55;
+     let nx=r.x+Math.sin(a)*6.5,nz=r.z+Math.cos(a)*6.5;
+     if(chocaRobot(nx,nz))continue;
+     let h=arenaRobot(nx,nz);
+     if(h>alto){alto=h;mejor=a;}
+    }
+    if(alto<=aqui+.02)mejor=r.rumbo+(Math.random()-.5)*2.2;
+    r.rumbo=mejor;r.espera=.35+Math.random()*.4;
+   }
+   let paso=2.1*dt;
+   let nx=r.x+Math.sin(r.rumbo)*paso,nz=r.z+Math.cos(r.rumbo)*paso;
+   if(!chocaRobot(nx,nz)){r.x=nx;r.z=nz;}
+   else r.rumbo+=1.3;
+  }
+  r.acum+=ritmo*dt;
+  let n=Math.floor(r.acum);
+  if(n>0&&granosQueQuedan()>0){
+   n=Math.min(n,granosQueQuedan());
+   r.acum-=n;
+   sacarArenaAspira(r.x,r.z,n);
+   hubo=true;
+  }
+  let piso=sueloArena(r.x,r.z);
+  r.mesh.position.set(r.x,(piso==null?0:piso)+.02,r.z);
+  r.mesh.rotation.y=r.rumbo;
+  let luz=r.mesh.getObjectByName('luzRobot');
+  if(luz)luz.material.emissiveIntensity=.45+Math.sin(performance.now()*.012+i)*.35;
+ }
+ if(hubo){sincronizarArena();actualizar();}
+}
 function actualizarCiudad(dt){
  if(tragando>0){
   tragando+=dt;
@@ -4216,11 +4326,11 @@ function crearTienda(){
   '<br>⬆️ Mejoras hasta el <b>nivel '+nivel.maxMejora+'</b>'+
   (nivel.maxMejora<11?'<br><small>En una playa más difícil llegan más alto 👀</small>':' 👑');
  let c=document.getElementById('items');c.innerHTML='';
- let orden=mejoras.slice().sort((a,b)=>(a.id==='barreta'?-1:b.id==='barreta'?1:a.id==='traje'?-1:b.id==='traje'?1:a.id==='pala'?-1:b.id==='pala'?1:a.id==='balde'?-1:b.id==='balde'?1:0));
+ let orden=mejoras.slice().sort((a,b)=>(a.id==='robot'?-1:b.id==='robot'?1:a.id==='barreta'?-1:b.id==='barreta'?1:a.id==='traje'?-1:b.id==='traje'?1:a.id==='pala'?-1:b.id==='pala'?1:a.id==='balde'?-1:b.id==='balde'?1:0));
  orden.forEach(m=>{
-  if((m.id==='traje'||m.id==='barreta')&&!enCiudad)return;
+  if((m.id==='traje'||m.id==='barreta'||m.id==='robot')&&!enCiudad)return;
   if(enCiudad&&FICHA_MAQUINA[m.id])return;
-  let max=(m.id==='traje'||m.id==='barreta')?1:nivel.maxMejora,enMaximo=m.nivel>=max,costo=costoDe(m);
+  let max=(m.id==='traje'||m.id==='barreta')?1:(m.id==='robot'?4:nivel.maxMejora),enMaximo=m.nivel>=max,costo=costoDe(m);
   let candado=motivoCandado(m);
   let b=document.createElement('button');
   b.className='item'+(m.nivel>=11?' maximo':'')+(candado?' candado':'');b.disabled=!!candado||enMaximo||plata<costo;
@@ -4231,10 +4341,11 @@ function crearTienda(){
    '<div class="barraNivel"><div class="relleno" style="width:'+(m.nivel/max*100)+'%"></div></div>'+
    '<small>'+siguiente+'</small>';
   b.onclick=()=>{
-   if(motivoCandado(m)||m.nivel>=((m.id==='traje'||m.id==='barreta')?1:nivel.maxMejora)||plata<costoDe(m))return;
+   if(motivoCandado(m)||m.nivel>=((m.id==='traje'||m.id==='barreta')?1:(m.id==='robot'?4:nivel.maxMejora))||plata<costoDe(m))return;
    plata-=costoDe(m);m.nivel++;recalcular();actualizarVisuales();
    if(m.id==='traje'){trajeAire=AIRE_TRAJE;msg('🤿 Traje listo. La batería dura '+AIRE_TRAJE+' segundos. Vuelve al aire para recargarla.');}
    else if(m.id==='barreta')msg('🛠️ Barreta lista. Acércate a una puerta trabada y aprieta E para forzarla.');
+   else if(m.id==='robot'){montarRobots();guardarPartida();msg('🤖 Robot listo. Aspira solo en la nave, un poco más lento que tu aspiradora.');}
    else if(FICHA_MAQUINA[m.id]){
     let antes=maquinas.length;
     colocarMaquinasCompradas();
@@ -4292,6 +4403,7 @@ function animar(){
  caerTodo(dt);
  actualizarUltimo(dt);
  actualizarCiudad(dt);
+ actualizarRobots(dt);
  actualizarAire(dt);
  if(t-ultimaSalpicadura>.15){ultimaSalpicadura=t;salpicar();}
  actualizarGotas(k);

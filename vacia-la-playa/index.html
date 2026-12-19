@@ -956,6 +956,16 @@ function asegurarModelos(){
  M.matDestellos=marcar(new THREE.PointsMaterial({map:texNube,size:3.4,sizeAttenuation:true,transparent:true,opacity:.85,depthWrite:false,vertexColors:true}));
 }
 
+function quitarNave(){
+ if(ciudadGrupo){scene.remove(ciudadGrupo);ciudadGrupo=null;}
+ if(aguaTecho){scene.remove(aguaTecho);aguaTecho=null;}
+ if(burbujasCiudad){scene.remove(burbujasCiudad);burbujasCiudad=null;}
+ murosCiudad=[];cofresCiudad=[];puertasNave=[];cabinaPiezas=[];salasNave=[];
+ let agua=document.getElementById('aguaCiudad');
+ if(agua)agua.style.display='none';
+ let alerta=document.getElementById('alertaAire');
+ if(alerta)alerta.style.display='none';
+}
 function botarMundo(){
  if(!mundo)return;
  const geos=new Set(),mats=new Set();
@@ -1469,6 +1479,7 @@ function ponerSitioHorno(){
 }
 function construirPlaya(){
  const t0=performance.now();
+ if(!enCiudad)quitarNave();
  ponerSitioHorno();
  asegurarModelos();
  botarMundo();
@@ -1921,7 +1932,7 @@ function datosPartida(){
   aspiraEnergia,aspiraRecarga,enCinta,playaAvisada,
   tiempoJuego:tiempoJuego,tiempoFinal:tiempoFinal,
   ultimo:ultimo?{fase:ultimo.fase,x:ultimo.x,z:ultimo.z}:null,
-  ciudad:enCiudad,ciudadVacia:ciudadVacia,nave:enCiudad,naveGrande:enCiudad,
+  ciudad:enCiudad&&playaClave==='extrema',ciudadVacia:ciudadVacia,nave:enCiudad&&playaClave==='extrema',naveGrande:enCiudad&&playaClave==='extrema',
   trajeAire:trajeAire,puertas:puertasNave.map(p=>!!p.abierta),
   cofres:cofresCiudad.map(c=>({x:c.x,z:c.z,abierto:!!c.abierto,premio:c.premio}))
  };
@@ -2070,8 +2081,8 @@ function aplicarDatos(d){
  aspiraEnergia=d.aspiraEnergia==null?ASPIRA_USO:Math.max(0,Math.min(ASPIRA_USO,d.aspiraEnergia));
  aspiraRecarga=d.aspiraRecarga==null?0:Math.max(0,d.aspiraRecarga);
  playaAvisada=!!d.playaAvisada;
- enCiudad=!!d.ciudad;ciudadVacia=!!d.ciudadVacia;
- naveGuardada=!!d.nave;
+ enCiudad=!!d.ciudad&&d.clave==='extrema';ciudadVacia=enCiudad&&!!d.ciudadVacia;
+ naveGuardada=enCiudad&&!!d.nave;
  trajeAire=Math.max(0,+d.trajeAire||0);
  if(enCiudad){nivel=NIVEL_CIUDAD;TOTAL=nivel.total;}
  if(enCiudad&&!d.nave){

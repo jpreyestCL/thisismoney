@@ -332,21 +332,34 @@ function escalaArena(){
 }
 function conEscala(n){
  if(!(n>0))return 0;
- return Math.max(1,Math.round(n*escalaArena()));
+ let v=Math.round(n*escalaArena());
+ if(!Number.isFinite(v)||v>Number.MAX_SAFE_INTEGER)return Number.MAX_SAFE_INTEGER;
+ return Math.max(1,v);
 }
-function capacidadBaldeDe(n){return n===0?0:conEscala(Math.round(20*Math.pow(2.15,n-1)));}
-function poderPalaDe(n){return n===0?0:conEscala(Math.round(3*Math.pow(2.3,n-1)));}
-function poderGuantesDe(n){return n===0?0:Math.round(Math.pow(2,n-1));}
-function ritmoAspiraDe(n){return n===0?0:conEscala(Math.round(28*Math.pow(1.72,n-1)));}
+function topeMejora(m){
+ if(m.id==='traje'||m.id==='barreta')return 1;
+ if(m.id==='robot')return 4;
+ if(playaClave&&esPlayaMundo(playaClave))return Infinity;
+ return nivel.maxMejora;
+}
+function numeroSeguro(n){
+ if(!(n>0))return 0;
+ if(!Number.isFinite(n)||n>=Number.MAX_SAFE_INTEGER)return Number.MAX_SAFE_INTEGER;
+ return Math.round(n);
+}
+function capacidadBaldeDe(n){return n===0?0:conEscala(numeroSeguro(20*Math.pow(2.15,n-1)));}
+function poderPalaDe(n){return n===0?0:conEscala(numeroSeguro(3*Math.pow(2.3,n-1)));}
+function poderGuantesDe(n){return n===0?0:numeroSeguro(Math.pow(2,n-1));}
+function ritmoAspiraDe(n){return n===0?0:conEscala(numeroSeguro(28*Math.pow(1.72,n-1)));}
 function ritmoRobot(){
  let mia=nivelDe('aspiradora')>0?ritmoAspiraDe(nivelDe('aspiradora')):ritmoAspiraDe(1);
  return Math.max(8,Math.round(mia*.72));
 }
 function capacidadManoDe(n){return conEscala(1+Math.max(0,n)*4);}
-function capacidadMaquinaDe(n){return n<=0?0:conEscala(Math.round(1000*Math.pow(1.6,n-1)));}
-function capacidadAspiraDe(n){return n<=0?0:conEscala(Math.round(1200*Math.pow(1.7,n-1)));}
-function poderMetalDe(n){return n===0?0:conEscala(Math.round(12*Math.pow(2.05,n-1)));}
-function poderMaquinaDe(n){return n===0?0:conEscala(Math.round(40*Math.pow(2.2,n-1)));}
+function capacidadMaquinaDe(n){return n<=0?0:conEscala(numeroSeguro(1000*Math.pow(1.6,n-1)));}
+function capacidadAspiraDe(n){return n<=0?0:conEscala(numeroSeguro(1200*Math.pow(1.7,n-1)));}
+function poderMetalDe(n){return n===0?0:conEscala(numeroSeguro(12*Math.pow(2.05,n-1)));}
+function poderMaquinaDe(n){return n===0?0:conEscala(numeroSeguro(40*Math.pow(2.2,n-1)));}
 const FICHA_MAQUINA={
  maquina:{nombre:'Excavadora',emoji:'🚜',base:10,mul:1.62,color:0xf59e0b,radio:1.5,hoyo:.014},
  retro:{nombre:'Retroexcavadora',emoji:'🏗️',base:16,mul:1.68,color:0xeab308,radio:1.9,hoyo:.02},
@@ -354,19 +367,23 @@ const FICHA_MAQUINA={
  topadora:{nombre:'Topadora',emoji:'🟧',base:20,mul:1.6,color:0xc2410c,radio:2.2,hoyo:.01}
 };
 function tiposMaquina(){return ['maquina','retro','cargador','topadora'];}
-function ritmoTipo(id,n){let f=FICHA_MAQUINA[id];return !f||n<=0?0:conEscala(Math.round(f.base*Math.pow(f.mul,n-1)));}
+function ritmoTipo(id,n){let f=FICHA_MAQUINA[id];return !f||n<=0?0:conEscala(numeroSeguro(f.base*Math.pow(f.mul,n-1)));}
 function ritmoMaquinaDe(n){return ritmoTipo('maquina',n);}
 function descAuto(id,n){
  if(n===0)return 'Al comprarla aparece en el puente, detrás de las rocas. Chupa arena y la cinta la lleva al horno';
  return 'Colocas '+n+' • chupa '+fmt(ritmoTipo(id,n))+' granitos/s y la cinta los lleva al horno';
 }
 function sigAuto(id,n){return n+' • chupa '+fmt(ritmoTipo(id,n))+'/s hacia la cinta';}
-function capacidadHornoDe(n){return conEscala(Math.round(10*Math.pow(2.2,n)));}
+function capacidadHornoDe(n){return conEscala(numeroSeguro(10*Math.pow(2.2,n)));}
 function tiempoDe(n){return Math.max(250,3000*Math.pow(.78,n));}
 function precioDe(n){return 1;}
 function velocidadDe(n){return 1+n*.16;}
 function suerteLupaDe(n){return 1+n*.55;}
-function costoDe(m){return Math.round(m.costoBase*Math.pow(2.6,m.nivel));}
+function costoDe(m){
+ let c=Math.round(m.costoBase*Math.pow(2.6,m.nivel));
+ if(!Number.isFinite(c)||c>Number.MAX_SAFE_INTEGER)return Number.MAX_SAFE_INTEGER;
+ return Math.max(1,c);
+}
 const DESBLOQUEO={
  pala:{granos:0},
  balde:{granos:30,pide:'pala'},
@@ -390,7 +407,11 @@ function escalaGranos(){return Math.max(1,Math.sqrt((TOTAL||100000)/100000));}
 function granosDesbloqueo(granos){
  if(!granos)return 0;
  let total=TOTAL||100000;
- if(playaClave&&esPlayaMundo(playaClave))return Math.max(1,Math.round(granos*escalaArena()));
+ if(playaClave&&esPlayaMundo(playaClave)){
+  // 300.000 pediría más granitos que toda la playa. Queda en la misma parte que en la mediana.
+  if(granos>=300000)return Math.max(1,Math.round(granos*(TOTAL||100000)/2000000));
+  return Math.max(1,Math.round(granos*escalaArena()));
+ }
  // 300.000 es para la mediana y la extrema. En la chica se achica: si no, la playa se acaba antes.
  if(granos>=300000&&total<300000)return Math.max(1,Math.round(granos*total/2000000));
  if(granos>=300000)return granos;
@@ -402,7 +423,9 @@ function granosParaMejora(m){
  if(m.nivel<=0)return base;
  // Cada mejora pide un poco más, sin saltar de golpe a cientos de miles.
  let paso=Math.max(Math.round(40*escalaGranos()),Math.round((base||80)*.2));
- return base+m.nivel*paso;
+ let pide=base+m.nivel*paso;
+ if(playaClave&&esPlayaMundo(playaClave))pide=Math.min(pide,Math.round((TOTAL||100000)*.9));
+ return pide;
 }
 function motivoCandado(m){
  if(m.id==='traje'&&!enCiudad)return '🔒 El traje se compra en la nave';
@@ -1583,8 +1606,8 @@ let hoyoCreciendo=null;
 function actualizarVisuales(){
  let np=nivelDe('pala');pala.visible=false;palaFP.visible=np>0;
  if(np>0){palaFP.scale.setScalar(.38+Math.min(np,6)*.012);
-  palaFP.userData.matPala.color.set(COLORES_PALA[np-1]);
-  palaFP.userData.matMango.color.set(COLORES_PALA[(np+4)%11]);
+  palaFP.userData.matPala.color.set(COLORES_PALA[(np-1)%COLORES_PALA.length]);
+  palaFP.userData.matMango.color.set(COLORES_PALA[(np+4)%COLORES_PALA.length]);
   palaFP.getObjectByName('corona').visible=(np>=11);
   let metal=np>=3;
   palaFP.userData.matPala.metalness=metal?.88:.22;
@@ -1599,8 +1622,8 @@ function actualizarVisuales(){
  lupaFP.visible=nivelDe('lupa')>0&&!aMano;
  aspiraCuerpo.visible=aspiraOn;
  matPiel.color.set(nivelDe('guantes')>0?0xfbbf24:0xf2b183);
- if(balde){balde.visible=tieneBalde;balde.scale.setScalar(.48+nivelDe('balde')*.035);}
- if(horno)horno.scale.setScalar(.85+nivelDe('horno')*.11);
+ if(balde){balde.visible=tieneBalde;balde.scale.setScalar(.48+Math.min(nivelDe('balde'),20)*.035);}
+ if(horno)horno.scale.setScalar(.85+Math.min(nivelDe('horno'),20)*.11);
 }
 
 function ponerSitioHorno(){
@@ -2015,7 +2038,7 @@ function construirPlaya(){
 
  jugador.position.set(0,.32,4);
  document.getElementById('nombrePlaya').textContent=nivel.nombre;
- document.getElementById('maxTxt').textContent=nivel.maxMejora;
+ document.getElementById('maxTxt').textContent=esPlayaMundo(playaClave)?'∞':nivel.maxMejora;
  recalcular();actualizarVisuales();
  let luces=0;scene.traverse(o=>{if(o.isLight)luces++;});
  window.__buildMs=Math.round(performance.now()-t0);
@@ -4743,25 +4766,26 @@ function abrirTienda(){crearTienda();document.getElementById('tienda').style.dis
 function crearTienda(){
  document.getElementById('infoTienda').innerHTML='💵 $'+fmt(plata)+' | '+nivel.nombre+
   '<br>Sacaste <b>'+fmt(sacados)+'</b> granitos. Algunas cosas tienen candado hasta que saques más.'+
-  '<br>⬆️ Mejoras hasta el <b>nivel '+nivel.maxMejora+'</b>'+
-  (nivel.maxMejora<11?'<br><small>En una playa más difícil llegan más alto 👀</small>':' 👑');
+  (esPlayaMundo(playaClave)?'<br>⬆️ En esta playa las herramientas y las máquinas se mejoran <b>sin límite</b>':'<br>⬆️ Mejoras hasta el <b>nivel '+nivel.maxMejora+'</b>'+
+  (nivel.maxMejora<11?'<br><small>En una playa más difícil llegan más alto 👀</small>':' 👑'));
  let c=document.getElementById('items');c.innerHTML='';
  let orden=mejoras.slice().sort((a,b)=>(a.id==='robot'?-1:b.id==='robot'?1:a.id==='barreta'?-1:b.id==='barreta'?1:a.id==='traje'?-1:b.id==='traje'?1:a.id==='pala'?-1:b.id==='pala'?1:a.id==='balde'?-1:b.id==='balde'?1:0));
  orden.forEach(m=>{
   if((m.id==='traje'||m.id==='barreta'||m.id==='robot')&&!enCiudad)return;
   if(enCiudad&&FICHA_MAQUINA[m.id])return;
-  let max=(m.id==='traje'||m.id==='barreta')?1:(m.id==='robot'?4:nivel.maxMejora),enMaximo=m.nivel>=max,costo=costoDe(m);
+  let max=topeMejora(m),enMaximo=m.nivel>=max,costo=costoDe(m);
   let candado=motivoCandado(m);
   let b=document.createElement('button');
   b.className='item'+(m.nivel>=11?' maximo':'')+(candado?' candado':'');b.disabled=!!candado||enMaximo||plata<costo;
+  let topeTxt=Number.isFinite(max)?String(max):'∞';
   let siguiente=candado?candado:(enMaximo?(m.nivel>=11?'👑 ¡NIVEL 11 MÁXIMO!':'🔒 Máximo aquí. Ve a una playa más difícil')
    :('⬆️ Nivel '+(m.nivel+1)+': '+m.descSig(m.nivel+1)+' — $'+fmt(costo)));
-  b.innerHTML=m.nombre+'<br><small><b>'+(m.nivel===0?'Sin comprar':'Nivel '+m.nivel+' / '+max+' '+'⭐'.repeat(m.nivel))+
+  b.innerHTML=m.nombre+'<br><small><b>'+(m.nivel===0?'Sin comprar':'Nivel '+m.nivel+' / '+topeTxt+' '+'⭐'.repeat(Math.min(m.nivel,11)))+
    '</b> • '+m.desc(m.nivel)+'</small>'+
-   '<div class="barraNivel"><div class="relleno" style="width:'+(m.nivel/max*100)+'%"></div></div>'+
+   '<div class="barraNivel"><div class="relleno" style="width:'+(Number.isFinite(max)?(m.nivel/max*100):Math.min(100,m.nivel*8))+'%"></div></div>'+
    '<small>'+siguiente+'</small>';
   b.onclick=()=>{
-   if(motivoCandado(m)||m.nivel>=((m.id==='traje'||m.id==='barreta')?1:(m.id==='robot'?4:nivel.maxMejora))||plata<costoDe(m))return;
+   if(motivoCandado(m)||m.nivel>=topeMejora(m)||plata<costoDe(m))return;
    plata-=costoDe(m);m.nivel++;recalcular();actualizarVisuales();
    if(m.id==='traje'){trajeAire=AIRE_TRAJE;msg('🤿 Traje listo. La batería dura '+AIRE_TRAJE+' segundos. Vuelve al aire para recargarla.');}
    else if(m.id==='barreta')msg('🛠️ Barreta lista. Acércate a una puerta trabada y aprieta E para forzarla.');
@@ -4770,9 +4794,9 @@ function crearTienda(){
     let antes=maquinas.length;
     colocarMaquinasCompradas();
     guardarPartida();
-    msg(maquinas.length>antes?m.nombre+' ya está en el puente, detrás de las rocas, chupando arena.':(m.nivel>=11?'👑 ¡¡'+m.nombre+' NIVEL 11!!':'⬆️ ¡'+m.nombre+' NIVEL '+m.nivel+'!'));
+    msg(maquinas.length>antes?m.nombre+' ya está en el puente, detrás de las rocas, chupando arena.':(m.nivel>=11&&!esPlayaMundo(playaClave)?'👑 ¡¡'+m.nombre+' NIVEL 11!!':'⬆️ ¡'+m.nombre+' NIVEL '+m.nivel+'!'));
    }else if(m.id==='balde'&&m.nivel===1)msg('🪣 Balde listo. Sirve con la pala. B o el botón: te sigue o se queda quieto.');
-   else msg(m.nivel>=11?'👑 ¡¡'+m.nombre+' NIVEL 11!!':'⬆️ ¡'+m.nombre+' NIVEL '+m.nivel+'!');
+   else msg(m.nivel>=11&&!esPlayaMundo(playaClave)?'👑 ¡¡'+m.nombre+' NIVEL 11!!':'⬆️ ¡'+m.nombre+' NIVEL '+m.nivel+'!');
    crearTienda();actualizar();
   };
   c.appendChild(b);

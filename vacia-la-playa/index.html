@@ -1804,6 +1804,7 @@ function construirPlaya(){
  arena.receiveShadow=true;mundo.add(arena);
  arenaMesh=arena;arenaCentroZ=ROCAS_Z+A/2;
  arenaL=L;arenaA=A;arenaSegX=segX;arenaSegZ=segZ;
+ arenaMundoSacados=-1;
  aplicarHoyos();
  if(enCiudad)prepararArenaNave();
 
@@ -2993,8 +2994,29 @@ function medirArenaSuma(){
  arenaSuma=s;arenaLleno=pos.count*FONDO_ARENA;
  sincronizarArena();
 }
+let arenaMundoSacados=-1;
+function ajustarArenaMundo(){
+ if(!playaClave||!esPlayaMundo(playaClave)||!arenaMesh||!arenaBase)return;
+ if(arenaMundoSacados===sacados)return;
+ arenaMundoSacados=sacados;
+ let frac=TOTAL>0?Math.max(0,Math.min(1,(TOTAL-sacados)/TOTAL)):0;
+ let alto=FONDO_ARENA*frac;
+ let pos=arenaMesh.geometry.attributes.position;
+ let col=arenaMesh.geometry.attributes.color;
+ let suma=0;
+ for(let i=0;i<pos.count;i++){
+  pos.setZ(i,arenaBase[i]-FONDO_ARENA+alto);
+  pintarArenaCavada(col,i,FONDO_ARENA-alto);
+  suma+=alto;
+ }
+ pos.needsUpdate=true;col.needsUpdate=true;
+ arenaMesh.geometry.computeVertexNormals();
+ arenaSuma=suma;
+}
 function soloQuedaPolvo(){
  if(!arenaMesh||!arenaBase)return false;
+ // En una playa del mundo hay que sacar cada grano. El polvo final no se barre solo.
+ if(playaClave&&esPlayaMundo(playaClave))return false;
  let max=quedaArenaMax();
  if(max<=0.06)return true;
  let g=granosEnArena();
@@ -3045,6 +3067,7 @@ function granosQueQuedan(){
 function sincronizarArena(){
  if(sacados>TOTAL)sacados=TOTAL;
  if(sacados<0)sacados=0;
+ ajustarArenaMundo();
 }
 function anunciarPlayaVacia(){
  if(!arenaMesh||granosEnArena()>0||playaAvisada)return;

@@ -223,6 +223,18 @@ function ajustarVistaPlaya(){
  camera.far=Math.max(700,alcance*1.7+500);
  camera.updateProjectionMatrix();
  if(scene.fog)scene.fog.density=0.0038*Math.min(1,240/alcance);
+ if(renderer){
+  let grande=playaClave&&esPlayaMundo(playaClave);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,grande?1.25:2));
+  renderer.setSize(innerWidth,innerHeight);
+ }
+ if(solLuz){
+  let grande=playaClave&&esPlayaMundo(playaClave);
+  solLuz.castShadow=!grande;
+  solLuz.shadow.mapSize.set(grande?1024:2048,grande?1024:2048);
+  if(solLuz.shadow.map){solLuz.shadow.map.dispose();solLuz.shadow.map=null;}
+ }
+ if(renderer)renderer.shadowMap.enabled=!(playaClave&&esPlayaMundo(playaClave));
 }
 function registrarPlayasMundo(){
  PAISES_MUNDO.forEach(pais=>{
@@ -239,7 +251,7 @@ function registrarPlayasMundo(){
     ancho:medida.ancho,
     maxMejora:t.maxMejora,
     suerteConchas:t.suerteConchas,
-    conchas:t.conchas,
+    conchas:Math.min(28,Math.round(t.conchas+Math.sqrt(medida.largo/128)*3.2)),
     pais:pais.id,playa:p[0]
    };
   });
@@ -892,11 +904,13 @@ function actualizarCielo(dt){
 }
 
 const M={};
-let mundo=null,espumaDatos=[],palmas=[],faroles=[],postesFarol=[],aguaUniforms=null;
+let mundo=null,espumaDatos=[],palmas=[],sombrillas=[],faroles=[],postesFarol=[],aguaUniforms=null;
 let balde,arenaBalde,castilloArena,horno,llamas=[],fuegoLuz=null,boca=null,botellas=[];
 let rocasMeshes=[],espumaMesh=null,monticuloMesh=null,pastoMesh=null,estrellaMallas=[];
 let apoyos=[],rocaLista=[],pastoLista=[],estrellaLista=[];
 let palmaTronco=null,palmaHojas=null,palmaCocos=null;
+let sombrillaPalo=null,sombrillaTechoB=null,sombrillaVarilla=null,sombrillaSombra=null;
+let sombrillaTechoC=[],sombrillaToalla=[];
 let meshCapa=[],meshRayas=[],meshBisagra=[],meshPerla=[],meshAnillo=[],meshDisco=[];
 let puntosDestellos=null,destelloPos=null,destelloCol=null;
 let posBalde=new THREE.Vector3(11,0,7),posHorno=new THREE.Vector3(20,0,7);
@@ -1151,7 +1165,8 @@ function botarMundo(){
  palmaTronco=palmaHojas=palmaCocos=null;espumaMesh=null;monticuloMesh=null;pastoMesh=null;
  puntosDestellos=null;destelloPos=null;destelloCol=null;
  rocasMeshes=[];estrellaMallas=[];meshCapa=[];meshRayas=[];meshBisagra=[];
- meshPerla=[];meshAnillo=[];meshDisco=[];llamas=[];botellas=[];faroles=[];postesFarol=[];conchas=[];espumaDatos=[];palmas=[];
+ meshPerla=[];meshAnillo=[];meshDisco=[];llamas=[];botellas=[];faroles=[];postesFarol=[];conchas=[];espumaDatos=[];palmas=[];sombrillas=[];
+ sombrillaPalo=sombrillaTechoB=sombrillaVarilla=sombrillaSombra=null;sombrillaTechoC=[];sombrillaToalla=[];
  apoyos=[];rocaLista=[];pastoLista=[];estrellaLista=[];
  if(ultimo&&ultimo.mesh){scene.remove(ultimo.mesh);ultimo.mesh=null;}
  ultimo=null;
@@ -1291,7 +1306,20 @@ function caerHasta(item,dt,suelo){
 function apoyar(obj,extra){
  apoyos.push({obj:obj,x:obj.position.x,z:obj.position.z,extra:extra||0,y:null,vy:0});
 }
+let propsArenaAlto=-1,propsArenaHoyos=-1;
 function caerTodo(dt){
+ let altoAhora=playaClave&&esPlayaMundo(playaClave)?arenaMundoAlto:-2;
+ let hoyosAhora=hoyosFinos.length;
+ let quieto=altoAhora===propsArenaAlto&&hoyosAhora===0&&propsArenaHoyos===0&&propsArenaAlto!==-1;
+ if(quieto&&altoAhora!==-2){
+  for(let i=0;i<apoyos.length;i++){
+   let a=apoyos[i];
+   if(a.muerto||a.y==null)continue;
+   a.obj.position.y=a.y;
+  }
+  return;
+ }
+ propsArenaAlto=altoAhora;propsArenaHoyos=hoyosAhora;
  for(let i=0;i<apoyos.length;i++){
   let a=apoyos[i];
   if(a.muerto)continue;
@@ -1336,6 +1364,14 @@ function caerTodo(dt){
   if(s==null)continue;
   caerHasta(p,dt,s);
  }
+ for(let i=0;i<sombrillas.length;i++){
+  let s=sombrillas[i];
+  if(s.muerto)continue;
+  let piso=sueloArena(s.x,s.z);
+  if(piso==null)continue;
+  caerHasta(s,dt,piso);
+ }
+ if(sombrillas.length)pintarSombrillas();
  for(let i=0;i<tocados.length;i++)tocados[i].instanceMatrix.needsUpdate=true;
 }
 function actualizarPalmas(t){
@@ -1356,6 +1392,67 @@ function actualizarPalmas(t){
  palmaTronco.instanceMatrix.needsUpdate=true;
  palmaHojas.instanceMatrix.needsUpdate=true;
  palmaCocos.instanceMatrix.needsUpdate=true;
+}
+function plantarSombrillasMundo(L,A){
+ sombrillas=[];
+ let paso=30;
+ for(let x=-L/2+10;x<L/2-8&&sombrillas.length<96;x+=paso+Math.random()*10){
+  if(Math.abs(x-11)<7||Math.abs(x-20)<8)continue;
+  let zSom=Math.random()<.6?(-2+Math.random()*34):(16+Math.random()*Math.max(18,A-34));
+  sombrillas.push({x:x,z:zSom,rot:Math.random()*6.28,color:sombrillas.length%4,y:null,vy:0});
+  if(sombrillas.length<96&&Math.random()<.35){
+   let x2=x+8+Math.random()*8;
+   if(Math.abs(x2-11)>=7&&Math.abs(x2-20)>=8)
+    sombrillas.push({x:x2,z:Math.random()<.6?(-2+Math.random()*30):(14+Math.random()*Math.max(16,A-32)),rot:Math.random()*6.28,color:sombrillas.length%4,y:null,vy:0});
+  }
+ }
+ [[-14,6],[ -6,12],[8,9],[15,16],[-20,20],[22,7],[3,24],[-8,28],[12,3]].forEach((p,i)=>{
+  if(sombrillas.length<108)sombrillas.push({x:p[0],z:p[1],rot:Math.random()*6.28,color:i%4,y:null,vy:0});
+ });
+ if(!sombrillas.length)return;
+ let porColor=[0,0,0,0];
+ sombrillas.forEach(s=>porColor[s.color]++);
+ sombrillaPalo=crearInstancias(M.geoPalo,M.matMadera,sombrillas.length);
+ sombrillaPalo.castShadow=false;
+ sombrillaTechoB=crearInstancias(M.geoCunasBlancas,M.matBlanco,sombrillas.length);
+ sombrillaTechoB.castShadow=false;
+ sombrillaVarilla=crearInstancias(M.geoVarillas,M.matVarilla,sombrillas.length);
+ sombrillaSombra=crearInstancias(M.geoSombraQ,M.matSombraQ,sombrillas.length);
+ sombrillaTechoC=[];sombrillaToalla=[];
+ for(let c=0;c<4;c++){
+  let n=Math.max(1,porColor[c]);
+  sombrillaTechoC[c]=crearInstancias(M.geoCunasColor,M.matsColor[c],n);
+  sombrillaTechoC[c].castShadow=false;
+  sombrillaToalla[c]=crearInstancias(M.geoToalla,M.matsColor[c],n);
+  sombrillaToalla[c].receiveShadow=true;
+ }
+ pintarSombrillas();
+}
+function pintarSombrillas(){
+ if(!sombrillaPalo)return;
+ let usados=[0,0,0,0];
+ for(let i=0;i<sombrillas.length;i++){
+  let s=sombrillas[i];
+  let y=s.muerto?-80:(s.y||0);
+  let esc=s.muerto?0:1;
+  matrizEn(sombrillaPalo,i,s.x,y+1.95*esc,s.z,0,s.rot,.04,esc,esc,esc);
+  matrizEn(sombrillaTechoB,i,s.x,y,s.z,0,s.rot,.04,esc,esc,esc);
+  matrizEn(sombrillaVarilla,i,s.x,y,s.z,0,s.rot,.04,esc,esc,esc);
+  matrizEn(sombrillaSombra,i,s.x,y+.025,s.z,-Math.PI/2,s.rot,0,esc,esc,esc);
+  let k=usados[s.color]++;
+  matrizEn(sombrillaTechoC[s.color],k,s.x,y,s.z,0,s.rot,.04,esc,esc,esc);
+  let tx=s.x+Math.cos(s.rot)*1.8+Math.sin(s.rot)*.8;
+  let tz=s.z-Math.sin(s.rot)*1.8+Math.cos(s.rot)*.8;
+  matrizEn(sombrillaToalla[s.color],k,tx,y+.04,tz,0,s.rot,0,esc,esc,esc);
+ }
+ sombrillaPalo.instanceMatrix.needsUpdate=true;
+ sombrillaTechoB.instanceMatrix.needsUpdate=true;
+ sombrillaVarilla.instanceMatrix.needsUpdate=true;
+ sombrillaSombra.instanceMatrix.needsUpdate=true;
+ for(let c=0;c<4;c++){
+  if(sombrillaTechoC[c]){sombrillaTechoC[c].count=usados[c];sombrillaTechoC[c].instanceMatrix.needsUpdate=true;}
+  if(sombrillaToalla[c]){sombrillaToalla[c].count=usados[c];sombrillaToalla[c].instanceMatrix.needsUpdate=true;}
+ }
 }
 
 function geoCuchara(){
@@ -1652,7 +1749,7 @@ function construirPlaya(){
  asegurarModelos();
  botarMundo();
  mundo=new THREE.Group();
- espumaDatos=[];palmas=[];llamas=[];botellas=[];faroles=[];postesFarol=[];conchas=[];
+ espumaDatos=[];palmas=[];sombrillas=[];llamas=[];botellas=[];faroles=[];postesFarol=[];conchas=[];
  zonaVista='';
  let L=nivel.largo,A=nivel.ancho,arenaAtras=ROCAS_Z+A;
  ajustarVistaPlaya();
@@ -1707,13 +1804,15 @@ function construirPlaya(){
   trozo.rotation.x=-Math.PI/2;trozo.position.set(x,.02,z);mundo.add(trozo);
  }
  let margen=130;
- ponerMar(L+margen*2,margen,140,48,0,ROCAS_Z-margen/2);
- ponerMar(L+margen*2,margen,140,48,0,arenaAtras+margen/2);
- ponerMar(margen,A,48,90,-L/2-margen/2,ROCAS_Z+A/2);
- ponerMar(margen,A,48,90,L/2+margen/2,ROCAS_Z+A/2);
  let mundoGrande=esPlayaMundo(playaClave);
- let segX=mundoGrande?Math.min(420,Math.max(160,Math.round(L/5))):Math.min(180,Math.max(96,Math.round(L*1.05)));
- let segZ=mundoGrande?Math.min(280,Math.max(100,Math.round(A/5))):Math.min(110,Math.max(48,Math.round(A)));
+ let marX=mundoGrande?56:140, marZ=mundoGrande?20:48, marLado=mundoGrande?36:90;
+ ponerMar(L+margen*2,margen,marX,marZ,0,ROCAS_Z-margen/2);
+ ponerMar(L+margen*2,margen,marX,marZ,0,arenaAtras+margen/2);
+ ponerMar(margen,A,mundoGrande?20:48,marLado,-L/2-margen/2,ROCAS_Z+A/2);
+ ponerMar(margen,A,mundoGrande?20:48,marLado,L/2+margen/2,ROCAS_Z+A/2);
+ // De cerca el parche fino dibuja los hoyos. La malla grande solo sostiene las dunas.
+ let segX=mundoGrande?Math.min(240,Math.max(140,Math.round(L/10))):Math.min(180,Math.max(96,Math.round(L*1.05)));
+ let segZ=mundoGrande?Math.min(160,Math.max(90,Math.round(A/10))):Math.min(110,Math.max(48,Math.round(A)));
  let arenaGeo=new THREE.PlaneGeometry(L,A,segX,segZ);
  let ap=arenaGeo.attributes.position;
  let coloresArena=new Float32Array(ap.count*3);
@@ -1836,8 +1935,9 @@ function construirPlaya(){
  arena.receiveShadow=true;mundo.add(arena);
  arenaMesh=arena;arenaCentroZ=ROCAS_Z+A/2;
  arenaL=L;arenaA=A;arenaSegX=segX;arenaSegZ=segZ;
- arenaMundoSacados=-1;
+ arenaMundoSacados=-1;arenaMundoAlto=-1;
  aplicarHoyos();
+ propsArenaAlto=-1;propsArenaHoyos=-1;
  if(esPlayaMundo(playaClave)){ajustarArenaMundo();armarParcheArena(matSuelo);}
  if(enCiudad)prepararArenaNave();
 
@@ -1886,7 +1986,7 @@ function construirPlaya(){
  for(let v=0;v<3;v++){
   if(!lotes[v].length)continue;
   const mesh=crearInstancias(M.geoRocas[v],M.matRoca,lotes[v].length);
-  mesh.castShadow=true;mesh.receiveShadow=true;
+  mesh.castShadow=!mundoGrande;mesh.receiveShadow=true;
   for(let i=0;i<lotes[v].length;i++){
    const r=lotes[v][i];
    matrizEn(mesh,i,r.x,r.y,r.z,r.rx,r.ry,r.rz,r.sx,r.sy,r.sz);
@@ -1928,26 +2028,37 @@ function construirPlaya(){
   }
   pastoMesh.instanceMatrix.needsUpdate=true;
  }
- let pasoPalma=mundoGrande?Math.max(18,L/70):12;
- for(let x=-L/2+6;x<L/2-4;x+=pasoPalma+Math.random()*7){
+ let pasoPalma=mundoGrande?22:12;
+ for(let x=-L/2+6;x<L/2-4&&palmas.length<(mundoGrande?150:1e9);x+=pasoPalma+Math.random()*7){
   if(Math.abs(x-11)<6||Math.abs(x-20)<7)continue;
-  palmas.push({x:x,z:-2+Math.random()*(A-14),rot:Math.random()*6.28,esc:.9+Math.random()*.45});
+  let zPalma=mundoGrande?(Math.random()<.55?(-1+Math.random()*36):(20+Math.random()*Math.max(20,A-40))):-2+Math.random()*(A-14);
+  palmas.push({x:x,z:zPalma,rot:Math.random()*6.28,esc:.9+Math.random()*.45});
+  if(mundoGrande&&palmas.length<150&&Math.random()<.4){
+   let x2=x+6+Math.random()*8,z2=Math.random()<.6?(-1+Math.random()*32):(18+Math.random()*Math.max(16,A-36));
+   if(Math.abs(x2-11)>=6&&Math.abs(x2-20)>=7)palmas.push({x:x2,z:z2,rot:Math.random()*6.28,esc:.85+Math.random()*.5});
+  }
+ }
+ if(mundoGrande){
+  [[-16,8],[-9,18],[7,14],[18,22],[-22,28],[26,11],[4,30],[-12,3]].forEach(p=>{
+   if(palmas.length<160)palmas.push({x:p[0],z:p[1],rot:Math.random()*6.28,esc:.95+Math.random()*.35});
+  });
  }
  if(palmas.length){
   palmaTronco=crearInstancias(M.geoTronco,M.matTronco,palmas.length);
-  palmaTronco.castShadow=true;palmaTronco.receiveShadow=true;
+  palmaTronco.castShadow=!mundoGrande;palmaTronco.receiveShadow=true;
   palmaHojas=crearInstancias(M.geoHojas,M.matHoja,palmas.length);
   palmaCocos=crearInstancias(M.geoCocos,M.matCoco,palmas.length);
   actualizarPalmas(0);
  }
- for(let i=0;i<Math.min(mundoGrande?24:1e9,Math.max(2,L/26));i++){
+ if(mundoGrande)plantarSombrillasMundo(L,A);
+ else for(let i=0;i<Math.max(2,L/26);i++){
   const s=M.plantillas[i%4].clone();
   s.position.set(-L/2+8+Math.random()*(L-16),0,-4+Math.random()*(A-14));
   s.rotation.y=Math.random()*6.28;
   mundo.add(s);
   apoyar(s,0);
  }
- let pasoFarol=mundoGrande?Math.max(22,L/36):22;
+ let pasoFarol=mundoGrande?Math.max(36,L/28):22;
  for(let x=-L/2+8;x<L/2-4;x+=pasoFarol)crearFarol(x,2);
  crearFarol(8.5,10.5);crearFarol(16,3.5);crearFarol(24,10.5);
 
@@ -2084,6 +2195,8 @@ function construirPlaya(){
  window.__buildMs=Math.round(performance.now()-t0);
  window.__luces=luces;
  window.__conchas=conchas.length;
+ window.__palmas=palmas.length;
+ window.__sombrillas=mundoGrande?sombrillas.length:apoyos.filter(a=>a.obj&&a.obj.userData.poste).length;
  if(enCiudad)armarCiudadHundida();
  montarRobots();
 }
@@ -2876,7 +2989,9 @@ function bajarVertice(pos,col,i,quita){
  return real;
 }
 let parcheArena=null,hoyosFinos=[],parcheSucio=false;
-const PARCHE_LADO=24,PARCHE_SEG=160;
+const PARCHE_LADO=24,PARCHE_SEG=112;
+const HOYO_CELDA=2;
+let hoyoCubos={},parcheBase=null,parcheBaseX=1e9,parcheBaseZ=1e9,parcheAlto=-1;
 function puntoEnParche(x,z){
  if(!parcheArena)return false;
  return Math.abs(x-parcheArena.position.x)<=PARCHE_LADO/2-.2&&Math.abs(z-parcheArena.position.z)<=PARCHE_LADO/2-.2;
@@ -2885,10 +3000,25 @@ function alturaBaseMundo(){
  let frac=TOTAL>0?Math.max(0,Math.min(1,(TOTAL-sacados)/TOTAL)):0;
  return FONDO_ARENA*frac;
 }
-function bajaHoyoFino(x,z){
- let baja=0;
+function rehacerCubosHoyo(){
+ hoyoCubos={};
  for(let i=0;i<hoyosFinos.length;i++){
   let h=hoyosFinos[i];
+  let x0=Math.floor((h.x-h.r)/HOYO_CELDA),x1=Math.floor((h.x+h.r)/HOYO_CELDA);
+  let z0=Math.floor((h.z-h.r)/HOYO_CELDA),z1=Math.floor((h.z+h.r)/HOYO_CELDA);
+  for(let ix=x0;ix<=x1;ix++)for(let iz=z0;iz<=z1;iz++){
+   let k=ix+','+iz;
+   (hoyoCubos[k]||(hoyoCubos[k]=[])).push(h);
+  }
+ }
+}
+function bajaHoyoFino(x,z){
+ if(!hoyosFinos.length)return 0;
+ let lista=hoyoCubos[Math.floor(x/HOYO_CELDA)+','+Math.floor(z/HOYO_CELDA)];
+ if(!lista)return 0;
+ let baja=0;
+ for(let i=0;i<lista.length;i++){
+  let h=lista[i];
   let d=Math.hypot(x-h.x,z-h.z);
   if(d>=h.r)continue;
   let t=1-d/h.r;
@@ -2900,7 +3030,7 @@ function alturaParche(x,z){
  return zMalla(x,z)-bajaHoyoFino(x,z);
 }
 function armarParcheArena(mat){
- hoyosFinos=[];
+ hoyosFinos=[];hoyoCubos={};parcheBase=null;parcheBaseX=1e9;parcheAlto=-1;
  parcheSucio=true;
  let geo=new THREE.PlaneGeometry(PARCHE_LADO,PARCHE_LADO,PARCHE_SEG,PARCHE_SEG);
  let colores=new Float32Array(geo.attributes.position.count*3);
@@ -2922,12 +3052,31 @@ function pintarParcheArena(){
  if(!parcheArena||!arenaBase)return;
  let pos=parcheArena.geometry.attributes.position;
  let col=parcheArena.geometry.attributes.color;
+ let alto=alturaBaseMundo();
+ let mismoSitio=parcheBase&&parcheBase.length===pos.count&&parcheBaseX===parcheArena.position.x&&parcheBaseZ===parcheArena.position.z;
+ if(!mismoSitio){
+  if(!parcheBase||parcheBase.length!==pos.count)parcheBase=new Float32Array(pos.count);
+  for(let i=0;i<pos.count;i++){
+   let x=parcheArena.position.x+pos.getX(i);
+   let z=parcheArena.position.z-pos.getY(i);
+   parcheBase[i]=zMalla(x,z);
+  }
+  parcheBaseX=parcheArena.position.x;parcheBaseZ=parcheArena.position.z;
+ }else if(parcheAlto>=0&&Math.abs(alto-parcheAlto)>0){
+  let bajaArena=parcheAlto-alto;
+  for(let i=0;i<parcheBase.length;i++)parcheBase[i]-=bajaArena;
+ }
+ parcheAlto=alto;
+ let hayHoyos=hoyosFinos.length>0;
  for(let i=0;i<pos.count;i++){
-  let x=parcheArena.position.x+pos.getX(i);
-  let z=parcheArena.position.z-pos.getY(i);
-  let baja=bajaHoyoFino(x,z);
-  pos.setZ(i,zMalla(x,z)-baja);
-  let queda=Math.max(0,alturaBaseMundo()-baja);
+  let baja=0;
+  if(hayHoyos){
+   let x=parcheArena.position.x+pos.getX(i);
+   let z=parcheArena.position.z-pos.getY(i);
+   baja=bajaHoyoFino(x,z);
+  }
+  pos.setZ(i,parcheBase[i]-baja);
+  let queda=Math.max(0,alto-baja);
   pintarArenaCavada(col,i,FONDO_ARENA-queda);
   if(baja>.015)col.setXYZ(i,col.getX(i)*.62,col.getY(i)*.56,col.getZ(i)*.46);
  }
@@ -2961,12 +3110,12 @@ function cavarHoyoFino(cx,cz,radio,hondo){
   hoyosFinos.push({x:cx,z:cz,r:r,p:p});
   if(hoyosFinos.length>180)hoyosFinos.shift();
  }
+ rehacerCubosHoyo();
  parcheSucio=true;
  if(parcheArena&&!puntoEnParche(cx,cz)){
   parcheArena.position.x=cx;
   parcheArena.position.z=cz;
  }
- pintarParcheArena();
  return 1;
 }
 function sacarArenaGranos(cx,cz,granos){
@@ -3159,13 +3308,17 @@ function medirArenaSuma(){
  arenaSuma=s;arenaLleno=pos.count*FONDO_ARENA;
  sincronizarArena();
 }
-let arenaMundoSacados=-1;
+let arenaMundoSacados=-1,arenaMundoAlto=-1;
 function ajustarArenaMundo(){
  if(!playaClave||!esPlayaMundo(playaClave)||!arenaMesh||!arenaBase)return;
  if(arenaMundoSacados===sacados)return;
  arenaMundoSacados=sacados;
  let frac=TOTAL>0?Math.max(0,Math.min(1,(TOTAL-sacados)/TOTAL)):0;
  let alto=FONDO_ARENA*frac;
+ // En playas de billones, una palada casi no baja la arena entera. No rehacer la malla por eso.
+ if(arenaMundoAlto>=0&&Math.abs(alto-arenaMundoAlto)<0.0015&&alto>0.02)return;
+ let primera=arenaMundoAlto<0;
+ arenaMundoAlto=alto;
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
  let suma=0;
@@ -3176,7 +3329,7 @@ function ajustarArenaMundo(){
   suma+=queda;
  }
  pos.needsUpdate=true;col.needsUpdate=true;
- arenaMesh.geometry.computeVertexNormals();
+ if(primera)arenaMesh.geometry.computeVertexNormals();
  arenaSuma=suma;
  parcheSucio=true;
 }
@@ -3355,6 +3508,8 @@ function arrasarImpacto(x,z){
   a.muerto=true;if(a.obj)a.obj.visible=false;
  }
  for(let i=0;i<palmas.length;i++)if(cerca(palmas[i].x,palmas[i].z))palmas[i].muerto=true;
+ for(let i=0;i<sombrillas.length;i++)if(cerca(sombrillas[i].x,sombrillas[i].z))sombrillas[i].muerto=true;
+ propsArenaHoyos=-1;
  for(let i=0;i<rocaLista.length;i++)if(cerca(rocaLista[i].x,rocaLista[i].z))rocaLista[i].muerto=true;
  for(let i=0;i<pastoLista.length;i++)if(cerca(pastoLista[i].x,pastoLista[i].z))pastoLista[i].muerto=true;
  for(let i=0;i<estrellaLista.length;i++)if(cerca(estrellaLista[i].x,estrellaLista[i].z))estrellaLista[i].muerto=true;
@@ -4200,6 +4355,10 @@ function chocaCosa(x,z){
  for(let i=0;i<palmas.length;i++){
   let p=palmas[i];
   if(!p.muerto&&pegaEn(x,z,p.x,p.z,.46*p.esc))return true;
+ }
+ for(let i=0;i<sombrillas.length;i++){
+  let s=sombrillas[i];
+  if(!s.muerto&&pegaEn(x,z,s.x,s.z,.22))return true;
  }
  for(let i=0;i<postesFarol.length;i++)if(pegaEn(x,z,postesFarol[i].x,postesFarol[i].z,.22))return true;
  for(let i=0;i<apoyos.length;i++){

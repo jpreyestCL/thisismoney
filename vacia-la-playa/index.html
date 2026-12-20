@@ -344,8 +344,10 @@ let mejoras=[
 ];
 function nivelDe(id){return mejoras.find(m=>m.id===id).nivel;}
 function escalaArena(){
- // Las herramientas sacan los mismos granitos que en las otras playas.
- // El total de la playa del mundo sigue siendo el de una playa real.
+ // En las playas grandes del mundo las herramientas sacan un poco más,
+ // para que el hoyo se note. La mano sigue sacando 1.
+ if(playaClave&&esPlayaMundo(playaClave)&&nivel&&nivel.largo)
+  return Math.max(1,Math.sqrt(nivel.largo/128));
  return 1;
 }
 function conEscala(n){
@@ -1145,7 +1147,7 @@ function botarMundo(){
   }
  });
  scene.remove(mundo);
- mundo=null;fuegoLuz=null;boca=null;balde=null;horno=null;arenaBalde=null;castilloArena=null;
+ mundo=null;parcheArena=null;hoyosFinos=[];fuegoLuz=null;boca=null;balde=null;horno=null;arenaBalde=null;castilloArena=null;
  palmaTronco=palmaHojas=palmaCocos=null;espumaMesh=null;monticuloMesh=null;pastoMesh=null;
  puntosDestellos=null;destelloPos=null;destelloCol=null;
  rocasMeshes=[];estrellaMallas=[];meshCapa=[];meshRayas=[];meshBisagra=[];
@@ -1710,8 +1712,8 @@ function construirPlaya(){
  ponerMar(margen,A,48,90,-L/2-margen/2,ROCAS_Z+A/2);
  ponerMar(margen,A,48,90,L/2+margen/2,ROCAS_Z+A/2);
  let mundoGrande=esPlayaMundo(playaClave);
- let segX=Math.min(mundoGrande?280:180,Math.max(96,Math.round(L*1.05)));
- let segZ=Math.min(mundoGrande?180:110,Math.max(48,Math.round(A)));
+ let segX=mundoGrande?Math.min(420,Math.max(160,Math.round(L/5))):Math.min(180,Math.max(96,Math.round(L*1.05)));
+ let segZ=mundoGrande?Math.min(280,Math.max(100,Math.round(A/5))):Math.min(110,Math.max(48,Math.round(A)));
  let arenaGeo=new THREE.PlaneGeometry(L,A,segX,segZ);
  let ap=arenaGeo.attributes.position;
  let coloresArena=new Float32Array(ap.count*3);
@@ -1744,15 +1746,25 @@ function construirPlaya(){
  arenaBase=new Float32Array(ap.count);
  for(let i=0;i<ap.count;i++)arenaBase[i]=ap.getZ(i);
  arenaGeo.computeVertexNormals();
+ // El grano mide lo mismo que en la playa chica, aunque la playa sea enorme.
+ let repArenaX=L/8,repArenaZ=A/8.6;
+ function arenaRepetida(tex){
+  let t=tex.clone();
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(repArenaX,repArenaZ);
+  t.anisotropy=tex.anisotropy;
+  t.needsUpdate=true;
+  return t;
+ }
  let matSuelo=new THREE.MeshStandardMaterial({
-  map:texArena,normalMap:texArenaNormal,normalScale:new THREE.Vector2(1.15,1.15),
-  roughnessMap:texArenaRug,roughness:.92,metalness:.02,vertexColors:true
+  map:arenaRepetida(texArena),normalMap:arenaRepetida(texArenaNormal),normalScale:new THREE.Vector2(1.15,1.15),
+  roughnessMap:arenaRepetida(texArenaRug),roughness:.92,metalness:.02,vertexColors:true
  });
  // La arena de arriba usa el UV del plano. En las paredes del hoyo ese UV se estira:
  // ahí el grano se proyecta desde el mundo para que se vea arena y no rayas.
  matSuelo.customProgramCacheKey=function(){return 'arena-hoyo-tierra';};
  matSuelo.onBeforeCompile=function(shader){
-  shader.uniforms.uArenaEsc={value:new THREE.Vector2(16/L,10/A)};
+  shader.uniforms.uArenaEsc={value:new THREE.Vector2(1/8,1/8.6)};
   shader.uniforms.uTierra={value:texTierra};
   shader.vertexShader=shader.vertexShader
    .replace('#include <uv_pars_vertex>','#include <uv_pars_vertex>\nvarying float vOrilla;\nvarying float vTierra;\nvarying vec3 vArenaPos;')
@@ -1783,7 +1795,8 @@ function construirPlaya(){
     }`)
    .replace('#include <map_fragment>',`#ifdef USE_MAP
     float paredMapa=paredArena();
-    vec4 texelColor=mix(texture2D(map,vUv),texture2D(map,uvParedArena()),paredMapa);
+    vec2 uvArena=vec2(vArenaPos.x/8.0,vArenaPos.z/8.6);
+    vec4 texelColor=mix(texture2D(map,uvArena),texture2D(map,uvParedArena()),paredMapa);
     texelColor=mapTexelToLinear(texelColor);
     diffuseColor*=texelColor;
     float tierra=smoothstep(0.15,0.85,vTierra);
@@ -1796,7 +1809,7 @@ function construirPlaya(){
    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=roughness;
    #ifdef USE_ROUGHNESSMAP
     float paredRug=paredArena();
-    vec4 texelRoughness=mix(texture2D(roughnessMap,vUv),texture2D(roughnessMap,uvParedArena()),paredRug);
+    vec4 texelRoughness=mix(texture2D(roughnessMap,vec2(vArenaPos.x/8.0,vArenaPos.z/8.6)),texture2D(roughnessMap,uvParedArena()),paredRug);
     roughnessFactor*=texelRoughness.g;
    #endif
     float orilla=smoothstep(0.78,1.0,vOrilla);
@@ -1806,7 +1819,7 @@ function construirPlaya(){
    .replace('#include <normal_fragment_maps>',`#ifdef USE_NORMALMAP
     float paredNor=paredArena();
     vec2 uvP=uvParedArena();
-    vec3 mapN=texture2D(normalMap,vUv).xyz*2.0-1.0;
+    vec3 mapN=texture2D(normalMap,vec2(vArenaPos.x/8.0,vArenaPos.z/8.6)).xyz*2.0-1.0;
     vec3 mapP=texture2D(normalMap,uvP).xyz*2.0-1.0;
     mapN.xy*=normalScale;
     mapP.xy*=normalScale;
@@ -1825,6 +1838,7 @@ function construirPlaya(){
  arenaL=L;arenaA=A;arenaSegX=segX;arenaSegZ=segZ;
  arenaMundoSacados=-1;
  aplicarHoyos();
+ if(esPlayaMundo(playaClave)){ajustarArenaMundo();armarParcheArena(matSuelo);}
  if(enCiudad)prepararArenaNave();
 
  const lotes=[[],[],[]];
@@ -2766,11 +2780,16 @@ function mezclarAltura(h00,h10,h01,h11,tx,ty){
  if(tx+ty<=1)return h00+(h10-h00)*tx+(h01-h00)*ty;
  return h11+(h01-h11)*(1-tx)+(h10-h11)*(1-ty);
 }
-function zEn(x,z){
+function zMalla(x,z){
  if(!arenaMesh||!arenaBase)return 0;
  let w=pesosArena(x,z);
  let pos=arenaMesh.geometry.attributes.position;
  return mezclarAltura(pos.getZ(w.i00),pos.getZ(w.i10),pos.getZ(w.i01),pos.getZ(w.i11),w.tx,w.ty);
+}
+function zEn(x,z){
+ if(!arenaMesh||!arenaBase)return 0;
+ if(parcheArena&&puntoEnParche(x,z))return zMalla(x,z)-bajaHoyoFino(x,z);
+ return zMalla(x,z);
 }
 function baseEn(x,z){
  if(!arenaBase)return 0;
@@ -2800,6 +2819,10 @@ function puntoMira(alcance){
  camera.updateMatrixWorld();
  rayoMira.setFromCamera(centroMira,camera);
  let golpes=rayoMira.intersectObject(arenaMesh,false);
+ if(parcheArena){
+  let finos=rayoMira.intersectObject(parcheArena,false);
+  if(finos.length&&(!golpes.length||finos[0].distance<=golpes[0].distance+.05))golpes=finos;
+ }
  if(!golpes.length)return null;
  let g=golpes[0];
  return {x:g.point.x,z:g.point.z,dist:g.distance,lejos:g.distance>(alcance||alcanceMira())};
@@ -2852,8 +2875,112 @@ function bajarVertice(pos,col,i,quita){
  anotarHoyo(i,nz);
  return real;
 }
+let parcheArena=null,hoyosFinos=[],parcheSucio=false;
+const PARCHE_LADO=24,PARCHE_SEG=160;
+function puntoEnParche(x,z){
+ if(!parcheArena)return false;
+ return Math.abs(x-parcheArena.position.x)<=PARCHE_LADO/2-.2&&Math.abs(z-parcheArena.position.z)<=PARCHE_LADO/2-.2;
+}
+function alturaBaseMundo(){
+ let frac=TOTAL>0?Math.max(0,Math.min(1,(TOTAL-sacados)/TOTAL)):0;
+ return FONDO_ARENA*frac;
+}
+function bajaHoyoFino(x,z){
+ let baja=0;
+ for(let i=0;i<hoyosFinos.length;i++){
+  let h=hoyosFinos[i];
+  let d=Math.hypot(x-h.x,z-h.z);
+  if(d>=h.r)continue;
+  let t=1-d/h.r;
+  baja=Math.max(baja,h.p*t*t);
+ }
+ return baja;
+}
+function alturaParche(x,z){
+ return zMalla(x,z)-bajaHoyoFino(x,z);
+}
+function armarParcheArena(mat){
+ hoyosFinos=[];
+ parcheSucio=true;
+ let geo=new THREE.PlaneGeometry(PARCHE_LADO,PARCHE_LADO,PARCHE_SEG,PARCHE_SEG);
+ let colores=new Float32Array(geo.attributes.position.count*3);
+ for(let i=0;i<geo.attributes.position.count;i++){colores[i*3]=1;colores[i*3+1]=1;colores[i*3+2]=1;}
+ geo.setAttribute('color',new THREE.BufferAttribute(colores,3));
+ let fino=mat.clone();
+ fino.map=mat.map.clone();fino.normalMap=mat.normalMap.clone();fino.roughnessMap=mat.roughnessMap.clone();
+ fino.onBeforeCompile=mat.onBeforeCompile;
+ fino.customProgramCacheKey=mat.customProgramCacheKey;
+ fino.map.needsUpdate=fino.normalMap.needsUpdate=fino.roughnessMap.needsUpdate=true;
+ parcheArena=new THREE.Mesh(geo,fino);
+ parcheArena.rotation.x=-Math.PI/2;
+ parcheArena.receiveShadow=true;
+ parcheArena.position.set(jugador?jugador.position.x:0,.012,jugador?jugador.position.z:4);
+ mundo.add(parcheArena);
+ pintarParcheArena();
+}
+function pintarParcheArena(){
+ if(!parcheArena||!arenaBase)return;
+ let pos=parcheArena.geometry.attributes.position;
+ let col=parcheArena.geometry.attributes.color;
+ for(let i=0;i<pos.count;i++){
+  let x=parcheArena.position.x+pos.getX(i);
+  let z=parcheArena.position.z-pos.getY(i);
+  let baja=bajaHoyoFino(x,z);
+  pos.setZ(i,zMalla(x,z)-baja);
+  let queda=Math.max(0,alturaBaseMundo()-baja);
+  pintarArenaCavada(col,i,FONDO_ARENA-queda);
+  if(baja>.015)col.setXYZ(i,col.getX(i)*.62,col.getY(i)*.56,col.getZ(i)*.46);
+ }
+ pos.needsUpdate=true;col.needsUpdate=true;
+ parcheArena.geometry.computeVertexNormals();
+ parcheSucio=false;
+}
+function actualizarParcheArena(){
+ if(!parcheArena||!jugador)return;
+ let dx=jugador.position.x-parcheArena.position.x;
+ let dz=jugador.position.z-parcheArena.position.z;
+ if(Math.hypot(dx,dz)>6){
+  parcheArena.position.x=jugador.position.x;
+  parcheArena.position.z=jugador.position.z;
+  parcheSucio=true;
+ }
+ if(parcheSucio)pintarParcheArena();
+}
+function cavarHoyoFino(cx,cz,radio,hondo){
+ if(!arenaMesh||!(hondo>0))return 0;
+ let r=Math.max(.16,Math.min(1.15,radio));
+ let p=Math.max(.03,Math.min(.55,hondo));
+ let junto=null;
+ for(let i=0;i<hoyosFinos.length;i++){
+  if(Math.hypot(hoyosFinos[i].x-cx,hoyosFinos[i].z-cz)<Math.min(r,hoyosFinos[i].r)*.45){junto=hoyosFinos[i];break;}
+ }
+ if(junto){
+  junto.p=Math.min(FONDO_ARENA,junto.p+p*.55);
+  junto.r=Math.min(1.15,Math.max(junto.r,r));
+ }else{
+  hoyosFinos.push({x:cx,z:cz,r:r,p:p});
+  if(hoyosFinos.length>180)hoyosFinos.shift();
+ }
+ parcheSucio=true;
+ if(parcheArena&&!puntoEnParche(cx,cz)){
+  parcheArena.position.x=cx;
+  parcheArena.position.z=cz;
+ }
+ pintarParcheArena();
+ return 1;
+}
 function sacarArenaGranos(cx,cz,granos){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
+ if(playaClave&&esPlayaMundo(playaClave)){
+  let g=Math.max(1,granos||1);
+  let medida=medidaHoyo(g);
+  let radio=g<=1?.18:Math.min(.62,medida.radio);
+  let hondo=g<=1?.07:Math.min(.3,Math.max(.2,medida.hondo+.08));
+  let n=cavarHoyoFino(cx,cz,radio,hondo);
+  let reales=anotarSacados(g);
+  ajustarArenaMundo();
+  return {bajo:hondo,fondo:reales<=0,n:n,suma:hondo,granos:reales};
+ }
  let falta=volumenDeGranos(granos);
  if(falta<=0)return {bajo:0,fondo:false,n:0};
  let pos=arenaMesh.geometry.attributes.position;
@@ -2910,6 +3037,15 @@ function sacarArenaGranos(cx,cz,granos){
 }
 function sacarArenaAspira(cx,cz,granos){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
+ if(playaClave&&esPlayaMundo(playaClave)){
+  let g=Math.max(1,granos||1);
+  let radio=Math.min(.72,.34+nivelDe('aspiradora')*.04);
+  let hondo=Math.min(.16,.035+nivelDe('aspiradora')*.012);
+  let n=cavarHoyoFino(cx,cz,radio,hondo);
+  let reales=anotarSacados(g);
+  ajustarArenaMundo();
+  return {bajo:hondo,fondo:reales<=0,n:n,suma:hondo,granos:reales};
+ }
  let falta=volumenDeGranos(granos);
  if(falta<=0)return {bajo:0,fondo:false,n:0};
  let pos=arenaMesh.geometry.attributes.position;
@@ -2947,6 +3083,11 @@ function sacarArenaAspira(cx,cz,granos){
 }
 function tocarArena(cx,cz,radio,cuanto,soloSobre){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
+ if(playaClave&&esPlayaMundo(playaClave)){
+  let n=cavarHoyoFino(cx,cz,Math.min(1.05,.52+radio*.1),Math.min(.26,.12+cuanto*.06));
+  ajustarArenaMundo();
+  return {bajo:cuanto,fondo:false,n:n,suma:cuanto};
+ }
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
  let c=localArena(cx,cz);
@@ -3029,13 +3170,15 @@ function ajustarArenaMundo(){
  let col=arenaMesh.geometry.attributes.color;
  let suma=0;
  for(let i=0;i<pos.count;i++){
-  pos.setZ(i,arenaBase[i]-FONDO_ARENA+alto);
-  pintarArenaCavada(col,i,FONDO_ARENA-alto);
-  suma+=alto;
+  let queda=alto;
+  pos.setZ(i,arenaBase[i]-FONDO_ARENA+queda);
+  pintarArenaCavada(col,i,FONDO_ARENA-queda);
+  suma+=queda;
  }
  pos.needsUpdate=true;col.needsUpdate=true;
  arenaMesh.geometry.computeVertexNormals();
  arenaSuma=suma;
+ parcheSucio=true;
 }
 function soloQuedaPolvo(){
  if(!arenaMesh||!arenaBase)return false;
@@ -5002,6 +5145,7 @@ function animar(){
   piernaIzq.rotation.x*=d;piernaDer.rotation.x*=d;
   jugador.rotation.z*=Math.pow(.9,k);
  }
+ actualizarParcheArena();
  let suelo=pisoDe(jugador.position.x,jugador.position.z);
  let bob=largo>.12?Math.abs(Math.sin(paso))*.08:Math.sin(t*2.2)*.018;
  if(enCiudad&&enAguaNave){

@@ -327,8 +327,9 @@ let mejoras=[
 ];
 function nivelDe(id){return mejoras.find(m=>m.id===id).nivel;}
 function escalaArena(){
- if(typeof playaClave==='undefined'||!playaClave||!esPlayaMundo(playaClave))return 1;
- return Math.max(1,((typeof TOTAL!=='undefined'&&TOTAL)||100000)/100000);
+ // Las herramientas sacan los mismos granitos que en las otras playas.
+ // El total de la playa del mundo sigue siendo el de una playa real.
+ return 1;
 }
 function conEscala(n){
  if(!(n>0))return 0;
@@ -407,11 +408,7 @@ function escalaGranos(){return Math.max(1,Math.sqrt((TOTAL||100000)/100000));}
 function granosDesbloqueo(granos){
  if(!granos)return 0;
  let total=TOTAL||100000;
- if(playaClave&&esPlayaMundo(playaClave)){
-  // 300.000 pediría más granitos que toda la playa. Queda en la misma parte que en la mediana.
-  if(granos>=300000)return Math.max(1,Math.round(granos*(TOTAL||100000)/2000000));
-  return Math.max(1,Math.round(granos*escalaArena()));
- }
+ if(playaClave&&esPlayaMundo(playaClave))return granos;
  // 300.000 es para la mediana y la extrema. En la chica se achica: si no, la playa se acaba antes.
  if(granos>=300000&&total<300000)return Math.max(1,Math.round(granos*total/2000000));
  if(granos>=300000)return granos;
@@ -422,10 +419,9 @@ function granosParaMejora(m){
  let base=granosDesbloqueo(d.granos||0);
  if(m.nivel<=0)return base;
  // Cada mejora pide un poco más, sin saltar de golpe a cientos de miles.
- let paso=Math.max(Math.round(40*escalaGranos()),Math.round((base||80)*.2));
- let pide=base+m.nivel*paso;
- if(playaClave&&esPlayaMundo(playaClave))pide=Math.min(pide,Math.round((TOTAL||100000)*.9));
- return pide;
+ let escalaPaso=playaClave&&esPlayaMundo(playaClave)?1:escalaGranos();
+ let paso=Math.max(Math.round(40*escalaPaso),Math.round((base||80)*.2));
+ return base+m.nivel*paso;
 }
 function motivoCandado(m){
  if(m.id==='traje'&&!enCiudad)return '🔒 El traje se compra en la nave';
@@ -477,7 +473,7 @@ function modoCarga(){
  return 'pala';
 }
 function granosPorClic(){
- if(!palaLista())return conEscala(1);
+ if(!palaLista())return 1;
  if(aspiraLista())return ritmoAspira;
  if(nivelDe('palaMetal')>0)return poderMetalDe(nivelDe('palaMetal'));
  return poderPalaDe(nivelDe('pala'));
@@ -2040,6 +2036,11 @@ function construirPlaya(){
  document.getElementById('nombrePlaya').textContent=nivel.nombre;
  document.getElementById('maxTxt').textContent=esPlayaMundo(playaClave)?'∞':nivel.maxMejora;
  recalcular();actualizarVisuales();
+ if(esPlayaMundo(playaClave)){
+  if(enMano>capacidadCarga)enMano=capacidadCarga;
+  if(tieneBalde&&enBalde>capacidadBalde)enBalde=capacidadBalde;
+  if(enHorno>capacidadHorno)enHorno=capacidadHorno;
+ }
  let luces=0;scene.traverse(o=>{if(o.isLight)luces++;});
  window.__buildMs=Math.round(performance.now()-t0);
  window.__luces=luces;
@@ -2879,7 +2880,8 @@ function sacarArenaGranos(cx,cz,granos){
   }
  }
  if(n){pos.needsUpdate=true;col.needsUpdate=true;arenaMesh.geometry.computeVertexNormals();}
- return {bajo:bajo,fondo:sacado<=1e-7,n:n,suma:sacado};
+ let reales=anotarSacados(granos);
+ return {bajo:bajo,fondo:reales<=0,n:n,suma:sacado,granos:reales};
 }
 function sacarArenaAspira(cx,cz,granos){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
@@ -2915,7 +2917,8 @@ function sacarArenaAspira(cx,cz,granos){
   }
  }
  if(n){pos.needsUpdate=true;col.needsUpdate=true;arenaMesh.geometry.computeVertexNormals();}
- return {bajo:bajo,fondo:sacado<=1e-7,n:n,suma:sacado};
+ let reales=anotarSacados(granos);
+ return {bajo:bajo,fondo:reales<=0,n:n,suma:sacado,granos:reales};
 }
 function tocarArena(cx,cz,radio,cuanto,soloSobre){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
@@ -3009,11 +3012,19 @@ function vaciarArenaDelTodo(){
  }
  pos.needsUpdate=true;col.needsUpdate=true;
  arenaMesh.geometry.computeVertexNormals();
+ sacados=TOTAL;
  medirArenaSuma();
 }
+function anotarSacados(granos){
+ let n=Math.max(0,Math.round(granos||0));
+ if(!n)return 0;
+ let queda=Math.max(0,TOTAL-sacados);
+ n=Math.min(n,queda);
+ sacados+=n;
+ return n;
+}
 function granosEnArena(){
- if(!arenaLleno)return Math.max(0,TOTAL-sacados);
- return Math.max(0,Math.round(TOTAL*arenaSuma/arenaLleno));
+ return Math.max(0,TOTAL-sacados);
 }
 function quedaArenaMax(){
  if(!arenaMesh||!arenaBase)return 0;
@@ -3024,7 +3035,7 @@ function quedaArenaMax(){
  }
  return max;
 }
-function arenaVacia(){return !arenaMesh||!arenaBase||quedaArenaMax()<=0.0004;}
+function arenaVacia(){return !arenaMesh||!arenaBase||granosEnArena()<=0;}
 function granosQueQuedan(){
  let g=granosEnArena();
  if(ultimo&&ultimo.fase!=='horno')return Math.max(1,g);
@@ -3032,8 +3043,8 @@ function granosQueQuedan(){
  return g;
 }
 function sincronizarArena(){
- if(arenaLleno<=1||!arenaMesh)return;
- sacados=TOTAL-granosQueQuedan();
+ if(sacados>TOTAL)sacados=TOTAL;
+ if(sacados<0)sacados=0;
 }
 function anunciarPlayaVacia(){
  if(!arenaMesh||granosEnArena()>0||playaAvisada)return;
@@ -3926,9 +3937,9 @@ function actualizarPecesNave(dt){
 function cavarHoyo(x,z,granos){
  let r=sacarArenaGranos(x,z,granos||1);
  lanzarArenaFx(x,z,zEn(x,z));
- if(r.fondo||r.n===0)msg('🪨 Llegaste al fondo. Aquí se acaba la arena.');
- else if((granos||1)<=1)msg('· Sacaste 1 grano. Quedó una marquita en la arena.');
- else msg('🕳️ Sacaste '+fmt(granos)+' granitos. La arena bajó un poco.');
+ if(!r.granos)msg('🪨 Llegaste al fondo. Aquí se acaba la arena.');
+ else if(r.granos<=1)msg('· Sacaste 1 grano. Quedó una marquita en la arena.');
+ else msg('🕳️ Sacaste '+fmt(r.granos)+' granitos. La arena bajó un poco.');
 }
 function lanzarArenaFx(x,z,y){
  let alto=y==null?0.2:y+0.05;
@@ -4300,11 +4311,16 @@ function absorber(m,paso){
  let area=Math.PI*2.6*2.6;
  let volumen=Math.max(1,nivel.largo*nivel.ancho*FONDO_ARENA);
  let cuanto=Math.min(1.15,Math.max(.12,(ritmo*paso)/(TOTAL/volumen)/area));
- let antes=arenaSuma;
  let cava=tocarArena(m.cavaX,m.cavaZ,2.6,cuanto,null);
- if(!cava.n){m.cavaX=null;m.chupando=false;return;}
- let n=arenaLleno>1?Math.max(0,Math.round(TOTAL*(antes-arenaSuma)/arenaLleno)):0;
+ m.acum=(m.acum||0)+ritmo*paso;
+ let n=Math.floor(m.acum);
+ if(n>0){
+  n=Math.min(n,granosQueQuedan());
+  m.acum-=n;
+  n=anotarSacados(n);
+ }
  if(n>0)enCinta+=n;
+ else if(!cava.n&&granosQueQuedan()<=0){m.cavaX=null;m.chupando=false;return;}
  sincronizarArena();
  m.chupando=true;
  m.x=m.mesh.position.x;m.z=m.mesh.position.z;
@@ -4640,7 +4656,7 @@ function cavarConClic(){
  if(!mira)return;
  cavando=1;
  let n=Math.min(granosPorClic(),capacidadCarga-enMano,granosQueQuedan());
- if(modoCarga()==='mano')n=Math.min(n,conEscala(1));
+ if(modoCarga()==='mano')n=Math.min(n,1);
  if(n<=0){manoLlena();return;}
  enMano+=n;
  granitoMano.visible=nivelDe('pala')===0&&nivelDe('palaMetal')===0&&enMano>0;
@@ -4736,7 +4752,7 @@ function derretir(){
  setTimeout(()=>{
   clearInterval(humoInt);
   let hechos=enHorno;enHorno=0;
-  let por=(!playaClave||!esPlayaMundo(playaClave))?1:Math.max(1,Math.round(escalaArena()));
+  let por=1;
   restoVidrio+=hechos;
   let ganados=Math.floor(restoVidrio/por);
   restoVidrio-=ganados*por;

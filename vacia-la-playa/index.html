@@ -62,10 +62,12 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 #eligeDestino p,#mapaMundo p{font-weight:bold;margin:0 0 12px}
 #destinoNave{background:linear-gradient(90deg,#7c3aed,#4c1d95)}
 #destinoMundo{background:linear-gradient(90deg,#0284c7,#0f766e)}
-#globoMundo{display:block;margin:8px auto;width:min(92vw,420px);height:min(92vw,420px);touch-action:none;cursor:grab;border-radius:50%;box-shadow:0 12px 30px rgba(0,0,0,.35);background:#0369a1}
+#globoMundo{display:block;margin:8px auto;width:min(72vw,280px);height:min(72vw,280px);touch-action:none;cursor:grab;border-radius:50%;box-shadow:0 12px 30px rgba(0,0,0,.35);background:#0369a1}
 #buscaPais{width:min(92vw,420px);margin:10px auto;display:block;padding:12px 14px;border:none;border-radius:16px;font-size:16px;font-weight:bold}
+#avisoMapaMundo{display:none;width:min(92vw,520px);margin:8px auto;padding:10px 12px;border-radius:14px;background:#7f1d1d;color:#fff;font-weight:bold}
 #listaPaises,#listaPlayasMundo{width:min(92vw,520px);margin:8px auto;text-align:left}
-#listaPaises button,#listaPlayasMundo button{width:100%;margin:6px 0;padding:12px;border:none;border-radius:14px;background:rgba(255,255,255,.94);color:#0f172a;font-weight:bold;font-size:16px;text-align:left}
+#listaPaises button,#listaPlayasMundo button{width:100%;margin:6px 0;padding:14px 12px;border:none;border-radius:14px;background:rgba(255,255,255,.94);color:#0f172a;font-weight:bold;font-size:16px;text-align:left;cursor:pointer;touch-action:manipulation}
+#listaPlayasMundo button{background:linear-gradient(#fff7d6,#ffe29a);box-shadow:0 3px 0 #b45309}
 #listaPlayasMundo button small{display:block;font-weight:normal;color:#475569;margin-top:3px}
 #volverDestino,#cerrarMapa{margin-top:8px;padding:12px 18px;border:none;border-radius:18px;background:#7f1d1d;color:#fff;font-weight:bold}
 #barraAspira{display:none;height:12px;border-radius:8px;margin-top:6px;background:#1e293b;overflow:hidden}
@@ -128,8 +130,9 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 <p>Arrastra para girar el mundo. Busca un país o tócalo, y elige la playa.</p>
 <canvas id="globoMundo" width="420" height="420"></canvas>
 <input id="buscaPais" type="search" placeholder="Buscar país o playa" autocomplete="off">
-<div id="listaPaises"></div>
+<div id="avisoMapaMundo"></div>
 <div id="listaPlayasMundo"></div>
+<div id="listaPaises"></div>
 <button id="volverDestino" onclick="volverAEleccion()">Volver a elegir</button>
 <button id="cerrarMapa" onclick="cerrarMapaMundo()">Cerrar</button>
 </div>
@@ -2311,6 +2314,21 @@ function paisEnGlobo(px,py){
  return mejor;
 }
 function textoBusca(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function avisoMapaMundo(texto){
+ let aviso=document.getElementById('avisoMapaMundo');
+ if(!aviso)return;
+ aviso.style.display=texto?'block':'none';
+ aviso.textContent=texto||'';
+}
+function botonPlayaMundo(pais,pl,libro){
+ let clave=clavePlayaMundo(pais.id,pl[0]);
+ let guardado=libro.mundos[clave];
+ let b=document.createElement('button');
+ b.type='button';
+ b.innerHTML=pl[1]+', '+pais.nombre+'<small>'+fmt(pl[2])+' granitos'+(guardado?(mundoTerminado(guardado)?' • ya vacía':' • partida guardada'):' • toca para entrar')+'</small>';
+ b.onclick=()=>empezarPlayaMundo(clave);
+ return b;
+}
 function pintarListaMundo(){
  let q=textoBusca(document.getElementById('buscaPais').value);
  let caja=document.getElementById('listaPaises');
@@ -2321,33 +2339,57 @@ function pintarListaMundo(){
   return p.playas.some(pl=>textoBusca(pl[1]).indexOf(q)>=0);
  }).forEach(pais=>{
   let b=document.createElement('button');
+  b.type='button';
   b.textContent=pais.nombre+' · '+pais.oceano+' · '+pais.playas.length+' playas';
   b.onclick=()=>elegirPaisMundo(pais.id);
   caja.appendChild(b);
  });
  let playas=document.getElementById('listaPlayasMundo');
  playas.innerHTML='';
- let pais=PAISES_MUNDO.find(p=>p.id===paisElegido);
- if(!pais)return;
- let titulo=document.createElement('p');
- titulo.textContent='Playas de '+pais.nombre;
- playas.appendChild(titulo);
  let libro=leerLibro();
- pais.playas.forEach(pl=>{
-  if(q&&textoBusca(pais.nombre+' '+pl[1]).indexOf(q)<0&&textoBusca(pl[1]).indexOf(q)<0)return;
-  let clave=clavePlayaMundo(pais.id,pl[0]);
-  let guardado=libro.mundos[clave];
-  let b=document.createElement('button');
-  b.innerHTML=pl[1]+'<small>'+fmt(pl[2])+' granitos'+(guardado?(mundoTerminado(guardado)?' • ya vacía':' • partida guardada'):'')+'</small>';
-  b.onclick=()=>empezarPlayaMundo(clave);
-  playas.appendChild(b);
- });
+ let pais=PAISES_MUNDO.find(p=>p.id===paisElegido);
+ let mostradas=0;
+ if(pais){
+  let titulo=document.createElement('p');
+  titulo.textContent='Playas de '+pais.nombre+'. Toca una para entrar con tu pala, tu aspiradora y tus máquinas.';
+  playas.appendChild(titulo);
+  pais.playas.forEach(pl=>{
+   if(q&&textoBusca(pais.nombre+' '+pl[1]).indexOf(q)<0&&textoBusca(pl[1]).indexOf(q)<0)return;
+   playas.appendChild(botonPlayaMundo(pais,pl,libro));
+   mostradas++;
+  });
+ }
+ if(q){
+  PAISES_MUNDO.forEach(otro=>{
+   if(pais&&otro.id===pais.id)return;
+   otro.playas.forEach(pl=>{
+    if(textoBusca(pl[1]).indexOf(q)<0&&textoBusca(otro.nombre+' '+pl[1]).indexOf(q)<0)return;
+    if(!mostradas){
+     let titulo=document.createElement('p');
+     titulo.textContent='Playas encontradas. Toca una para entrar.';
+     playas.appendChild(titulo);
+    }
+    playas.appendChild(botonPlayaMundo(otro,pl,libro));
+    mostradas++;
+   });
+  });
+ }
+ if(!mostradas){
+  let titulo=document.createElement('p');
+  titulo.textContent=q?'No encontré esa playa. Prueba con el país o el nombre de la playa.':'Elige un país, o busca la playa, y tócala para entrar.';
+  playas.appendChild(titulo);
+ }
 }
 function elegirPaisMundo(id){
  let pais=PAISES_MUNDO.find(p=>p.id===id);
  if(!pais)return;
  paisElegido=id;globoLon=pais.lon;globoLat=Math.max(-50,Math.min(50,pais.lat));
+ avisoMapaMundo('');
+ let busca=document.getElementById('buscaPais');
+ if(busca)busca.value='';
  dibujarGlobo();pintarListaMundo();
+ let caja=document.getElementById('listaPlayasMundo');
+ if(caja&&caja.scrollIntoView)caja.scrollIntoView({block:'start'});
 }
 function engancharGlobo(){
  let c=document.getElementById('globoMundo');
@@ -2401,6 +2443,7 @@ function abrirMapaMundo(){
  document.getElementById('mapaMundo').style.display='block';
  elMenu.style.display='none';
  engancharGlobo();
+ avisoMapaMundo('');
  dibujarGlobo();
  pintarListaMundo();
 }
@@ -2418,17 +2461,33 @@ function elegirNave(){
  entrarCiudadHundida();
  elMenu.style.display='none';
 }
+function traerHerramientasMundo(libro,datos){
+ let niveles=mejoras.map(()=>0);
+ function subir(arr){
+  if(!arr)return;
+  for(let i=0;i<niveles.length;i++)niveles[i]=Math.max(niveles[i],+arr[i]||0);
+ }
+ subir(mejoras.map(m=>m.nivel));
+ if(datos)subir(datos.mejoras);
+ if(libro&&libro.mundos){
+  if(libro.mundos.extrema)subir(libro.mundos.extrema.mejoras);
+  Object.keys(libro.mundos).forEach(k=>{
+   if(esPlayaMundo(k)&&libro.mundos[k])subir(libro.mundos[k].mejoras);
+  });
+ }
+ mejoras.forEach((m,i)=>{m.nivel=niveles[i];});
+}
 function empezarPlayaMundo(clave){
  if(!esPlayaMundo(clave))return;
- let libro=leerLibro();
- let pendiente=mundoPendiente(libro);
- if(pendiente&&pendiente!==clave&&pendiente!=='extrema'&&!libro.mundos[clave]){
-  msg('Termina '+(NIVELES[pendiente]?NIVELES[pendiente].nombre:'esta playa')+' antes de empezar otra.');
-  return;
- }
+ if(!extremaTerminada()){avisoMapaMundo('Primero termina la playa extremadamente difícil.');return;}
+ avisoMapaMundo('');
  document.getElementById('mapaMundo').style.display='none';
  document.getElementById('eligeDestino').style.display='none';
  empezar(clave);
+ if(playaClave!==clave){
+  document.getElementById('mapaMundo').style.display='block';
+  avisoMapaMundo(document.getElementById('msg').textContent||'No se pudo entrar a esa playa.');
+ }
 }
 function recogerConchaViva(i,como){
  const c=conchas[i];
@@ -4264,6 +4323,7 @@ function empezar(clave,opts){
   clave=opts.datos.clave;playaClave=clave;
   nivel=NIVELES[clave];TOTAL=nivel.total;
   aplicarDatos(opts.datos);
+  if(esPlayaMundo(clave))traerHerramientasMundo(leerLibro(),opts.datos);
  }else{
   if(playaClave)guardarPartida();
   let libro=leerLibro();
@@ -4272,7 +4332,7 @@ function empezar(clave,opts){
    return;
   }
   let pendiente=mundoPendiente(libro);
-  if(pendiente&&pendiente!==clave){
+  if(pendiente&&pendiente!==clave&&!esPlayaMundo(clave)){
    msg('Termina '+(NIVELES[pendiente]?NIVELES[pendiente].nombre:'esta playa')+' antes de empezar otra. Los mundos guardados no se borran.');
    pintarPlayas();return;
   }
@@ -4281,6 +4341,7 @@ function empezar(clave,opts){
   conchasGuardadas=[0,0,0,0,0];
   plata=0;vidrio=0;
   playaClave=clave;nivel=NIVELES[clave];TOTAL=nivel.total;
+  if(esPlayaMundo(clave))traerHerramientasMundo(libro,null);
  }
  granitoMano.visible=false;
  palaFP.getObjectByName('arenita').visible=false;
@@ -4335,6 +4396,7 @@ function empezar(clave,opts){
  }
  if(enCiudad)msg(ciudadVacia?'🏆 La nave ya estaba vacía.'+fraseTiempo():'🛸 Nave estrellada, con 2.000.000 de granitos. Espacio o SALTAR te sube al techo de vidrio, y otro salto te mete al agua. En la escotilla naranja, E te baja.');
  else if(playaAvisada)msg('🏆 '+nivel.nombre+' ya estaba vacía. La gente sigue en las piedras, aplaudiendo y silbando.'+fraseTiempo());
+ else if(esPlayaMundo(clave))msg(nivel.nombre+': llegaste con tu pala, tu aspiradora y tus máquinas. Clic cava. Mantén clic para chupar. E deja en el horno.');
  else msg(nivel.nombre+': al empezar sacas 1 grano con la mano. Clic cava. Con aspiradora, mantén clic para chupar. E deja en el horno.');
  actualizar();guardarPartida();
 }

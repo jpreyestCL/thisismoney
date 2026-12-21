@@ -3180,12 +3180,17 @@ function pintarEnergiaAspira(){
  }
 }
 function lanzarSuccionFx(){
+ let mira=puntoMira(ALCANCE_ASPIRA);
+ let x=mira?mira.x:jugador.position.x-Math.sin(yaw)*1.35;
+ let z=mira?mira.z:jugador.position.z-Math.cos(yaw)*1.35;
+ let y=zEn(x,z)+.06;
  let libres=0;
  for(let i=0;i<succionFx.length&&libres<7;i++){
   let f=succionFx[i];
   if(f.m.visible)continue;
   f.m.visible=true;f.vida=.5;f.t=0;
-  f.m.position.set(jugador.position.x-Math.sin(yaw)*1.35+(Math.random()-.5)*1.05,.1,jugador.position.z-Math.cos(yaw)*1.35+(Math.random()-.5)*1.05);
+  // La arena sale del punto que se está chupando, también si es la pared del hoyo.
+  f.m.position.set(x+(Math.random()-.5)*.42,y+(Math.random()-.5)*.08,z+(Math.random()-.5)*.42);
   libres++;
  }
 }
@@ -4026,7 +4031,8 @@ function cavarHoyoFino(cx,cz,radio,hondo,topeR,topeP,forma,topeHoyo){
  let rMax=topeR==null?1.15:topeR;
  let pMax=topeP==null?.55:topeP;
  let r=Math.max(.16,Math.min(rMax,radio));
- let p=Math.max(.03,Math.min(pMax,hondo));
+ // La aspiradora baja de a poco. El mínimo viejo de 0,03 por cuadro la mandaba al fondo en un momento.
+ let p=Math.max(forma==='plano'?.004:.03,Math.min(pMax,hondo));
  // La aspiradora deja el piso parejo. El cuenco hacía subir y bajar al caminar.
  let cava=cavarCeldasMundo(cx,cz,r,p,forma==='plano'?'plano':'cuenco',topeHoyo);
  if(cavaPinturaLista){
@@ -4107,8 +4113,8 @@ function radioAspira(nv){
  return Math.min(6,.28+Math.max(1,nv||1)*.12);
 }
 function topeHoyoAspira(nv){
- // Nivel 1 no llega a la altura del personaje, así no se arma un túnel hacia abajo.
- return Math.min(fondoArena(),.32+Math.max(1,nv||1)*.14);
+ // Se puede llegar hasta el fondo. El nivel solo cambia qué tan rápido y qué tan ancho se abre.
+ return fondoArena();
 }
 function aplanarPasoAspira(cx,cz,radio,hasta,topeHoyo){
  // Deja el paso a la misma hondura que ya abrió la aspiradora. No sigue bajando en cada cuadro.
@@ -4155,6 +4161,20 @@ function abrirPasoAspira(){
  }
  if(Object.keys(cavasSucias).length)pintarCavasSucias();
 }
+function bajarParedAspira(cx,cz,radio,paso,tope){
+ // En la pared el hoyo es más alto alrededor. Se come esa arena del lado, no solo el piso.
+ let aqui=zEn(cx,cz);
+ let mejor=null,alto=aqui;
+ for(let i=0;i<8;i++){
+  let a=i*Math.PI/4;
+  let x=cx+Math.cos(a)*Math.max(.45,radio);
+  let z=cz+Math.sin(a)*Math.max(.45,radio);
+  let h=zEn(x,z);
+  if(h>alto+.04){alto=h;mejor={x:x,z:z};}
+ }
+ if(!mejor)return;
+ cavarHoyoFino(mejor.x,mejor.z,Math.max(.28,radio*.85),paso,Math.max(.4,radio),tope,'plano',tope);
+}
 function sacarArenaAspira(cx,cz,granos){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
  if(playaClave&&esPlayaMundo(playaClave)){
@@ -4164,13 +4184,15 @@ function sacarArenaAspira(cx,cz,granos){
   // Cada nivel chupa más ancho y más hondo. Pasado el 20 la arena sigue bajando más.
   let radio=radioAspira(nv);
   let tope=topeHoyoAspira(nv);
-  let hondo=Math.min(tope,.08+nv*.05);
+  // Cada chupada baja un poco. Siguiendo en el mismo lugar se llega al fondo.
+  let hondo=Math.min(tope,.16+nv*.08);
   let ahora=performance.now();
   let pasoT=aspiraHoyoT?Math.min(.12,(ahora-aspiraHoyoT)/1000):1/60;
   aspiraHoyoT=ahora;
-  // La hondura baja por segundo, y el nivel 1 se queda más bajo que el personaje.
-  let paso=Math.max(.008,hondo*pasoT);
+  let paso=Math.max(.006,hondo*pasoT);
   let n=cavarHoyoFino(cx,cz,radio,paso,Math.max(radio,radio),tope,'plano',tope);
+  // Si se apunta a la pared del hoyo, esa arena del lado también baja y se nota.
+  bajarParedAspira(cx,cz,radio,paso,tope);
   let reales=anotarSacados(g);
   ajustarArenaMundo();
   return {bajo:hondo,fondo:reales<=0,n:n,suma:hondo,granos:reales};
@@ -5444,7 +5466,7 @@ function actualizarCavarFx(dt){
   if(!f.m.visible)continue;
   f.vida-=dt;f.v.y-=4.2*dt;
   f.m.position.addScaledVector(f.v,dt);
-  if(f.vida<=0||f.m.position.y<0)f.m.visible=false;
+  if(f.vida<=0||f.m.position.y<-fondoArena()-1)f.m.visible=false;
  }
 }
 const PUENTE={x0:12,x1:50,z0:-52,z1:-18,y:3.2};

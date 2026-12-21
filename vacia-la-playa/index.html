@@ -1943,9 +1943,9 @@ function construirPlaya(){
  ponerMar(L+margen*2,margen,marX,marZ,0,arenaAtras+margen/2);
  ponerMar(margen,A,mundoGrande?20:48,marLado,-L/2-margen/2,ROCAS_Z+A/2);
  ponerMar(margen,A,mundoGrande?20:48,marLado,L/2+margen/2,ROCAS_Z+A/2);
- // De cerca el parche fino dibuja los hoyos. La malla grande solo sostiene las dunas.
- let segX=mundoGrande?Math.min(150,Math.max(90,Math.round(L/18))):Math.min(180,Math.max(96,Math.round(L*1.05)));
- let segZ=mundoGrande?Math.min(100,Math.max(64,Math.round(A/18))):Math.min(110,Math.max(48,Math.round(A)));
+ // La malla grande también muestra los hoyos lejos. El parche fino solo afina lo que tienes cerca.
+ let segX=mundoGrande?Math.min(520,Math.max(140,Math.round(L/5))):Math.min(180,Math.max(96,Math.round(L*1.05)));
+ let segZ=mundoGrande?Math.min(340,Math.max(90,Math.round(A/5))):Math.min(110,Math.max(48,Math.round(A)));
  let arenaGeo=new THREE.PlaneGeometry(L,A,segX,segZ);
  let ap=arenaGeo.attributes.position;
  let coloresArena=new Float32Array(ap.count*3);
@@ -2075,7 +2075,10 @@ function construirPlaya(){
  // Por los dos lados: si cavas hondo y la cámara queda bajo el borde, se ve arena y no el horno ni las palmeras.
  arena.material.side=THREE.DoubleSide;
  arena.rotation.x=-Math.PI/2;arena.position.set(0,0,ROCAS_Z+A/2);
- arena.receiveShadow=true;mundo.add(arena);
+ arena.receiveShadow=true;
+ // La playa entera tiene que dibujarse, aunque la esfera vieja no cubra un hoyo hondo.
+ if(mundoGrande)arena.frustumCulled=false;
+ mundo.add(arena);
  arenaMesh=arena;arenaCentroZ=ROCAS_Z+A/2;
  arenaL=L;arenaA=A;arenaSegX=segX;arenaSegZ=segZ;
  arenaMundoSacados=-1;arenaMundoAlto=-1;
@@ -3054,8 +3057,21 @@ function zMalla(x,z){
  let pos=arenaMesh.geometry.attributes.position;
  return mezclarAltura(pos.getZ(w.i00),pos.getZ(w.i10),pos.getZ(w.i01),pos.getZ(w.i11),w.tx,w.ty);
 }
+function alturaArenaSinHoyo(x,z){
+ // La malla grande ya baja con el hoyo. El parche parte de la arena sin cavar y después resta el hoyo una sola vez.
+ if(playaClave&&esPlayaMundo(playaClave))return baseEn(x,z)-fondoArena()+alturaBaseMundo();
+ return zMalla(x,z);
+}
+function bajaHoyoArena(x,z){
+ let baja=bajaHoyoFino(x,z);
+ // El hoyo no puede bajar más que la arena que queda. Si la playa está vacía, el piso queda parejo.
+ if(playaClave&&esPlayaMundo(playaClave))baja=Math.min(baja,alturaBaseMundo());
+ return baja;
+}
 function zEn(x,z){
  if(!arenaMesh||!arenaBase)return 0;
+ // En la playa del mundo el hoyo cuenta en todo el mapa, no solo en el parche cercano.
+ if(playaClave&&esPlayaMundo(playaClave))return baseEn(x,z)-fondoArena()+alturaBaseMundo()-bajaHoyoArena(x,z);
  if(parcheArena&&puntoEnParche(x,z))return zMalla(x,z)-bajaHoyoFino(x,z);
  return zMalla(x,z);
 }
@@ -3193,7 +3209,7 @@ function bajaHoyoFino(x,z){
  return baja;
 }
 function alturaParche(x,z){
- return zMalla(x,z)-bajaHoyoFino(x,z);
+ return alturaArenaSinHoyo(x,z)-bajaHoyoArena(x,z);
 }
 function restaurarHoyosFinos(){
  if(!hoyosFinosPendientes)return;
@@ -3210,6 +3226,7 @@ function restaurarHoyosFinos(){
  rehacerCubosHoyo();
  parcheSucio=true;
  if(parcheArena)pintarParcheArena();
+ aplicarHoyosMalla();
 }
 function armarParcheArena(mat){
  hoyosFinos=[];hoyoCubos={};parcheBase=null;parcheBaseX=1e9;parcheAlto=-1;
@@ -3257,7 +3274,7 @@ function pintarParcheArena(){
   for(let i=0;i<pos.count;i++){
    let x=parcheArena.position.x+pos.getX(i);
    let z=parcheArena.position.z-pos.getY(i);
-   parcheBase[i]=zMalla(x,z);
+   parcheBase[i]=alturaArenaSinHoyo(x,z);
   }
   parcheBaseX=parcheArena.position.x;parcheBaseZ=parcheArena.position.z;
  }else if(parcheAlto>=0&&Math.abs(alto-parcheAlto)>0){
@@ -3271,7 +3288,7 @@ function pintarParcheArena(){
   if(hayHoyos){
    let x=parcheArena.position.x+pos.getX(i);
    let z=parcheArena.position.z-pos.getY(i);
-   baja=bajaHoyoFino(x,z);
+   baja=bajaHoyoArena(x,z);
   }
   pos.setZ(i,parcheBase[i]-baja);
   let queda=Math.max(0,alto-baja);
@@ -3313,7 +3330,7 @@ function cavarHoyoFino(cx,cz,radio,hondo,topeR,topeP){
  let pMax=topeP==null?.55:topeP;
  let r=Math.max(.16,Math.min(rMax,radio));
  let p=Math.max(.03,Math.min(pMax,hondo));
- let junto=null;
+ let junto=null,quitoViejo=false;
  for(let i=0;i<hoyosFinos.length;i++){
   if(Math.hypot(hoyosFinos[i].x-cx,hoyosFinos[i].z-cz)<Math.min(r,hoyosFinos[i].r)*.45){junto=hoyosFinos[i];break;}
  }
@@ -3322,10 +3339,11 @@ function cavarHoyoFino(cx,cz,radio,hondo,topeR,topeP){
   junto.r=Math.min(5.2,Math.max(junto.r,r));
  }else{
   hoyosFinos.push({x:cx,z:cz,r:r,p:p});
-  if(hoyosFinos.length>480)hoyosFinos.shift();
+  if(hoyosFinos.length>480){hoyosFinos.shift();quitoViejo=true;}
  }
  rehacerCubosHoyo();
  parcheSucio=true;
+ aplicarHoyosMalla(quitoViejo?null:(junto||hoyosFinos[hoyosFinos.length-1]));
  // El parche se queda con el jugador. Si una máquina cava lejos, no hay que saltar la vista al horno.
  if(parcheArena&&jugador&&Math.hypot(cx-jugador.position.x,cz-jugador.position.z)<PARCHE_LADO/2-1&&!puntoEnParche(cx,cz)){
   parcheArena.position.x=jugador.position.x;
@@ -3551,6 +3569,70 @@ function ajustarArenaMundo(){
  if(primera)arenaMesh.geometry.computeVertexNormals();
  arenaSuma=suma;
  parcheSucio=true;
+ aplicarHoyosMalla();
+}
+function pintarVerticeMundo(i,alto){
+ let pos=arenaMesh.geometry.attributes.position;
+ let col=arenaMesh.geometry.attributes.color;
+ let x=pos.getX(i),z=arenaCentroZ-pos.getY(i);
+ let baja=hoyosFinos.length?bajaHoyoArena(x,z):0;
+ let base=arenaBase[i]-fondoArena()+alto;
+ pos.setZ(i,base-baja);
+ pintarArenaCavada(col,i,fondoArena()-Math.max(0,alto-baja));
+ if(baja>.015)col.setXYZ(i,col.getX(i)*.62,col.getY(i)*.56,col.getZ(i)*.46);
+ return baja;
+}
+function marcarHoyoChico(hoyo,alto,paso){
+ if(!hoyo||hoyo.r>=paso*.85)return;
+ let pos=arenaMesh.geometry.attributes.position;
+ let col=arenaMesh.geometry.attributes.color;
+ let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ;
+ let zSur=arenaCentroZ-arenaA/2;
+ let ix0=Math.max(0,Math.floor((hoyo.x-paso+arenaL/2)/pasoX));
+ let ix1=Math.min(arenaSegX,Math.ceil((hoyo.x+paso+arenaL/2)/pasoX));
+ // En esta malla la fila 0 queda al sur: la fila sube cuando sube z.
+ let iy0=Math.max(0,Math.floor((hoyo.z-paso-zSur)/pasoY));
+ let iy1=Math.min(arenaSegZ,Math.ceil((hoyo.z+paso-zSur)/pasoY));
+ let mejor=-1,dist=1e9;
+ for(let iy=iy0;iy<=iy1;iy++){
+  for(let ix=ix0;ix<=ix1;ix++){
+   let i=iy*(arenaSegX+1)+ix;
+   let d=Math.hypot(pos.getX(i)-(hoyo.x),arenaCentroZ-pos.getY(i)-hoyo.z);
+   if(d<dist){dist=d;mejor=i;}
+  }
+ }
+ if(mejor<0)return;
+ let baja=Math.min(alto,Math.max(bajaHoyoArena(pos.getX(mejor),arenaCentroZ-pos.getY(mejor)),hoyo.p*.72));
+ let base=arenaBase[mejor]-fondoArena()+alto;
+ pos.setZ(mejor,Math.min(pos.getZ(mejor),base-baja));
+ pintarArenaCavada(col,mejor,fondoArena()-Math.max(0,alto-baja));
+ col.setXYZ(mejor,col.getX(mejor)*.62,col.getY(mejor)*.56,col.getZ(mejor)*.46);
+}
+function aplicarHoyosMalla(hoyo){
+ if(!playaClave||!esPlayaMundo(playaClave)||!arenaMesh||!arenaBase)return;
+ let pos=arenaMesh.geometry.attributes.position;
+ let col=arenaMesh.geometry.attributes.color;
+ let alto=alturaBaseMundo();
+ let paso=Math.max(arenaL/Math.max(1,arenaSegX),arenaA/Math.max(1,arenaSegZ));
+ if(!hoyo){
+  for(let i=0;i<pos.count;i++)pintarVerticeMundo(i,alto);
+  for(let h=0;h<hoyosFinos.length;h++)marcarHoyoChico(hoyosFinos[h],alto,paso);
+  arenaMesh.geometry.computeVertexNormals();
+  arenaMesh.geometry.computeBoundingSphere();
+  arenaMesh.geometry.computeBoundingBox();
+ }else{
+  let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ,zSur=arenaCentroZ-arenaA/2;
+  let alcance=Math.max(hoyo.r,paso)+paso;
+  let ix0=Math.max(0,Math.floor((hoyo.x-alcance+arenaL/2)/pasoX));
+  let ix1=Math.min(arenaSegX,Math.ceil((hoyo.x+alcance+arenaL/2)/pasoX));
+  let iy0=Math.max(0,Math.floor((hoyo.z-alcance-zSur)/pasoY));
+  let iy1=Math.min(arenaSegZ,Math.ceil((hoyo.z+alcance-zSur)/pasoY));
+  for(let iy=iy0;iy<=iy1;iy++)for(let ix=ix0;ix<=ix1;ix++)pintarVerticeMundo(iy*(arenaSegX+1)+ix,alto);
+  marcarHoyoChico(hoyo,alto,paso);
+  arenaMesh.geometry.computeBoundingSphere();
+  arenaMesh.geometry.computeBoundingBox();
+ }
+ pos.needsUpdate=true;col.needsUpdate=true;
 }
 function soloQuedaPolvo(){
  if(!arenaMesh||!arenaBase)return false;

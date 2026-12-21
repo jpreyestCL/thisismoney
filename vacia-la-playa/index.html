@@ -2690,6 +2690,34 @@ function extremaTerminada(libro){
  libro=libro||leerLibro();
  return mundoTerminado(libro.mundos&&libro.mundos.extrema);
 }
+function hayPlayaMundoGuardada(libro){
+ libro=libro||leerLibro();
+ let mundos=libro&&libro.mundos||{};
+ return Object.keys(mundos).some(k=>esPlayaMundo(k)&&mundos[k]);
+}
+function mundoYaAbierto(libro){
+ libro=libro||leerLibro();
+ return extremaTerminada(libro)||hayPlayaMundoGuardada(libro);
+}
+function pintarMundosGuardados(libro){
+ let caja=document.getElementById('listaMundos');
+ if(!caja)return;
+ caja.innerHTML='';
+ let claves=Object.keys(libro.mundos||{}).filter(k=>esPlayaMundo(k)&&libro.mundos[k]&&NIVELES[k]);
+ claves.sort((a,b)=>String(NIVELES[a].nombre).localeCompare(String(NIVELES[b].nombre),'es'));
+ claves.forEach(clave=>{
+  let d=libro.mundos[clave];
+  let nv=NIVELES[clave];
+  let quedan=Math.max(0,(nv.total||0)-(+d.sacados||0));
+  let b=document.createElement('button');
+  b.className='nivel';
+  b.type='button';
+  b.style.background='linear-gradient(90deg,#0284c7,#0f766e)';
+  b.innerHTML=nv.nombre+'<small>Partida guardada • quedan '+fmt(quedan)+' granitos. Tócala para seguir en esta playa.</small>';
+  b.onclick=()=>empezar(clave);
+  caja.appendChild(b);
+ });
+}
 function destinoAbierto(){
  let a=document.getElementById('eligeDestino'),b=document.getElementById('mapaMundo');
  return (a&&a.style.display==='block')||(b&&b.style.display==='block');
@@ -2700,9 +2728,11 @@ function pintarPlayas(){
  let btn=document.getElementById('btnContinuar');
  if(btn)btn.style.display=d?'block':'none';
  let abierto=extremaTerminada(libro);
+ let mundoAbierto=mundoYaAbierto(libro);
  let btnNave=document.getElementById('btnNave'),btnMundo=document.getElementById('btnMundo');
  if(btnNave)btnNave.style.display=abierto?'block':'none';
- if(btnMundo)btnMundo.style.display=abierto?'block':'none';
+ if(btnMundo)btnMundo.style.display=mundoAbierto?'block':'none';
+ pintarMundosGuardados(libro);
  let pendiente=mundoPendiente(libro);
  ['chica','mediana','extrema'].forEach(id=>{
   let b=document.getElementById('nivel'+id.charAt(0).toUpperCase()+id.slice(1));
@@ -2919,7 +2949,7 @@ function cerrarMapaMundo(){
  pintarPlayas();
 }
 function abrirMapaMundo(){
- if(!extremaTerminada()){msg('Primero termina la playa extremadamente difícil.');return;}
+ if(!mundoYaAbierto()){msg('Primero termina la playa extremadamente difícil.');return;}
  if(document.exitPointerLock)document.exitPointerLock();
  document.getElementById('eligeDestino').style.display='none';
  document.getElementById('mapaMundo').style.display='block';
@@ -2945,7 +2975,7 @@ function elegirNave(){
 }
 function empezarPlayaMundo(clave){
  if(!esPlayaMundo(clave))return;
- if(!extremaTerminada()){avisoMapaMundo('Primero termina la playa extremadamente difícil.');return;}
+ if(!mundoYaAbierto()&&!(leerLibro().mundos&&leerLibro().mundos[clave])){avisoMapaMundo('Primero termina la playa extremadamente difícil.');return;}
  avisoMapaMundo('');
  document.getElementById('mapaMundo').style.display='none';
  document.getElementById('eligeDestino').style.display='none';
@@ -5700,6 +5730,7 @@ function empezar(clave,opts){
  }
  if(enCiudad)msg(ciudadVacia?'🏆 La nave ya estaba vacía.'+fraseTiempo():'🛸 Nave estrellada, con 2.000.000 de granitos. Espacio o SALTAR te sube al techo de vidrio, y otro salto te mete al agua. En la escotilla naranja, E te baja.');
  else if(playaAvisada)msg('🏆 '+nivel.nombre+' ya estaba vacía. La gente sigue en las piedras, aplaudiendo y silbando.'+fraseTiempo());
+ else if(esPlayaMundo(clave)&&opts.datos&&((+opts.datos.sacados||0)>0||opts.datos.cavas))msg(nivel.nombre+': seguiste la partida guardada. Los granos que ya sacaste y los hoyos se mantienen.');
  else if(esPlayaMundo(clave))msg(nivel.nombre+': empiezas con las manos, desde cero. Clic saca arena. Después compras la pala, la aspiradora y las máquinas.');
  else msg(nivel.nombre+': al empezar sacas 1 grano con la mano. Clic cava. Con aspiradora, mantén clic para chupar. E deja en el horno.');
  actualizar();guardarPartida();

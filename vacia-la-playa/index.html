@@ -3845,14 +3845,18 @@ function actualizarParcheArena(){
  actualizarTilesCerca();
  seguirHuecoParche();
 }
-function cavarHoyoFino(cx,cz,radio,hondo,topeR,topeP){
+function cavarHoyoFino(cx,cz,radio,hondo,topeR,topeP,forma){
  if(!arenaMesh||!(hondo>0))return 0;
  let rMax=topeR==null?1.15:topeR;
  let pMax=topeP==null?.55:topeP;
  let r=Math.max(.16,Math.min(rMax,radio));
  let p=Math.max(.03,Math.min(pMax,hondo));
-  let cava=cavarCeldasMundo(cx,cz,r,p,'cuenco');
- if(cavaPinturaLista){asentarArenaCava(cx,cz,r);pintarCavasSucias();}
+ // La aspiradora deja el piso parejo. El cuenco hacía subir y bajar al caminar.
+ let cava=cavarCeldasMundo(cx,cz,r,p,forma==='plano'?'plano':'cuenco');
+ if(cavaPinturaLista){
+  if(forma!=='plano')asentarArenaCava(cx,cz,r);
+  pintarCavasSucias();
+ }
  return cava.n?1:0;
 }
 function sacarArenaGranos(cx,cz,granos){
@@ -3922,6 +3926,29 @@ function sacarArenaGranos(cx,cz,granos){
  let reales=anotarSacados(granos);
  return {bajo:bajo,fondo:reales<=0,n:n,suma:sacado,granos:reales};
 }
+function abrirPasoAspira(){
+ // Con la aspiradora alta el piso queda parejo y se puede seguir derecho, tocando el suelo.
+ if(!chupando&&!aspiraApretado)return;
+ if(!playaClave||!esPlayaMundo(playaClave)||!jugador)return;
+ if(nivelDe('aspiradora')<=0||enMano>=capacidadAspira)return;
+ let nv=Math.max(1,nivelDe('aspiradora'));
+ let radio=Math.min(12,.68+nv*.17);
+ let hondo=Math.min(fondoArena(),.14+nv*.13);
+ let adel=-(typeof joyY==='number'?joyY:0),lad=typeof joyX==='number'?joyX:0;
+ if(teclas['w']||(modoJuego!=='pc'&&teclas['arrowup']))adel+=1;
+ if(teclas['s']||(modoJuego!=='pc'&&teclas['arrowdown']))adel-=1;
+ if(teclas['a']||(modoJuego!=='pc'&&teclas['arrowleft']))lad-=1;
+ if(teclas['d']||(modoJuego!=='pc'&&teclas['arrowright']))lad+=1;
+ let fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+ let mx=fx*adel+rx*lad,mz=fz*adel+rz*lad;
+ let largo=Math.hypot(mx,mz);
+ if(largo>.12){mx/=largo;mz/=largo;}
+ else{mx=fx;mz=fz;}
+ let alcance=Math.max(2.6,Math.min(radio,1.6+velocidad*1.1));
+ for(let d=0;d<=alcance;d+=1.3){
+  cavarHoyoFino(jugador.position.x+mx*d,jugador.position.z+mz*d,Math.max(1.6,radio*.55),hondo,Math.max(1.25,radio),fondoArena(),'plano');
+ }
+}
 function sacarArenaAspira(cx,cz,granos){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
  if(playaClave&&esPlayaMundo(playaClave)){
@@ -3931,7 +3958,7 @@ function sacarArenaAspira(cx,cz,granos){
   // Cada nivel chupa más ancho y más hondo. Pasado el 20 la arena sigue bajando más.
   let radio=Math.min(12,.68+nv*.17);
   let hondo=Math.min(fondoArena(),.14+nv*.13);
-  let n=cavarHoyoFino(cx,cz,radio,hondo,Math.max(1.25,radio),fondoArena());
+  let n=cavarHoyoFino(cx,cz,radio,hondo,Math.max(1.25,radio),fondoArena(),'plano');
   let reales=anotarSacados(g);
   ajustarArenaMundo();
   return {bajo:hondo,fondo:reales<=0,n:n,suma:hondo,granos:reales};
@@ -6199,6 +6226,7 @@ function animar(){
   if(teclas['arrowright'])lad+=1;
  }
  let largo=Math.hypot(adel,lad);
+ if(largo>.12)abrirPasoAspira();
  if(largo>.12){
   adel/=Math.max(1,largo);lad/=Math.max(1,largo);
   let v=.19*velocidad*k;
@@ -6274,8 +6302,8 @@ function animar(){
   }
   if(sobreNave&&jugador.position.y<=TECHO_NAVE+.12){jugador.position.y=TECHO_NAVE+.12;enAire=false;velSalto=0;}
   else if(!sobreNave&&jugador.position.y<=suelo+bob){jugador.position.y=suelo+bob;enAire=false;velSalto=0;}
- }else if(jugador.position.y>suelo+.4){
-  enAire=true;velSalto=0;
+ }else if(jugador.position.y>suelo+.4&&velSalto>0){
+  enAire=true;
  }else jugador.position.y=suelo+bob;
  actualizarCavarFx(dt);
  actualizarAspira(dt);

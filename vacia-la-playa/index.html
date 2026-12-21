@@ -215,13 +215,18 @@ function medidaJuegoMundo(total){
  // Más chicas que antes, porque la arena ahora es más honda. Los granitos siguen iguales.
  return {largo:Math.max(340,Math.round(128*lado*.78)),ancho:Math.max(160,Math.round(86*lado*.78))};
 }
+function alcancePlayaEntera(){
+ let largo=nivel&&nivel.largo||arenaL||128,ancho=nivel&&nivel.ancho||arenaA||86;
+ return Math.hypot(largo,ancho)+220;
+}
 function ajustarVistaPlaya(){
  let alcance=Math.max(nivel&&nivel.largo||128,nivel&&nivel.ancho||86);
  let grande=playaClave&&esPlayaMundo(playaClave);
- // En playas enormes no hace falta dibujar kilómetros: la niebla tapa el corte.
- camera.far=grande?760:Math.max(700,alcance*1.7+500);
+ // La playa del mundo se ve entera: la cámara llega al otro extremo y la niebla solo suaviza el borde.
+ camera.near=grande?.28:.1;
+ camera.far=grande?Math.max(1200,alcancePlayaEntera()):Math.max(700,alcance*1.7+500);
  camera.updateProjectionMatrix();
- if(scene.fog)scene.fog.density=grande?0.0042:0.0038*Math.min(1,240/alcance);
+ if(scene.fog)scene.fog.density=grande?0.00032:0.0038*Math.min(1,240/alcance);
  if(renderer){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,grande?1:2));
   renderer.setSize(innerWidth,innerHeight);
@@ -353,7 +358,7 @@ let mejoras=[
   desc:n=>n===0?"Con E fuerzas las puertas trabadas de la nave":"Ya puedes forzar las puertas",
   descSig:n=>"Abre las puertas de la nave"},
  {id:'robot',nombre:"🤖 Robot aspirador",nivel:0,costoBase:2400,
-  desc:n=>n===0?"Solo en la nave. Aspira solo, un poco peor que tu aspiradora":n+" robot"+(n===1?"":"s")+" • cada uno aspira "+fmt(ritmoRobot())+" granitos/s",
+  desc:n=>n===0?(enCiudad?"En la nave aspira solo, un poco peor que tu aspiradora":"Lo dejas suelto y recorre la playa aspirando arena, como los de casa"):n+" robot"+(n===1?"":"s")+" • cada uno aspira "+fmt(ritmoRobot())+" granitos/s",
   descSig:n=>"Otro robot. Aspira "+fmt(ritmoRobot())+" granitos/s y los descuenta del total"}
 ];
 function nivelDe(id){return mejoras.find(m=>m.id===id).nivel;}
@@ -372,7 +377,7 @@ function conEscala(n){
 }
 function topeMejora(m){
  if(m.id==='traje'||m.id==='barreta')return 1;
- if(m.id==='robot')return 4;
+ if(m.id==='robot')return playaClave&&esPlayaMundo(playaClave)?8:4;
  if(playaClave&&esPlayaMundo(playaClave))return Infinity;
  return nivel.maxMejora;
 }
@@ -459,7 +464,6 @@ function granosParaMejora(m){
 function motivoCandado(m){
  if(m.id==='traje'&&!enCiudad)return '🔒 El traje se compra en la nave';
  if(m.id==='barreta'&&!enCiudad)return '🔒 La barreta se compra en la nave';
- if(m.id==='robot'&&!enCiudad)return '🔒 Los robots se compran en la nave';
  if(enCiudad&&FICHA_MAQUINA[m.id])return '🔒 En la nave no hay máquinas';
  let d=DESBLOQUEO[m.id]||{};
  if(d.pide&&nivelDe(d.pide)<1){
@@ -602,30 +606,38 @@ function texturaCanvas(tam,dibujar,repX,repY,lineal){
 const ARENA_S=512;
 const lienzoArena=document.createElement('canvas');lienzoArena.width=lienzoArena.height=ARENA_S;
 const ga=lienzoArena.getContext('2d');
-ga.fillStyle='#d2b483';ga.fillRect(0,0,ARENA_S,ARENA_S);
-for(let i=0;i<14;i++){
- const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=40+Math.random()*80;
+ga.fillStyle='#d7b57c';ga.fillRect(0,0,ARENA_S,ARENA_S);
+for(let i=0;i<22;i++){
+ const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=28+Math.random()*70;
  const grd=ga.createRadialGradient(x,y,0,x,y,r);
- grd.addColorStop(0,['rgba(226,196,140,.4)','rgba(176,142,96,.28)','rgba(210,176,124,.32)'][i%3]);
- grd.addColorStop(1,'rgba(210,180,131,0)');
+ grd.addColorStop(0,['rgba(236,210,156,.38)','rgba(196,158,104,.22)','rgba(224,190,132,.28)'][i%3]);
+ grd.addColorStop(1,'rgba(224,196,138,0)');
  ga.fillStyle=grd;ga.beginPath();ga.arc(x,y,r,0,7);ga.fill();
 }
 const imgArena=ga.getImageData(0,0,ARENA_S,ARENA_S);
 for(let y=0;y<ARENA_S;y++){
  for(let x=0;x<ARENA_S;x++){
   const o=(y*ARENA_S+x)*4;
-  const grano=(Math.random()-.5)*46;
-  const onda=Math.sin(y*.22+Math.sin(x*.035)*1.8)*11+Math.sin(x*.05+y*.02)*4;
-  imgArena.data[o]=Math.max(0,Math.min(255,imgArena.data[o]+grano+onda));
-  imgArena.data[o+1]=Math.max(0,Math.min(255,imgArena.data[o+1]+grano*.9+onda*.75));
-  imgArena.data[o+2]=Math.max(0,Math.min(255,imgArena.data[o+2]+grano*.65+onda*.4));
+  const fino=(Math.random()-.5)*34;
+  const medio=(Math.random()-.5)*14;
+  const onda=Math.sin(y*.31+Math.sin(x*.028)*2.1)*7+Math.sin(x*.07+y*.018)*3;
+  const veta=Math.sin((x+y)*.045)*4;
+  imgArena.data[o]=Math.max(0,Math.min(255,imgArena.data[o]+fino+medio+onda+veta));
+  imgArena.data[o+1]=Math.max(0,Math.min(255,imgArena.data[o+1]+fino*.86+medio*.8+onda*.7+veta*.6));
+  imgArena.data[o+2]=Math.max(0,Math.min(255,imgArena.data[o+2]+fino*.55+medio*.45+onda*.35));
  }
 }
 ga.putImageData(imgArena,0,0);
-for(let i=0;i<2200;i++){
- const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=.6+Math.random()*1.3;
- ga.fillStyle=Math.random()<.45?'rgba(138,108,68,.45)':(Math.random()<.5?'rgba(244,226,186,.5)':'rgba(168,132,84,.4)');
+for(let i=0;i<6400;i++){
+ const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=.35+Math.random()*.85;
+ const tono=Math.random();
+ ga.fillStyle=tono<.38?'rgba(156,122,74,.38)':(tono<.72?'rgba(246,230,190,.42)':(tono<.9?'rgba(186,150,96,.32)':'rgba(120,96,64,.28)'));
  ga.beginPath();ga.arc(x,y,r,0,7);ga.fill();
+}
+for(let i=0;i<180;i++){
+ const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S;
+ ga.fillStyle='rgba(255,248,230,.55)';
+ ga.fillRect(x,y,1,1);
 }
 const pixelesArena=ga.getImageData(0,0,ARENA_S,ARENA_S).data;
 function texDeLienzo(canvas,repX,repY,lineal){
@@ -647,12 +659,12 @@ function luzArena(x,y){
 }
 for(let y=0;y<ARENA_S;y++)for(let x=0;x<ARENA_S;x++){
  const dx=luzArena(x+1,y)-luzArena(x-1,y), dy=luzArena(x,y+1)-luzArena(x,y-1);
- let nx=-dx*.018, ny=-dy*.018, nz=1;
+ let nx=-dx*.028, ny=-dy*.028, nz=1;
  const len=Math.hypot(nx,ny,nz)||1; nx/=len;ny/=len;nz/=len;
  const o=(y*ARENA_S+x)*4;
  imgN.data[o]=(nx*.5+.5)*255; imgN.data[o+1]=(ny*.5+.5)*255; imgN.data[o+2]=(nz*.5+.5)*255; imgN.data[o+3]=255;
- const grano=Math.min(1,Math.abs(dx)+Math.abs(dy))/28;
- const rug=Math.round((.86-grano*.22)*255);
+ const grano=Math.min(1,Math.abs(dx)+Math.abs(dy))/22;
+ const rug=Math.round((.9-grano*.28)*255);
  imgR.data[o]=imgR.data[o+1]=imgR.data[o+2]=rug; imgR.data[o+3]=255;
 }
 gn.putImageData(imgN,0,0);gr.putImageData(imgR,0,0);
@@ -872,7 +884,7 @@ function actualizarCielo(dt){
  // De noche la luna viene de lado y el relieve fuerte del grano se vuelve un ruido áspero.
  // Se baja solo de noche; de día la arena sigue igual.
  if(arenaMesh){
-  let relieve=1.15-oscuridadActual*.82;
+  let relieve=1.35-oscuridadActual*.9;
   arenaMesh.material.normalScale.set(relieve,relieve);
  }
  estrellasMat.opacity=oscuridadActual;estrellas.rotation.y+=dt*.004;
@@ -1441,7 +1453,7 @@ function actualizarPalmas(t){
  for(let i=0;i<palmas.length;i++){
   const p=palmas[i];
   const sway=Math.sin(t*1.25+i)*.028;
-  if(p.muerto||(mundo&&lejosDelJugador(p.x,p.z,280))){
+  if(p.muerto||(mundo&&lejosDelJugador(p.x,p.z,alcancePlayaEntera()))){
    if(!mundo){
     matrizEn(palmaTronco,i,p.x,-80,p.z,0,p.rot,0,0,0,0);
     matrizEn(palmaHojas,i,p.x,-80,p.z,0,p.rot,0,0,0,0);
@@ -1500,7 +1512,7 @@ function pintarSombrillas(){
  let usados=[0,0,0,0],n=0;
  for(let i=0;i<sombrillas.length;i++){
   let s=sombrillas[i];
-  let lejos=mundo&&lejosDelJugador(s.x,s.z,260);
+  let lejos=mundo&&lejosDelJugador(s.x,s.z,alcancePlayaEntera());
   if(s.muerto||lejos){
    if(!mundo){
     matrizEn(sombrillaPalo,i,s.x,-80,s.z,0,s.rot,.04,0,0,0);
@@ -1540,7 +1552,7 @@ function pintarPropsMundo(forzar){
  let usados=rocasMeshes.map(()=>0);
  for(let i=0;i<rocaTodas.length;i++){
   let r=rocaTodas[i];
-  if(r.muerto||lejosDelJugador(r.x,r.z,300))continue;
+  if(r.muerto||lejosDelJugador(r.x,r.z,alcancePlayaEntera()))continue;
   let k=usados[r.lote]++;
   matrizEn(r.mesh,k,r.x,r.y==null?r.y0:r.y,r.z,r.rx,r.ry,r.rz,r.sx,r.sy,r.sz);
  }
@@ -1552,7 +1564,7 @@ function pintarPropsMundo(forzar){
   let n=0;
   for(let i=0;i<pastoLista.length;i++){
    let p=pastoLista[i];
-   if(p.muerto||lejosDelJugador(p.x,p.z,220))continue;
+   if(p.muerto||lejosDelJugador(p.x,p.z,alcancePlayaEntera()))continue;
    matrizEn(pastoMesh,n++,p.x,p.y==null?p.y0:p.y,p.z,p.rx,0,p.rz,1,p.sy,1);
   }
   pastoMesh.count=n;
@@ -1562,7 +1574,7 @@ function pintarPropsMundo(forzar){
   let n=0,mesh=estrellaMallas[m];
   for(let i=0;i<estrellaLista.length;i++){
    let e=estrellaLista[i];
-   if(e.mesh!==mesh||e.muerto||lejosDelJugador(e.x,e.z,260))continue;
+   if(e.mesh!==mesh||e.muerto||lejosDelJugador(e.x,e.z,alcancePlayaEntera()))continue;
    matrizEn(mesh,n++,e.x,e.y==null?0:e.y,e.z,0,e.rot,0,1,1,1);
   }
   mesh.count=n;
@@ -1949,9 +1961,11 @@ function construirPlaya(){
  let arenaGeo=new THREE.PlaneGeometry(L,A,segX,segZ);
  let ap=arenaGeo.attributes.position;
  let coloresArena=new Float32Array(ap.count*3);
+ let tierraArena=new Float32Array(ap.count);
  for(let i=0;i<ap.count;i++){let x=ap.getX(i),y=ap.getY(i);
   ap.setZ(i,Math.sin(x*.55)*Math.cos(y*.7)*.07+Math.sin(x*2.1+y*1.7)*.025);
   coloresArena[i*3]=1;coloresArena[i*3+1]=1;coloresArena[i*3+2]=1;}
+ arenaGeo.setAttribute('tierra',new THREE.BufferAttribute(tierraArena,1));
  let pasoX=L/segX,pasoY=A/segZ,centroZ=ROCAS_Z+A/2;
  let nMont=Math.min(mundoGrande?700:1e9,Math.floor(L*A/320));
  for(let m=0;m<nMont;m++){
@@ -1989,12 +2003,12 @@ function construirPlaya(){
   return t;
  }
  let matSuelo=new THREE.MeshStandardMaterial({
-  map:arenaRepetida(texArena),normalMap:arenaRepetida(texArenaNormal),normalScale:new THREE.Vector2(1.15,1.15),
+  map:arenaRepetida(texArena),normalMap:arenaRepetida(texArenaNormal),normalScale:new THREE.Vector2(1.35,1.35),
   roughnessMap:arenaRepetida(texArenaRug),roughness:.92,metalness:.02,vertexColors:true
  });
  // La arena de arriba usa el UV del plano. En las paredes del hoyo ese UV se estira:
  // ahí el grano se proyecta desde el mundo para que se vea arena y no rayas.
- matSuelo.customProgramCacheKey=function(){return 'arena-hoyo-tierra';};
+ matSuelo.customProgramCacheKey=function(){return 'arena-hoyo-tierra-piso';};
  matSuelo.userData.shaderArena=null;
  matSuelo.onBeforeCompile=function(shader){
   shader.uniforms.uArenaEsc={value:new THREE.Vector2(1/8,1/8.6)};
@@ -2006,9 +2020,9 @@ function construirPlaya(){
   shader.uniforms.uUsaHuecos={value:1};
   matSuelo.userData.shaderArena=shader;
   shader.vertexShader=shader.vertexShader
-   .replace('#include <uv_pars_vertex>','#include <uv_pars_vertex>\nvarying float vOrilla;\nvarying float vTierra;\nvarying vec3 vArenaPos;')
+   .replace('#include <uv_pars_vertex>','#include <uv_pars_vertex>\nattribute float tierra;\nvarying float vOrilla;\nvarying float vTierra;\nvarying vec3 vArenaPos;')
    .replace('#include <uv_vertex>','#include <uv_vertex>\nvOrilla=uv.y;')
-   .replace('#include <project_vertex>','#include <project_vertex>\nvArenaPos=(modelMatrix*vec4(transformed,1.0)).xyz;\nvTierra=color.b<0.45?1.0:0.0;');
+   .replace('#include <project_vertex>','#include <project_vertex>\nvArenaPos=(modelMatrix*vec4(transformed,1.0)).xyz;\nvTierra=tierra;');
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <uv_pars_fragment>',`#include <uv_pars_fragment>
     varying float vOrilla;
@@ -2046,10 +2060,15 @@ function construirPlaya(){
     }`)
    .replace('#include <map_fragment>',`#ifdef USE_MAP
     float paredMapa=paredArena();
-    vec2 uvArena=vec2(vArenaPos.x/8.0,vArenaPos.z/8.6);
-    vec4 texelColor=mix(texture2D(map,uvArena),texture2D(map,uvParedArena()),paredMapa);
+    vec2 uvArena=vec2(vArenaPos.x/3.4,vArenaPos.z/3.7);
+    vec2 uvLejos=vec2(vArenaPos.x/11.0,vArenaPos.z/12.0);
+    vec4 granoCerca=texture2D(map,uvArena);
+    vec4 granoLejos=texture2D(map,uvLejos);
+    vec4 texelColor=mix(mix(granoLejos,granoCerca,.68),texture2D(map,uvParedArena()),paredMapa);
     texelColor=mapTexelToLinear(texelColor);
     diffuseColor*=texelColor;
+    float chispa=step(0.94,granoCerca.r)* (1.0-paredMapa);
+    diffuseColor.rgb+=vec3(chispa*0.07,chispa*0.055,chispa*0.03);
     float tierra=smoothstep(0.15,0.85,vTierra);
     if(tierra>0.001){
      vec4 tierraTex=texture2D(uTierra,vArenaPos.xz*0.18);
@@ -2060,7 +2079,7 @@ function construirPlaya(){
    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=roughness;
    #ifdef USE_ROUGHNESSMAP
     float paredRug=paredArena();
-    vec4 texelRoughness=mix(texture2D(roughnessMap,vec2(vArenaPos.x/8.0,vArenaPos.z/8.6)),texture2D(roughnessMap,uvParedArena()),paredRug);
+    vec4 texelRoughness=mix(texture2D(roughnessMap,vec2(vArenaPos.x/3.4,vArenaPos.z/3.7)),texture2D(roughnessMap,uvParedArena()),paredRug);
     roughnessFactor*=texelRoughness.g;
    #endif
     float orilla=smoothstep(0.78,1.0,vOrilla);
@@ -2070,7 +2089,7 @@ function construirPlaya(){
    .replace('#include <normal_fragment_maps>',`#ifdef USE_NORMALMAP
     float paredNor=paredArena();
     vec2 uvP=uvParedArena();
-    vec3 mapN=texture2D(normalMap,vec2(vArenaPos.x/8.0,vArenaPos.z/8.6)).xyz*2.0-1.0;
+    vec3 mapN=texture2D(normalMap,vec2(vArenaPos.x/3.4,vArenaPos.z/3.7)).xyz*2.0-1.0;
     vec3 mapP=texture2D(normalMap,uvP).xyz*2.0-1.0;
     mapN.xy*=normalScale;
     mapP.xy*=normalScale;
@@ -2096,8 +2115,6 @@ function construirPlaya(){
  propsArenaAlto=-1;propsArenaHoyos=-1;
  if(esPlayaMundo(playaClave)){
   ajustarArenaMundo();armarParcheArena(matSuelo);restaurarHoyosFinos();
-  // De cerca el parche lleva el relieve. La malla grande se dibuja más liviana para que la cámara no se trabe.
-  arena.material.normalMap=null;arena.material.roughnessMap=null;arena.material.needsUpdate=true;
   seguirHuecoParche();
  }
  if(enCiudad)prepararArenaNave();
@@ -3102,11 +3119,27 @@ function arenaAlrededor(x,z){
  }
  return alto;
 }
-function pintarArenaCavada(col,i,prof){
+function asegurarTierra(geo){
+ if(!geo||geo.attributes.tierra)return;
+ geo.setAttribute('tierra',new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count),1));
+}
+function sombrearArenaHoyo(col,i,baja){
+ if(!(baja>.015))return;
+ // El hoyo se ve un poco más oscuro, pero sigue siendo arena. El café queda solo en el piso.
+ let s=Math.min(.22,.05+baja*.02);
+ col.setXYZ(i,col.getX(i)*(1-s*.45),col.getY(i)*(1-s*.55),col.getZ(i)*(1-s*.7));
+}
+function pintarArenaCavada(col,i,prof,geo){
  let t=Math.min(1,Math.max(0,prof/fondoArena()));
+ let piso=prof>=fondoArena()-.28;
  // Mientras queda arena, el hoyo sigue siendo arena. Al llegar al fondo, donde ya no se puede sacar más, se ve tierra café.
- if(prof>=fondoArena()-.04){col.setXYZ(i,.46,.30,.16);return;}
- col.setXYZ(i,1-t*.08,1-t*.10,1-t*.14);
+ if(piso)col.setXYZ(i,.46,.30,.16);
+ else col.setXYZ(i,1-t*.04,1-t*.05,1-t*.03);
+ if(geo){
+  asegurarTierra(geo);
+  geo.attributes.tierra.setX(i,piso?1:0);
+  geo.attributes.tierra.needsUpdate=true;
+ }
 }
 function anotarHoyo(i,z){
  let b=arenaBase[i]-z;
@@ -3176,7 +3209,7 @@ function bajarVertice(pos,col,i,quita){
  let nz=z-real;
  pos.setZ(i,nz);
  if(arenaLleno>1)arenaSuma=Math.max(0,arenaSuma-real);
- pintarArenaCavada(col,i,arenaBase[i]-nz);
+ pintarArenaCavada(col,i,arenaBase[i]-nz,arenaMesh.geometry);
  anotarHoyo(i,nz);
  return real;
 }
@@ -3220,7 +3253,9 @@ function bajaHoyoFino(x,z){
   let d=Math.hypot(x-h.x,z-h.z);
   if(d>=h.r)continue;
   let t=1-d/h.r;
-  baja=Math.max(baja,h.p*t*t);
+  // Mientras queda arena el hoyo es un cuenco. Al llegar al suelo el fondo se aplana y ahí se ve la tierra.
+  let forma=h.p>=fondoArena()-.35?Math.min(1,Math.pow(t,.42)):t*t;
+  baja=Math.max(baja,h.p*forma);
  }
  return baja;
 }
@@ -3307,8 +3342,8 @@ function pintarTileHoyo(tile){
   let baja=hoyosFinos.length?bajaHoyoArena(x,z):0;
   pos.setZ(i,alturaArenaSinHoyo(x,z)-baja);
   let queda=Math.max(0,alto-baja);
-  pintarArenaCavada(col,i,fondoArena()-queda);
-  if(baja>.015)col.setXYZ(i,col.getX(i)*.62,col.getY(i)*.56,col.getZ(i)*.46);
+  pintarArenaCavada(col,i,fondoArena()-queda,tile.geometry);
+  sombrearArenaHoyo(col,i,baja);
  }
  pos.needsUpdate=true;col.needsUpdate=true;
  tile.geometry.computeVertexNormals();
@@ -3329,6 +3364,7 @@ function asegurarTileHoyo(x,z){
  let colores=new Float32Array(geo.attributes.position.count*3);
  for(let i=0;i<geo.attributes.position.count;i++){colores[i*3]=1;colores[i*3+1]=1;colores[i*3+2]=1;}
  geo.setAttribute('color',new THREE.BufferAttribute(colores,3));
+ asegurarTierra(geo);
  let tile=new THREE.Mesh(geo,mat);
  tile.rotation.x=-Math.PI/2;
  tile.material.side=THREE.DoubleSide;
@@ -3378,6 +3414,7 @@ function armarParcheArena(mat){
  let colores=new Float32Array(geo.attributes.position.count*3);
  for(let i=0;i<geo.attributes.position.count;i++){colores[i*3]=1;colores[i*3+1]=1;colores[i*3+2]=1;}
  geo.setAttribute('color',new THREE.BufferAttribute(colores,3));
+ asegurarTierra(geo);
  let fino=mat.clone();
  fino.map=mat.map.clone();fino.normalMap=mat.normalMap.clone();fino.roughnessMap=mat.roughnessMap.clone();
  fino.userData.esParcheArena=true;
@@ -3436,8 +3473,8 @@ function pintarParcheArena(){
   }
   pos.setZ(i,parcheBase[i]-baja);
   let queda=Math.max(0,alto-baja);
-  pintarArenaCavada(col,i,fondoArena()-queda);
-  if(baja>.015)col.setXYZ(i,col.getX(i)*.62,col.getY(i)*.56,col.getZ(i)*.46);
+  pintarArenaCavada(col,i,fondoArena()-queda,parcheArena.geometry);
+  sombrearArenaHoyo(col,i,baja);
  }
  pos.needsUpdate=true;col.needsUpdate=true;
  if(hayHoyos)parcheArena.geometry.computeVertexNormals();
@@ -3617,13 +3654,28 @@ function sacarArenaAspira(cx,cz,granos){
 function tocarArena(cx,cz,radio,cuanto,soloSobre){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
  if(playaClave&&esPlayaMundo(playaClave)){
-  // El hoyo de la máquina crece con lo que chupa. Si no, aunque la mejores, deja siempre el mismo pocito.
-  let fuerza=Math.max(.12,cuanto||.12);
-  let radioHoyo=Math.min(8.5,Math.max(1.15,radio*.48+fuerza*1.05));
-  let hondoHoyo=Math.min(2.8,Math.max(.2,fuerza*.72));
-  let n=cavarHoyoFino(cx,cz,radioHoyo,hondoHoyo,8.5,2.8);
+  // La máquina baja la arena en su radio, como antes. No abre un círculo hondo hasta la tierra.
+  let radioHoyo=Math.max(.8,radio||2.6);
+  let hondoHoyo=Math.max(.06,Math.min(1.15,cuanto||.12));
+  let queda=Math.max(0,alturaBaseMundo()-bajaHoyoFino(cx,cz));
+  if(queda<=.045)return {bajo:0,fondo:true,n:0,suma:0};
+  hondoHoyo=Math.min(hondoHoyo,queda);
+  let junto=null;
+  for(let i=0;i<hoyosFinos.length;i++){
+   if(Math.hypot(hoyosFinos[i].x-cx,hoyosFinos[i].z-cz)<Math.max(1.1,radioHoyo*.45)){junto=hoyosFinos[i];break;}
+  }
+  let n=1;
+  if(junto){
+   // Cada pasada baja la arena lo mismo que antes, sin saltar de golpe al fondo.
+   junto.p=Math.min(fondoArena(),junto.p+hondoHoyo);
+   junto.r=Math.max(junto.r,radioHoyo);
+   rehacerCubosHoyo();
+   parcheSucio=true;
+   aplicarHoyosMalla(junto);
+   sincronizarTilesHoyo();
+  }else n=cavarHoyoFino(cx,cz,radioHoyo,hondoHoyo,radioHoyo,fondoArena());
   ajustarArenaMundo();
-  return {bajo:hondoHoyo,fondo:false,n:n,suma:hondoHoyo};
+  return {bajo:hondoHoyo,fondo:queda-hondoHoyo<=.045,n:n,suma:hondoHoyo};
  }
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
@@ -3649,7 +3701,7 @@ function tocarArena(cx,cz,radio,cuanto,soloSobre){
    pos.setZ(i,nz);
    suma+=z-nz;
    if(arenaLleno>1)arenaSuma=Math.max(0,arenaSuma-(z-nz));
-   pintarArenaCavada(col,i,arenaBase[i]-nz);
+   pintarArenaCavada(col,i,arenaBase[i]-nz,arenaMesh.geometry);
    anotarHoyo(i,nz);
    bajo=Math.max(bajo,z-nz);n++;
   }
@@ -3668,7 +3720,7 @@ function pintarHoyo(o){
   let t=1-d/o.r, baja=o.p*t*t;
   let z=Math.min(pos.getZ(i), arenaBase[i]-baja);
   pos.setZ(i,z);
-  pintarArenaCavada(col,i,arenaBase[i]-z);
+  pintarArenaCavada(col,i,arenaBase[i]-z,arenaMesh.geometry);
  }
  pos.needsUpdate=true;col.needsUpdate=true;
  arenaMesh.geometry.computeVertexNormals();
@@ -3677,12 +3729,14 @@ function aplicarHoyos(){
  if(!arenaMesh||!arenaBase)return;
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
- for(let i=0;i<pos.count;i++){pos.setZ(i,arenaBase[i]);col.setXYZ(i,1,1,1);}
+ asegurarTierra(arenaMesh.geometry);
+ for(let i=0;i<pos.count;i++){pos.setZ(i,arenaBase[i]);col.setXYZ(i,1,1,1);arenaMesh.geometry.attributes.tierra.setX(i,0);}
+ arenaMesh.geometry.attributes.tierra.needsUpdate=true;
  Object.keys(hoyoProf).forEach(k=>{
   let i=+k; if(i<0||i>=pos.count)return;
   let nz=Math.max(arenaBase[i]-fondoArena(),arenaBase[i]-hoyoProf[i]);
   pos.setZ(i,nz);
-  pintarArenaCavada(col,i,arenaBase[i]-nz);
+  pintarArenaCavada(col,i,arenaBase[i]-nz,arenaMesh.geometry);
  });
  for(let i=0;i<hoyos.length;i++)if(hoyos[i]&&hoyos[i].i==null&&hoyos[i].r)pintarHoyo(hoyos[i]);
  pos.needsUpdate=true;col.needsUpdate=true;
@@ -3712,7 +3766,7 @@ function ajustarArenaMundo(){
  for(let i=0;i<pos.count;i++){
   let queda=alto;
   pos.setZ(i,arenaBase[i]-fondoArena()+queda);
-  pintarArenaCavada(col,i,fondoArena()-queda);
+  pintarArenaCavada(col,i,fondoArena()-queda,arenaMesh.geometry);
   suma+=queda;
  }
  pos.needsUpdate=true;col.needsUpdate=true;
@@ -3729,8 +3783,8 @@ function pintarVerticeMundo(i,alto){
  let baja=hoyosFinos.length?bajaHoyoArena(x,z):0;
  let base=arenaBase[i]-fondoArena()+alto;
  pos.setZ(i,base-baja);
- pintarArenaCavada(col,i,fondoArena()-Math.max(0,alto-baja));
- if(baja>.015)col.setXYZ(i,col.getX(i)*.62,col.getY(i)*.56,col.getZ(i)*.46);
+ pintarArenaCavada(col,i,fondoArena()-Math.max(0,alto-baja),arenaMesh.geometry);
+ sombrearArenaHoyo(col,i,baja);
  return baja;
 }
 function marcarHoyoChico(hoyo,alto,paso){
@@ -3765,9 +3819,9 @@ function marcarHoyoChico(hoyo,alto,paso){
    if(baja<=.015)continue;
    let base=arenaBase[i]-fondoArena()+alto;
    pos.setZ(i,Math.min(pos.getZ(i),base-baja));
-   pintarArenaCavada(col,i,fondoArena()-Math.max(0,alto-baja));
-   // De lejos el hoyo tiene que verse oscuro, igual que en el trozo cercano.
-   col.setXYZ(i,col.getX(i)*.42,col.getY(i)*.36,col.getZ(i)*.28);
+   pintarArenaCavada(col,i,fondoArena()-Math.max(0,alto-baja),arenaMesh.geometry);
+   // De lejos el hoyo se marca, pero el color sigue siendo arena mientras no llegue al piso.
+   sombrearArenaHoyo(col,i,Math.max(baja,.4));
   }
  }
 }
@@ -3821,7 +3875,7 @@ function vaciarArenaDelTodo(){
  for(let i=0;i<pos.count;i++){
   let nz=arenaBase[i]-fondoArena();
   pos.setZ(i,nz);
-  pintarArenaCavada(col,i,fondoArena());
+  pintarArenaCavada(col,i,fondoArena(),arenaMesh.geometry);
   hoyoProf[i]=fondoArena();
  }
  pos.needsUpdate=true;col.needsUpdate=true;
@@ -4525,6 +4579,22 @@ function quitarRobots(){
  for(let i=0;i<robotsNave.length;i++)scene.remove(robotsNave[i].mesh);
  robotsNave=[];
 }
+function hacerRobotPlaya(){
+ let g=new THREE.Group();
+ let cuerpo=new THREE.Mesh(new THREE.CylinderGeometry(.52,.56,.2,18),new THREE.MeshStandardMaterial({color:0x475569,metalness:.35,roughness:.42}));
+ cuerpo.position.y=.14;g.add(cuerpo);
+ let tapa=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,18),new THREE.MeshStandardMaterial({color:0xf8fafc,metalness:.2,roughness:.38}));
+ tapa.position.y=.26;g.add(tapa);
+ let borde=new THREE.Mesh(new THREE.TorusGeometry(.53,.04,8,20),new THREE.MeshStandardMaterial({color:0x0f172a,roughness:.5}));
+ borde.rotation.x=Math.PI/2;borde.position.y=.12;g.add(borde);
+ let sensor=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.06,10),new THREE.MeshStandardMaterial({color:0x111827,metalness:.4,roughness:.3}));
+ sensor.position.y=.27;g.add(sensor);
+ let ojo=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),new THREE.MeshStandardMaterial({color:0x67e8f9,emissive:0x22d3ee,emissiveIntensity:.7}));
+ ojo.position.set(0,.2,.34);ojo.name='luzRobot';g.add(ojo);
+ let cepillo=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.28,8),new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.55}));
+ cepillo.rotation.z=Math.PI/2;cepillo.position.set(0,.05,.28);g.add(cepillo);
+ return g;
+}
 function hacerRobotNave(){
  let g=new THREE.Group();
  let cuerpo=new THREE.Mesh(new THREE.BoxGeometry(.86,.56,.7),new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:.45,roughness:.32}));
@@ -4551,18 +4621,29 @@ function hacerRobotNave(){
 }
 function montarRobots(){
  quitarRobots();
- if(!enCiudad)return;
- let n=Math.min(4,nivelDe('robot'));
- let sitios=[[1.6,16.4],[-1.8,16.8],[2.8,15.2],[-2.6,15.6]];
+ let tope=enCiudad?4:(playaClave&&esPlayaMundo(playaClave)?8:4);
+ let n=Math.min(tope,nivelDe('robot'));
+ if(n<=0)return;
+ let sitios=enCiudad?[[1.6,16.4],[-1.8,16.8],[2.8,15.2],[-2.6,15.6]]:
+  [[-3.2,8],[3.4,8.6],[-6.2,12],[6.4,12.4],[-1.4,15.5],[2.2,16.2],[-8.5,9.5],[8.8,10.2]];
  for(let i=0;i<n;i++){
-  let mesh=hacerRobotNave();
+  let mesh=enCiudad?hacerRobotNave():hacerRobotPlaya();
   let x=sitios[i][0],z=sitios[i][1];
+  if(!enCiudad){
+   x=Math.max(-arenaL/2+3,Math.min(arenaL/2-3,x));
+   z=Math.max(LIMITE_Z+2,Math.min(ROCAS_Z+nivel.ancho-3,z));
+  }
   mesh.position.set(x,(sueloArena(x,z)||0)+.02,z);
   scene.add(mesh);
-  robotsNave.push({mesh:mesh,x:x,z:z,rumbo:i*1.4,espera:0,acum:0});
+  robotsNave.push({mesh:mesh,x:x,z:z,rumbo:i*1.4,espera:0,acum:0,cava:0});
  }
 }
 function chocaRobot(x,z){
+ if(!enCiudad){
+  if(Math.abs(x)>arenaL/2-2.2||z<LIMITE_Z+1.4||z>ROCAS_Z+nivel.ancho-2.4)return true;
+  if(typeof posHorno!=='undefined'&&Math.hypot(x-posHorno.x,z-posHorno.z)<3.4)return true;
+  return false;
+ }
  if(x<-76||x>76||z<ROCAS_Z+4||z>ROCAS_Z+nivel.ancho-3)return true;
  for(let i=0;i<murosCiudad.length;i++){
   let m=murosCiudad[i];
@@ -4578,9 +4659,34 @@ function arenaRobot(x,z){
  let s=sueloArena(x,z);
  return s==null?-9:s;
 }
+function cavarRobotPlaya(cx,cz,granos){
+ if(!arenaMesh||granosQueQuedan()<=0)return 0;
+ let g=Math.max(1,Math.round(granos));
+ if(playaClave&&esPlayaMundo(playaClave)){
+  let radio=1.25,hondo=Math.min(1.1,.16+Math.log10(g+1)*.07);
+  let junto=null;
+  for(let i=0;i<hoyosFinos.length;i++){
+   if(Math.hypot(hoyosFinos[i].x-cx,hoyosFinos[i].z-cz)<1.55){junto=hoyosFinos[i];break;}
+  }
+  if(junto){
+   junto.p=Math.min(fondoArena(),junto.p+hondo*.45);
+   junto.r=Math.min(9,Math.max(junto.r,radio));
+  }else{
+   hoyosFinos.push({x:cx,z:cz,r:radio,p:hondo});
+   if(hoyosFinos.length>900)hoyosFinos.shift();
+  }
+  rehacerCubosHoyo();
+  parcheSucio=true;
+  return anotarSacados(g);
+ }
+ let antes=granosQueQuedan();
+ sacarArenaAspira(cx,cz,g);
+ return Math.max(0,antes-granosQueQuedan());
+}
 function actualizarRobots(dt){
- if(!enCiudad||!robotsNave.length||!arenaMesh||arenaVacia()||ciudadVacia)return;
- let ritmo=ritmoRobot(),hubo=false;
+ if(!robotsNave.length||!arenaMesh||arenaVacia())return;
+ if(enCiudad&&ciudadVacia)return;
+ let ritmo=ritmoRobot(),hubo=false,mundo=playaClave&&esPlayaMundo(playaClave);
  for(let i=0;i<robotsNave.length;i++){
   let r=robotsNave[i];
   let aqui=arenaRobot(r.x,r.z);
@@ -4599,17 +4705,19 @@ function actualizarRobots(dt){
     if(alto<=aqui+.02)mejor=r.rumbo+(Math.random()-.5)*2.2;
     r.rumbo=mejor;r.espera=.35+Math.random()*.4;
    }
-   let paso=2.1*dt;
+   let paso=(enCiudad?2.1:1.7)*dt;
    let nx=r.x+Math.sin(r.rumbo)*paso,nz=r.z+Math.cos(r.rumbo)*paso;
    if(!chocaRobot(nx,nz)){r.x=nx;r.z=nz;}
    else r.rumbo+=1.3;
   }
   r.acum+=ritmo*dt;
+  r.cava=(r.cava||0)+dt;
   let n=Math.floor(r.acum);
-  if(n>0&&granosQueQuedan()>0){
+  if(n>0&&granosQueQuedan()>0&&(enCiudad||r.cava>.28)){
    n=Math.min(n,granosQueQuedan());
-   r.acum-=n;
-   sacarArenaAspira(r.x,r.z,n);
+   r.acum-=n;r.cava=0;
+   if(enCiudad||!mundo)sacarArenaAspira(r.x,r.z,n);
+   else cavarRobotPlaya(r.x,r.z,n);
    hubo=true;
   }
   let piso=sueloArena(r.x,r.z);
@@ -4618,7 +4726,10 @@ function actualizarRobots(dt){
   let luz=r.mesh.getObjectByName('luzRobot');
   if(luz)luz.material.emissiveIntensity=.45+Math.sin(performance.now()*.012+i)*.35;
  }
- if(hubo){sincronizarArena();actualizar();}
+ if(hubo){
+  if(mundo){aplicarHoyosMalla();sincronizarTilesHoyo();ajustarArenaMundo();}
+  sincronizarArena();actualizar();
+ }
 }
 function actualizarCiudad(dt){
  if(tragando>0){
@@ -4632,7 +4743,7 @@ function actualizarCiudad(dt){
   }
  }
  if(!enCiudad){
-  if(scene.fog)scene.fog.density=(playaClave&&esPlayaMundo(playaClave))?0.0042:.0038;
+  if(scene.fog)scene.fog.density=(playaClave&&esPlayaMundo(playaClave))?0.00032:.0038;
   let agua=document.getElementById('aguaCiudad');
   if(agua)agua.style.display='none';
   return;
@@ -5157,13 +5268,11 @@ function absorber(m,paso){
   if(!sitio){m.chupando=false;anunciarPlayaVacia();return;}
   m.cavaX=sitio.x;m.cavaZ=sitio.z;
  }
- let ficha=FICHA_MAQUINA[m.tipo]||FICHA_MAQUINA.maquina;
- let nivelM=Math.max(1,nivelDe(m.tipo));
- // En playas de billones el volumen casi no mueve el hoyo. El tamaño sigue el nivel de la máquina.
- let cuanto=playaClave&&esPlayaMundo(playaClave)
-  ?Math.min(6.5,.28+nivelM*.16+Math.log10(1+ritmo)*.1)
-  :Math.min(1.15,Math.max(.12,(ritmo*paso)/(TOTAL/Math.max(1,nivel.largo*nivel.ancho*fondoArena()))/(Math.PI*2.6*2.6)));
- let cava=tocarArena(m.cavaX,m.cavaZ,ficha.radio+.18*nivelM,cuanto,null);
+ let area=Math.PI*2.6*2.6;
+ let volumen=Math.max(1,nivel.largo*nivel.ancho*fondoArena());
+ // Igual que antes: la máquina saca el volumen de sus granitos y baja la arena en un radio de 2,6.
+ let cuanto=Math.min(1.15,Math.max(.12,(ritmo*paso)/(TOTAL/volumen)/area));
+ let cava=tocarArena(m.cavaX,m.cavaZ,2.6,cuanto,null);
  m.acum=(m.acum||0)+ritmo*paso;
  let n=Math.floor(m.acum);
  if(n>0){
@@ -5643,7 +5752,7 @@ function crearTienda(){
  let c=document.getElementById('items');c.innerHTML='';
  let orden=mejoras.slice().sort((a,b)=>(a.id==='robot'?-1:b.id==='robot'?1:a.id==='barreta'?-1:b.id==='barreta'?1:a.id==='traje'?-1:b.id==='traje'?1:a.id==='pala'?-1:b.id==='pala'?1:a.id==='balde'?-1:b.id==='balde'?1:0));
  orden.forEach(m=>{
-  if((m.id==='traje'||m.id==='barreta'||m.id==='robot')&&!enCiudad)return;
+  if((m.id==='traje'||m.id==='barreta')&&!enCiudad)return;
   if(enCiudad&&FICHA_MAQUINA[m.id])return;
   let max=topeMejora(m),enMaximo=m.nivel>=max,costo=costoDe(m);
   let candado=motivoCandado(m);
@@ -5661,7 +5770,7 @@ function crearTienda(){
    plata-=costoDe(m);m.nivel++;recalcular();actualizarVisuales();
    if(m.id==='traje'){trajeAire=AIRE_TRAJE;msg('🤿 Traje listo. La batería dura '+AIRE_TRAJE+' segundos. Vuelve al aire para recargarla.');}
    else if(m.id==='barreta')msg('🛠️ Barreta lista. Acércate a una puerta trabada y aprieta E para forzarla.');
-   else if(m.id==='robot'){montarRobots();guardarPartida();msg('🤖 Robot listo. Aspira solo en la nave, un poco más lento que tu aspiradora.');}
+   else if(m.id==='robot'){montarRobots();guardarPartida();msg(enCiudad?'🤖 Robot listo. Aspira solo en la nave, un poco más lento que tu aspiradora.':'🤖 Robot listo. Déjalo suelto: recorre la playa y aspira la arena.');}
    else if(FICHA_MAQUINA[m.id]){
     let antes=maquinas.length;
     colocarMaquinasCompradas();

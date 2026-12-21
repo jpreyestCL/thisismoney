@@ -3849,8 +3849,9 @@ function sacarArenaGranos(cx,cz,granos){
  if(playaClave&&esPlayaMundo(playaClave)){
   let g=Math.max(1,granos||1);
   // Cada mejora saca más granitos, y el hoyo también crece para que se note.
-  let radio=g<=1?.18:Math.min(3.4,.2+Math.pow(g,.2)*.16);
-  let hondo=g<=1?.07:Math.min(2.4,.14+Math.log10(g+1)*.2);
+  let nv=Math.max(nivelDe('pala'),nivelDe('palaMetal'),1);
+  let radio=g<=1?.18:Math.min(4.2,.22+Math.pow(g,.2)*.16+nv*.06);
+  let hondo=g<=1?.07:Math.min(fondoArena(),.12+Math.log10(g+1)*.22+nv*.07);
   let n=cavarHoyoFino(cx,cz,radio,hondo,Math.max(1.15,radio),Math.max(.55,hondo));
   let reales=anotarSacados(g);
   ajustarArenaMundo();
@@ -3916,8 +3917,9 @@ function sacarArenaAspira(cx,cz,granos){
   let g=Math.max(1,granos||1);
   // La manguera baja la arena donde chupa, como en las otras playas. No deja un circulito.
   let nv=Math.max(1,nivelDe('aspiradora'));
-  let radio=Math.min(3.6,.82+nv*.09);
-  let hondo=Math.min(2.2,.2+nv*.05+Math.min(g,400)*.0004);
+  // Cada nivel chupa más ancho y más hondo. Al 20 la arena baja mucho más que al empezar.
+  let radio=Math.min(4.8,.68+nv*.17);
+  let hondo=Math.min(fondoArena(),.14+nv*.13);
   let n=cavarHoyoFino(cx,cz,radio,hondo,Math.max(1.25,radio),fondoArena());
   let reales=anotarSacados(g);
   ajustarArenaMundo();
@@ -3973,7 +3975,7 @@ function tocarArena(cx,cz,radio,cuanto,soloSobre){
  if(playaClave&&esPlayaMundo(playaClave)){
   // Igual que antes: baja la arena del lugar, pareja, hasta que no quede y se toque el suelo.
   let radioHoyo=Math.max(.8,radio||2.6);
-  let hondoHoyo=Math.max(.08,Math.min(1.35,cuanto||.12));
+  let hondoHoyo=Math.max(.08,Math.min(fondoArena(),cuanto||.12));
   let cava=cavarCeldasMundo(cx,cz,radioHoyo,hondoHoyo,'plano');
   if(cavaPinturaLista){asentarArenaCava(cx,cz,radioHoyo);pintarCavasSucias();}
   ajustarArenaMundo();
@@ -4969,8 +4971,11 @@ function cavarRobotPlaya(cx,cz,granos){
  let g=Math.max(1,Math.round(granos));
  if(playaClave&&esPlayaMundo(playaClave)){
   // El robot aspira la arena de donde está, pareja, hasta el suelo. No deja un circulito.
-  let hondo=Math.min(1.1,.16+Math.log10(g+1)*.07);
-  cavarCeldasMundo(cx,cz,1.15,hondo,'plano');
+  let nv=Math.max(1,nivelDe('aspiradora'));
+  // El robot sigue a la aspiradora: si ella está alta, él también baja más arena.
+  let radio=Math.min(2.6,1.05+nv*.06);
+  let hondo=Math.min(fondoArena(),.12+nv*.09);
+  cavarCeldasMundo(cx,cz,radio,hondo,'plano');
   return anotarSacados(g);
  }
  let antes=granosQueQuedan();
@@ -5022,7 +5027,7 @@ function actualizarRobots(dt){
  }
  if(hubo){
   if(mundo){
-   for(let i=0;i<robotsNave.length;i++)asentarArenaCava(robotsNave[i].x,robotsNave[i].z,1.15);
+   for(let i=0;i<robotsNave.length;i++)asentarArenaCava(robotsNave[i].x,robotsNave[i].z,Math.min(2.6,1.05+Math.max(1,nivelDe('aspiradora'))*.06));
    pintarCavasSucias();ajustarArenaMundo();
   }
   sincronizarArena();actualizar();
@@ -5568,10 +5573,18 @@ function absorber(m,paso){
   if(!sitio){m.chupando=false;anunciarPlayaVacia();return;}
   m.cavaX=sitio.x;m.cavaZ=sitio.z;
  }
- let area=Math.PI*2.6*2.6;
- let volumen=Math.max(1,nivel.largo*nivel.ancho*fondoArena());
- // Igual que antes: la máquina saca el volumen de sus granitos y baja la arena en un radio de 2,6.
- let cuanto=Math.min(1.15,Math.max(.12,(ritmo*paso)/(TOTAL/volumen)/area));
+ let cuanto;
+ if(playaClave&&esPlayaMundo(playaClave)){
+  // En la playa del mundo los granitos son tantos que el volumen casi no bajaba la arena.
+  // Cada nivel hunde más, y al 20 el lugar se limpia mucho más rápido que al 1.
+  let nv=Math.max(1,nivelDe(m.tipo));
+  cuanto=Math.min(fondoArena(),(.07+nv*.075)*(Math.max(.15,paso)/.45));
+ }else{
+  let area=Math.PI*2.6*2.6;
+  let volumen=Math.max(1,nivel.largo*nivel.ancho*fondoArena());
+  // Igual que antes: la máquina saca el volumen de sus granitos y baja la arena en un radio de 2,6.
+  cuanto=Math.min(1.15,Math.max(.12,(ritmo*paso)/(TOTAL/volumen)/area));
+ }
  let cava=tocarArena(m.cavaX,m.cavaZ,2.6,cuanto,null);
  m.acum=(m.acum||0)+ritmo*paso;
  let n=Math.floor(m.acum);
@@ -6307,9 +6320,18 @@ window.__darAspira=function(){
 window.__empezarChupar=function(){aspiraApretado=true;return empezarChupar();};
 window.__pararChupar=pararChupar;
 window.__ponerEnergiaAspira=function(e,r){aspiraEnergia=e;aspiraRecarga=r||0;};
+function totalLaserena(){
+ let nv=NIVELES.mundo_chile_laserena;
+ return nv&&nv.total?nv.total:7448000000000000;
+}
+function sacadosLaserenaAvanzada(){
+ // Casi la mitad de los granitos ya no está: la arena se ve más baja en toda la playa.
+ return Math.round(totalLaserena()*.45);
+}
 function cavasDePlayaAvanzada(){
- // Un tramo ya aspirado cerca del inicio, para que se note el avance.
+ // Un tramo ya aspirado cerca del inicio, hasta el piso, para que se note el avance.
  let largo=2586,ancho=1738,centroZ=-10+ancho/2,zSur=centroZ-ancho/2;
+ let hondo=Math.max(.4,fondoArena()*(1-.45));
  let cavas={};
  for(let z=2;z<=36;z+=0.5){
   for(let x=-18;x<=18;x+=0.5){
@@ -6319,24 +6341,34 @@ function cavasDePlayaAvanzada(){
    let lz=Math.floor((z-zSur)/0.5)-iz*48;
    if(lx<0||lz<0||lx>=48||lz>=48)continue;
    if(!cavas[k])cavas[k]=[];
-   cavas[k].push(lz*48+lx,6.4);
+   cavas[k].push(lz*48+lx,hondo);
   }
  }
  return cavas;
 }
+function maquinasLaserenaAvanzada(){
+ let puestos=[],tipos=[
+  'retro','retro','maquina','retro','cargador','retro','topadora',
+  'retro','maquina','retro','cargador','retro','topadora','retro',
+  'retro','maquina','cargador','retro','topadora','retro','retro'
+ ];
+ for(let fila=0;fila<3;fila++)for(let i=0;i<7;i++){
+  let n=fila*7+i;
+  puestos.push({x:16+i*4.8,z:-46+fila*8.5,tipo:tipos[n]});
+ }
+ return puestos;
+}
 function partidaLaserenaAvanzada(){
- let puestos=[];
- for(let fila=0;fila<3;fila++)for(let i=0;i<7;i++)puestos.push({x:16+i*4.8,z:-46+fila*8.5,tipo:'retro'});
  return {
   clave:'mundo_chile_laserena',
-  sacados:8000000,enMano:0,enBalde:0,enHorno:0,enCinta:0,
-  vidrio:250000,plata:12000000,restoVidrio:0,
+  sacados:sacadosLaserenaAvanzada(),enMano:0,enBalde:0,enHorno:0,enCinta:0,
+  vidrio:800000,plata:48000000,restoVidrio:0,
   conchas:[4,2,1,0,0],
   // balde, pala, guantes, horno, rapido, puesto, botas, lupa, aspiradora, palaMetal, maquina, retro, cargador, topadora, traje, barreta, robot
-  mejoras:[20,20,12,20,20,0,12,10,20,20,0,20,0,0,0,0,0],
+  mejoras:[20,20,20,20,20,0,20,20,20,20,20,20,20,20,0,0,8],
   x:0,z:8,yaw:0,pitch:-.18,horaDia:.36,numeroDia:4,
   hoyos:'',hoyosFinos:[],cavas:cavasDePlayaAvanzada(),
-  maquinas:puestos.slice(0,20),
+  maquinas:maquinasLaserenaAvanzada(),
   baldeSigue:true,baldeX:11,baldeZ:7,
   aspiraEnergia:100,aspiraRecarga:0,
   playaAvisada:false,granosReales:true,tiempoJuego:18000,tiempoFinal:null,ultimo:null
@@ -6348,8 +6380,10 @@ function cargarPlayaDelEnlace(){
  if(pedida!=='laserena-avanzada')return;
  let libro=leerLibro();
  let ya=libro.mundos&&libro.mundos.mundo_chile_laserena;
- if(!(ya&&(+ya.sacados||0)>0)){
-  let partida=partidaLaserenaAvanzada();
+ let partida=partidaLaserenaAvanzada();
+ // El enlace anterior dejaba solo 8 millones. Si esa playa todavía va atrás, se reemplaza.
+ // Si ya sacaste más que esta partida, se queda la tuya.
+ if(!(ya&&(+ya.sacados||0)>=partida.sacados)){
   libro.mundos=libro.mundos||{};
   libro.mundos.extrema=libro.mundos.extrema||{clave:'extrema',sacados:10000000,playaAvisada:true,granosReales:true};
   libro.mundos.mundo_chile_laserena=partida;

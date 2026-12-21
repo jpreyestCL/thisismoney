@@ -2072,7 +2072,8 @@ function construirPlaya(){
    #endif`);
  };
  let arena=new THREE.Mesh(arenaGeo,matSuelo);
- arena.material.side=mundoGrande?THREE.FrontSide:THREE.DoubleSide;
+ // Por los dos lados: si cavas hondo y la cámara queda bajo el borde, se ve arena y no el horno ni las palmeras.
+ arena.material.side=THREE.DoubleSide;
  arena.rotation.x=-Math.PI/2;arena.position.set(0,0,ROCAS_Z+A/2);
  arena.receiveShadow=true;mundo.add(arena);
  arenaMesh=arena;arenaCentroZ=ROCAS_Z+A/2;
@@ -3064,6 +3065,17 @@ function baseEn(x,z){
  return mezclarAltura(arenaBase[w.i00]||0,arenaBase[w.i10]||0,arenaBase[w.i01]||0,arenaBase[w.i11]||0,w.tx,w.ty);
 }
 function sueloEn(x,z){return zEn(x,z)+.32;}
+function arenaAlrededor(x,z){
+ // El borde del hoyo: si la cámara baja con el jugador, mira el revés de la arena y se cuela el horno.
+ let alto=zEn(x,z);
+ for(let d=1.2;d<=6.2;d+=1.25){
+  for(let i=0;i<8;i++){
+   let a=i*Math.PI/4;
+   alto=Math.max(alto,zEn(x+Math.cos(a)*d,z+Math.sin(a)*d));
+  }
+ }
+ return alto;
+}
 function pintarArenaCavada(col,i,prof){
  let t=Math.min(1,Math.max(0,prof/fondoArena()));
  // Mientras queda arena, el hoyo sigue siendo arena. Al llegar al fondo, donde ya no se puede sacar más, se ve tierra café.
@@ -3192,7 +3204,7 @@ function restaurarHoyosFinos(){
   let x=+h[0],z=+h[1],r=+h[2],p=+h[3];
   if(!Number.isFinite(x)||!Number.isFinite(z)||!(r>0)||!(p>0))continue;
   if(Math.abs(x)>nivel.largo/2+2||z<LIMITE_Z-2||z>ROCAS_Z+nivel.ancho+2)continue;
-  hoyosFinos.push({x:x,z:z,r:Math.min(1.15,r),p:Math.min(fondoArena(),p)});
+  hoyosFinos.push({x:x,z:z,r:Math.min(5.2,r),p:Math.min(fondoArena(),p)});
  }
  hoyosFinosPendientes=null;
  rehacerCubosHoyo();
@@ -3223,7 +3235,7 @@ function armarParcheArena(mat){
  fino.map.needsUpdate=fino.normalMap.needsUpdate=fino.roughnessMap.needsUpdate=true;
  parcheArena=new THREE.Mesh(geo,fino);
  parcheArena.rotation.x=-Math.PI/2;
- parcheArena.material.side=THREE.FrontSide;
+ parcheArena.material.side=THREE.DoubleSide;
  parcheArena.receiveShadow=true;
  parcheArena.renderOrder=1;
  parcheArena.position.set(jugador?jugador.position.x:0,.02,jugador?jugador.position.z:4);
@@ -3268,6 +3280,9 @@ function pintarParcheArena(){
  }
  pos.needsUpdate=true;col.needsUpdate=true;
  if(hayHoyos)parcheArena.geometry.computeVertexNormals();
+ // Si el hoyo baja y la esfera vieja queda chica, la cámara deja de ver el parche un instante.
+ parcheArena.geometry.computeBoundingSphere();
+ parcheArena.geometry.computeBoundingBox();
  parcheSucio=false;
 }
 function seguirHuecoParche(){
@@ -3292,26 +3307,29 @@ function actualizarParcheArena(){
  if(parcheSucio)pintarParcheArena();
  seguirHuecoParche();
 }
-function cavarHoyoFino(cx,cz,radio,hondo){
+function cavarHoyoFino(cx,cz,radio,hondo,topeR,topeP){
  if(!arenaMesh||!(hondo>0))return 0;
- let r=Math.max(.16,Math.min(1.15,radio));
- let p=Math.max(.03,Math.min(.55,hondo));
+ let rMax=topeR==null?1.15:topeR;
+ let pMax=topeP==null?.55:topeP;
+ let r=Math.max(.16,Math.min(rMax,radio));
+ let p=Math.max(.03,Math.min(pMax,hondo));
  let junto=null;
  for(let i=0;i<hoyosFinos.length;i++){
   if(Math.hypot(hoyosFinos[i].x-cx,hoyosFinos[i].z-cz)<Math.min(r,hoyosFinos[i].r)*.45){junto=hoyosFinos[i];break;}
  }
  if(junto){
   junto.p=Math.min(fondoArena(),junto.p+p*.55);
-  junto.r=Math.min(1.15,Math.max(junto.r,r));
+  junto.r=Math.min(5.2,Math.max(junto.r,r));
  }else{
   hoyosFinos.push({x:cx,z:cz,r:r,p:p});
   if(hoyosFinos.length>480)hoyosFinos.shift();
  }
  rehacerCubosHoyo();
  parcheSucio=true;
- if(parcheArena&&!puntoEnParche(cx,cz)){
-  parcheArena.position.x=cx;
-  parcheArena.position.z=cz;
+ // El parche se queda con el jugador. Si una máquina cava lejos, no hay que saltar la vista al horno.
+ if(parcheArena&&jugador&&Math.hypot(cx-jugador.position.x,cz-jugador.position.z)<PARCHE_LADO/2-1&&!puntoEnParche(cx,cz)){
+  parcheArena.position.x=jugador.position.x;
+  parcheArena.position.z=jugador.position.z;
  }
  return 1;
 }
@@ -3430,9 +3448,13 @@ function sacarArenaAspira(cx,cz,granos){
 function tocarArena(cx,cz,radio,cuanto,soloSobre){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
  if(playaClave&&esPlayaMundo(playaClave)){
-  let n=cavarHoyoFino(cx,cz,Math.min(1.05,.52+radio*.1),Math.min(.26,.12+cuanto*.06));
+  // El hoyo de la máquina crece con lo que chupa. Si no, aunque la mejores, deja siempre el mismo pocito.
+  let fuerza=Math.max(.12,cuanto||.12);
+  let radioHoyo=Math.min(4.6,Math.max(1.15,radio*.42+fuerza*.85));
+  let hondoHoyo=Math.min(1.35,Math.max(.2,fuerza*.62));
+  let n=cavarHoyoFino(cx,cz,radioHoyo,hondoHoyo,4.6,1.35);
   ajustarArenaMundo();
-  return {bajo:cuanto,fondo:false,n:n,suma:cuanto};
+  return {bajo:hondoHoyo,fondo:false,n:n,suma:hondoHoyo};
  }
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
@@ -4713,6 +4735,8 @@ let sitioMaquina=0,seguidoraChupa=false;
 let seguidoraEstado={x:0,z:0,tipo:'retro',mesh:null,aviso:0,cavaX:null,cavaZ:null,chupando:false};
 function tieneArena(x,z){
  if(!arenaBase)return false;
+ // En la playa del mundo el hoyo fino cuenta aunque el parche esté junto al jugador.
+ if(playaClave&&esPlayaMundo(playaClave))return alturaBaseMundo()-bajaHoyoFino(x,z)>.045;
  return zEn(x,z)>baseEn(x,z)-fondoArena()+.045;
 }
 function siguienteSitio(){
@@ -4880,10 +4904,13 @@ function absorber(m,paso){
   if(!sitio){m.chupando=false;anunciarPlayaVacia();return;}
   m.cavaX=sitio.x;m.cavaZ=sitio.z;
  }
- let area=Math.PI*2.6*2.6;
- let volumen=Math.max(1,nivel.largo*nivel.ancho*fondoArena());
- let cuanto=Math.min(1.15,Math.max(.12,(ritmo*paso)/(TOTAL/volumen)/area));
- let cava=tocarArena(m.cavaX,m.cavaZ,2.6,cuanto,null);
+ let ficha=FICHA_MAQUINA[m.tipo]||FICHA_MAQUINA.maquina;
+ let nivelM=Math.max(1,nivelDe(m.tipo));
+ // En playas de billones el volumen casi no mueve el hoyo. El tamaño sigue el nivel de la máquina.
+ let cuanto=playaClave&&esPlayaMundo(playaClave)
+  ?Math.min(2.4,.28+nivelM*.11+Math.log10(1+ritmo)*.08)
+  :Math.min(1.15,Math.max(.12,(ritmo*paso)/(TOTAL/Math.max(1,nivel.largo*nivel.ancho*fondoArena()))/(Math.PI*2.6*2.6)));
+ let cava=tocarArena(m.cavaX,m.cavaZ,ficha.radio+.15*Math.min(nivelM,18),cuanto,null);
  m.acum=(m.acum||0)+ritmo*paso;
  let n=Math.floor(m.acum);
  if(n>0){
@@ -5570,6 +5597,10 @@ function animar(){
  if(arenaMesh&&alturaPuente(jugador.position.x,jugador.position.z)==null&&!sobreNave&&!enAguaNave){
   let pisoVista=zEn(camera.position.x,camera.position.z)+.28;
   if(camera.position.y<pisoVista)camera.position.y=pisoVista;
+  let borde=arenaAlrededor(camera.position.x,camera.position.z)+.36;
+  if(camera.position.y<borde)camera.position.y=borde;
+  let cerca=camera.position.y<zMalla(camera.position.x,camera.position.z)+.15?.045:.1;
+  if(camera.near!==cerca){camera.near=cerca;camera.updateProjectionMatrix();}
  }
  let aguaVista=document.getElementById('aguaCiudad');
  if(aguaVista&&enCiudad)aguaVista.style.background=enAguaNave?'radial-gradient(ellipse at center,rgba(8,70,120,.28),rgba(2,24,48,.62))':'radial-gradient(ellipse at center,rgba(14,90,130,.05),rgba(2,28,52,.42))';

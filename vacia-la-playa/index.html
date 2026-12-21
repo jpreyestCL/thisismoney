@@ -1727,22 +1727,24 @@ remolinoAsp.rotation.x=1.22;remolinoAsp.position.set(0,-.23,-.43);mangoAspira.ad
 mangoAspira.position.set(.18,-.16,-.22);mangoAspira.scale.setScalar(1.45);mangoAspira.visible=false;vista.add(mangoAspira);
 let chorroAsp=new THREE.Mesh(new THREE.CylinderGeometry(.03,.16,.9,10,1,true),new THREE.MeshBasicMaterial({color:0xf6e2a8,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
 chorroAsp.rotation.x=1.15;chorroAsp.position.set(.18,-.42,-.62);chorroAsp.visible=false;vista.add(chorroAsp);
-// Tubo que se alarga hasta donde miras, con una copa como la de destapar el váter.
-let tuboAspiraLargo=new THREE.Mesh(new THREE.CylinderGeometry(.038,.046,1,10),new THREE.MeshStandardMaterial({color:0x334155,roughness:.48,metalness:.18}));
-tuboAspiraLargo.visible=false;tuboAspiraLargo.castShadow=true;scene.add(tuboAspiraLargo);
+// Manguera que se alarga como un tubo hasta donde alcanza la aspiradora.
+let tuboAspiraLargo=new THREE.Mesh(new THREE.CylinderGeometry(.055,.062,1,12),new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.42,metalness:.22}));
+tuboAspiraLargo.visible=false;tuboAspiraLargo.castShadow=true;tuboAspiraLargo.frustumCulled=false;scene.add(tuboAspiraLargo);
+let anillosTuboAspira=[];
+for(let i=0;i<7;i++){
+ let anillo=new THREE.Mesh(new THREE.TorusGeometry(.068,.012,6,14),new THREE.MeshStandardMaterial({color:0xe2e8f0,metalness:.45,roughness:.28}));
+ anillo.visible=false;anillo.frustumCulled=false;scene.add(anillo);anillosTuboAspira.push(anillo);
+}
 let puntaDestapa=new THREE.Group();
-let gomaDestapa=new THREE.MeshStandardMaterial({color:0xc2410c,roughness:.62});
-let copaDestapa=new THREE.Mesh(new THREE.CylinderGeometry(.08,.3,.26,18),gomaDestapa);
-copaDestapa.position.y=.14;puntaDestapa.add(copaDestapa);
-let bordeDestapa=new THREE.Mesh(new THREE.TorusGeometry(.29,.038,8,20),new THREE.MeshStandardMaterial({color:0x9a3412,roughness:.7}));
-bordeDestapa.rotation.x=Math.PI/2;bordeDestapa.position.y=.025;puntaDestapa.add(bordeDestapa);
-let lomoDestapa=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8),gomaDestapa);
-lomoDestapa.scale.y=.55;lomoDestapa.position.y=.28;puntaDestapa.add(lomoDestapa);
-let cuelloDestapa=new THREE.Mesh(new THREE.CylinderGeometry(.038,.055,.18,10),new THREE.MeshStandardMaterial({color:0xe7e5e4,metalness:.45,roughness:.28}));
-cuelloDestapa.position.y=.4;puntaDestapa.add(cuelloDestapa);
+let bocaTuboAsp=new THREE.Mesh(new THREE.CylinderGeometry(.07,.095,.2,14),new THREE.MeshStandardMaterial({color:0x0f172a,roughness:.38,metalness:.28}));
+bocaTuboAsp.position.y=.1;puntaDestapa.add(bocaTuboAsp);
+let bordeTuboAsp=new THREE.Mesh(new THREE.TorusGeometry(.092,.016,8,16),new THREE.MeshStandardMaterial({color:0xf8fafc,metalness:.35,roughness:.3}));
+bordeTuboAsp.rotation.x=Math.PI/2;bordeTuboAsp.position.y=.02;puntaDestapa.add(bordeTuboAsp);
+let cuelloDestapa=new THREE.Mesh(new THREE.CylinderGeometry(.05,.058,.16,12),new THREE.MeshStandardMaterial({color:0xcbd5e1,metalness:.5,roughness:.26}));
+cuelloDestapa.position.y=.24;puntaDestapa.add(cuelloDestapa);
 puntaDestapa.visible=false;scene.add(puntaDestapa);
 let tuboAspiraEstado={largo:0,llega:false,x:0,y:0,z:0,visible:false};
-const _tuboOrigen=new THREE.Vector3(),_tuboDestino=new THREE.Vector3(),_tuboBoca=new THREE.Vector3(),_tuboDir=new THREE.Vector3(),_tuboEje=new THREE.Vector3(0,1,0);
+const _tuboOrigen=new THREE.Vector3(),_tuboDestino=new THREE.Vector3(),_tuboBoca=new THREE.Vector3(),_tuboDir=new THREE.Vector3(),_tuboEje=new THREE.Vector3(0,1,0),_tuboAnilloEje=new THREE.Vector3(0,0,1);
 let lupaFP=new THREE.Group();
 let aroLupa=new THREE.Mesh(new THREE.TorusGeometry(.11,.018,8,18),new THREE.MeshStandardMaterial({color:0xe5e7eb,metalness:.7,roughness:.25}));
 let cristalLupa=new THREE.Mesh(new THREE.CircleGeometry(.09,16),new THREE.MeshStandardMaterial({color:0x7dd3fc,transparent:true,opacity:.45,side:THREE.DoubleSide,roughness:.05,metalness:.1}));
@@ -3213,12 +3215,13 @@ function ponerTuboEntre(mesh,a,b){
 function actualizarTuboAspira(){
  let on=nivelDe('aspiradora')>0&&elMenu.style.display==='none'&&!cercaDelUltimo()&&mangoAspira.visible;
  tuboAspiraLargo.visible=on;puntaDestapa.visible=on;
+ for(let i=0;i<anillosTuboAspira.length;i++)anillosTuboAspira[i].visible=on;
  tuboAspiraEstado.visible=on;
  if(!on){tuboAspiraEstado.largo=0;tuboAspiraEstado.llega=false;return;}
  mangoAspira.updateMatrixWorld(true);
  mangoAspira.getWorldPosition(_tuboOrigen);
  _tuboOrigen.y-=.08;
- let mira=puntoMira(ALCANCE_ASPIRA);
+ let mira=puntoAspira()||puntoMira(ALCANCE_ASPIRA);
  let alcance=ALCANCE_ASPIRA;
  if(mira){
   _tuboDestino.set(mira.x,mira.y!=null?mira.y:zEn(mira.x,mira.z),mira.z);
@@ -3228,28 +3231,34 @@ function actualizarTuboAspira(){
   _tuboDestino.y=zEn(_tuboDestino.x,_tuboDestino.z);
  }
  let dist=_tuboOrigen.distanceTo(_tuboDestino);
- let llega=!!mira&&!mira.lejos&&dist<=alcance+.05;
+ let llega=!!mira&&dist<=alcance+.35;
  if(dist>alcance){
-  // La manguera no se estira más: la copa se queda más cerca, sin llegar a esa arena.
+  // La manguera no se estira más: la boca se queda en la arena que sí alcanza.
   _tuboDestino.sub(_tuboOrigen).multiplyScalar(alcance/dist).add(_tuboOrigen);
   llega=false;
  }
- // Si alcanza, la copa se apoya en la arena que se va a chupar.
- if(llega)_tuboDestino.y=(_tuboDestino.y||0)+.02;
- else _tuboDestino.y=Math.max(_tuboDestino.y,zEn(_tuboDestino.x,_tuboDestino.z)+.02);
+ _tuboDestino.y=zEn(_tuboDestino.x,_tuboDestino.z)+.03;
  puntaDestapa.position.copy(_tuboDestino);
- // La copa se apoya como un destapador: la boca mira a la arena, no de canto hacia la cámara.
+ // La boca del tubo mira a la arena.
  let hx=_tuboDestino.x,hz=_tuboDestino.z;
  _tuboDir.set(zEn(hx-.35,hz)-zEn(hx+.35,hz), .7, zEn(hx,hz-.35)-zEn(hx,hz+.35));
  if(_tuboDir.lengthSq()<1e-6)_tuboDir.set(0,1,0);
  else _tuboDir.normalize();
  puntaDestapa.quaternion.setFromUnitVectors(_tuboEje,_tuboDir);
- _tuboBoca.copy(_tuboDestino).addScaledVector(_tuboDir,.46);
+ _tuboBoca.copy(_tuboDestino).addScaledVector(_tuboDir,.22);
  let largo=_tuboOrigen.distanceTo(_tuboDestino);
  let pulso=chupando?1.08+Math.sin(performance.now()*.02)*.06:1;
  tuboAspiraLargo.scale.set(pulso,1,pulso);
  ponerTuboEntre(tuboAspiraLargo,_tuboOrigen,_tuboBoca);
  tuboAspiraLargo.scale.x=pulso;tuboAspiraLargo.scale.z=pulso;
+ for(let i=0;i<anillosTuboAspira.length;i++){
+  let u=(i+1)/(anillosTuboAspira.length+1);
+  anillosTuboAspira[i].position.lerpVectors(_tuboOrigen,_tuboBoca,u);
+  _tuboDir.copy(_tuboBoca).sub(_tuboOrigen);
+  if(_tuboDir.lengthSq()<1e-8)_tuboDir.set(0,-1,0);else _tuboDir.normalize();
+  anillosTuboAspira[i].quaternion.setFromUnitVectors(_tuboAnilloEje,_tuboDir);
+  anillosTuboAspira[i].scale.setScalar(pulso);
+ }
  tuboAspiraEstado.largo=largo;tuboAspiraEstado.llega=llega;
  tuboAspiraEstado.x=_tuboDestino.x;tuboAspiraEstado.y=_tuboDestino.y;tuboAspiraEstado.z=_tuboDestino.z;
 }
@@ -3299,8 +3308,8 @@ function actualizarSuccionFx(dt){
 }
 function chuparArenaHoyo(granos){
  let g=Math.max(1,granos||1);
- let mira=puntoMira(ALCANCE_ASPIRA);
- if(!mira||mira.lejos)return false;
+ let mira=puntoAspira();
+ if(!mira)return false;
  sacarArenaAspira(mira.x,mira.z,g);
  return true;
 }
@@ -3313,7 +3322,7 @@ function empezarChupar(){
  if(enMano>=capacidadAspira){msg('🧹 La aspiradora está llena ('+fmt(capacidadAspira)+'). Al HORNO con E 🔥');return false;}
  if(arenaVacia())return false;
  if(cercaDelUltimo()){msg('🧹 La aspiradora sigue tuya, pero el último grano se recoge con la mano.');return false;}
- if(!miraLista(ALCANCE_ASPIRA))return false;
+ if(!puntoAspira()){msg('👀 Apunta a la arena con el puntito.');return false;}
  chupando=true;cavando=0;
  msg('🧹 Mantén apretado. Caben '+fmt(capacidadAspira)+' granitos.');
  return true;
@@ -3328,8 +3337,10 @@ function pararChupar(){
 }
 let aspiraReloj=0;
 function actualizarAspira(dt){
+ // El mismo tiempo del cuadro, tope 0,05 s. Así quieto, caminando o corriendo sale el mismo ritmo,
+ // y un tirón no suelta de golpe un segundo entero de granitos.
  let ahora=performance.now();
- let real=aspiraReloj?Math.min(1,(ahora-aspiraReloj)/1000):0;
+ let real=Math.min(.05,Math.max(0,dt||0));
  aspiraReloj=ahora;
  if(!aspiraApretado&&chupando)pararChupar();
  if(!palaLista()||nivelDe('aspiradora')<=0){chupando=false;chorroAsp.visible=false;pintarEnergiaAspira();return;}
@@ -3344,8 +3355,8 @@ function actualizarAspira(dt){
  if(chupando){
   if(!enArenaDePlaya()||enMano>=capacidadAspira||arenaVacia()){pararChupar();}
   else{
-   let mira=puntoMira(ALCANCE_ASPIRA);
-   if(!mira||mira.lejos){aspiraAcum=0;chorroAsp.visible=false;chorroAsp.material.opacity=0;}
+   let mira=puntoAspira();
+   if(!mira){aspiraAcum=0;chorroAsp.visible=false;chorroAsp.material.opacity=0;}
    else{
    aspiraEnergia=Math.max(0,aspiraEnergia-real);
    aspiraAcum+=ritmoAspira*real;
@@ -3608,6 +3619,30 @@ function cruzarArenaRayo(ray,alcance){
   antes={d:d,y:y,suelo:suelo};
  }
  return null;
+}
+function arenaParaAspira(x,z){
+ if(!nivel)return false;
+ let largo=nivel.largo||arenaL||128,ancho=nivel.ancho||arenaA||86;
+ return Math.abs(x)<=largo/2+.4&&z>=LIMITE_Z-1.2&&z<=ROCAS_Z+ancho+.4;
+}
+function puntoAspira(){
+ // Si la mira queda más lejos que la manguera, igual se chupa la arena donde llega el tubo.
+ let mira=puntoMira(ALCANCE_ASPIRA);
+ if(mira&&!mira.lejos)return mira;
+ if(!camera||!arenaMesh)return null;
+ ponerCamaraVista();
+ rayoMira.setFromCamera(centroMira,camera);
+ let dir=rayoMira.ray.direction,origen=rayoMira.ray.origin;
+ if(dir.y>.22)return null;
+ let mejor=null;
+ for(let d=1.05;d<=ALCANCE_ASPIRA;d+=.28){
+  let x=origen.x+dir.x*d,y=origen.y+dir.y*d,z=origen.z+dir.z*d;
+  if(!arenaParaAspira(x,z))continue;
+  let suelo=zEn(x,z);
+  mejor={x:x,y:suelo,z:z,dist:d,lejos:false};
+  if(y<=suelo+.42)return mejor;
+ }
+ return mejor;
 }
 function miraLista(alcance){
  let m=puntoMira(alcance);
@@ -4339,51 +4374,6 @@ function radioAspira(nv){
 function topeHoyoAspira(nv){
  // Se puede llegar hasta el fondo. El nivel solo cambia qué tan rápido y qué tan ancho se abre.
  return fondoArena();
-}
-function aplanarPasoAspira(cx,cz,radio,hasta,topeHoyo){
- // Deja el paso a la misma hondura que ya abrió la aspiradora. No sigue bajando en cada cuadro.
- if(!(hasta>.04))return;
- let r=Math.max(CAVA_CELDA,radio||1);
- let cx0=Math.floor((cx-r+arenaL/2)/CAVA_CELDA),cx1=Math.floor((cx+r+arenaL/2)/CAVA_CELDA);
- let cz0=Math.floor((cz-r-zSurCava())/CAVA_CELDA),cz1=Math.floor((cz+r-zSurCava())/CAVA_CELDA);
- for(let iz=cz0;iz<=cz1;iz++){
-  for(let ix=cx0;ix<=cx1;ix++){
-   let x=-arenaL/2+(ix+.5)*CAVA_CELDA;
-   let z=zSurCava()+(iz+.5)*CAVA_CELDA;
-   if(Math.hypot(x-cx,z-cz)>r)continue;
-   let ya=leerCavaCelda(ix,iz);
-   if(hasta>ya+.01)bajarCeldaCava(ix,iz,hasta-ya,topeHoyo);
-  }
- }
-}
-function abrirPasoAspira(){
- // Con la aspiradora el piso queda parejo y se puede seguir derecho, tocando el suelo.
- if(!chupando&&!aspiraApretado)return;
- if(!playaClave||!esPlayaMundo(playaClave)||!jugador)return;
- if(nivelDe('aspiradora')<=0||enMano>=capacidadAspira)return;
- let nv=Math.max(1,nivelDe('aspiradora'));
- let radio=radioAspira(nv);
- let tope=topeHoyoAspira(nv);
- let adel=-(typeof joyY==='number'?joyY:0),lad=typeof joyX==='number'?joyX:0;
- if(teclas['w']||(modoJuego!=='pc'&&teclas['arrowup']))adel+=1;
- if(teclas['s']||(modoJuego!=='pc'&&teclas['arrowdown']))adel-=1;
- if(teclas['a']||(modoJuego!=='pc'&&teclas['arrowleft']))lad-=1;
- if(teclas['d']||(modoJuego!=='pc'&&teclas['arrowright']))lad+=1;
- let fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
- let mx=fx*adel+rx*lad,mz=fz*adel+rz*lad;
- let largo=Math.hypot(mx,mz);
- if(largo>.12){mx/=largo;mz/=largo;}
- else{mx=fx;mz=fz;}
- let alcance=Math.max(1.4,Math.min(2.4,radio+velocidad*.4));
- let hasta=Math.min(tope,bajaHoyoArena(jugador.position.x,jugador.position.z));
- for(let d=0;d<=alcance;d+=.7){
-  hasta=Math.min(tope,Math.max(hasta,bajaHoyoArena(jugador.position.x+mx*d,jugador.position.z+mz*d)));
- }
- if(hasta<.05)return;
- for(let d=0;d<=alcance;d+=.7){
-  aplanarPasoAspira(jugador.position.x+mx*d,jugador.position.z+mz*d,radio,hasta,tope);
- }
- if(Object.keys(cavasSucias).length)pintarCavasSucias();
 }
 function bajarParedAspira(cx,cz,radio,paso,tope){
  // En la pared el hoyo es más alto alrededor. Se come esa arena del lado, no solo el piso.
@@ -6773,7 +6763,6 @@ function animar(){
   if(teclas['arrowright'])lad+=1;
  }
  let largo=Math.hypot(adel,lad);
- if(largo>.12)abrirPasoAspira();
  if(largo>.12){
   adel/=Math.max(1,largo);lad/=Math.max(1,largo);
   let v=.19*velocidad*k;

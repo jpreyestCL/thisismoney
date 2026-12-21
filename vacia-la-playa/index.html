@@ -6307,7 +6307,64 @@ window.__darAspira=function(){
 window.__empezarChupar=function(){aspiraApretado=true;return empezarChupar();};
 window.__pararChupar=pararChupar;
 window.__ponerEnergiaAspira=function(e,r){aspiraEnergia=e;aspiraRecarga=r||0;};
+function cavasDePlayaAvanzada(){
+ // Un tramo ya aspirado cerca del inicio, para que se note el avance.
+ let largo=2586,ancho=1738,centroZ=-10+ancho/2,zSur=centroZ-ancho/2;
+ let cavas={};
+ for(let z=2;z<=36;z+=0.5){
+  for(let x=-18;x<=18;x+=0.5){
+   let ix=Math.floor((x+largo/2)/24),iz=Math.floor((z-zSur)/24);
+   let k=ix+','+iz;
+   let lx=Math.floor((x+largo/2)/0.5)-ix*48;
+   let lz=Math.floor((z-zSur)/0.5)-iz*48;
+   if(lx<0||lz<0||lx>=48||lz>=48)continue;
+   if(!cavas[k])cavas[k]=[];
+   cavas[k].push(lz*48+lx,6.4);
+  }
+ }
+ return cavas;
+}
+function partidaLaserenaAvanzada(){
+ let puestos=[];
+ for(let fila=0;fila<3;fila++)for(let i=0;i<7;i++)puestos.push({x:16+i*4.8,z:-46+fila*8.5,tipo:'retro'});
+ return {
+  clave:'mundo_chile_laserena',
+  sacados:8000000,enMano:0,enBalde:0,enHorno:0,enCinta:0,
+  vidrio:250000,plata:12000000,restoVidrio:0,
+  conchas:[4,2,1,0,0],
+  // balde, pala, guantes, horno, rapido, puesto, botas, lupa, aspiradora, palaMetal, maquina, retro, cargador, topadora, traje, barreta, robot
+  mejoras:[20,20,12,20,20,0,12,10,20,20,0,20,0,0,0,0,0],
+  x:0,z:8,yaw:0,pitch:-.18,horaDia:.36,numeroDia:4,
+  hoyos:'',hoyosFinos:[],cavas:cavasDePlayaAvanzada(),
+  maquinas:puestos.slice(0,20),
+  baldeSigue:true,baldeX:11,baldeZ:7,
+  aspiraEnergia:100,aspiraRecarga:0,
+  playaAvisada:false,granosReales:true,tiempoJuego:18000,tiempoFinal:null,ultimo:null
+ };
+}
+function cargarPlayaDelEnlace(){
+ let pedida='';
+ try{pedida=new URLSearchParams(location.search).get('playa')||'';}catch(e){}
+ if(pedida!=='laserena-avanzada')return;
+ let libro=leerLibro();
+ let ya=libro.mundos&&libro.mundos.mundo_chile_laserena;
+ if(!(ya&&(+ya.sacados||0)>0)){
+  let partida=partidaLaserenaAvanzada();
+  libro.mundos=libro.mundos||{};
+  libro.mundos.extrema=libro.mundos.extrema||{clave:'extrema',sacados:10000000,playaAvisada:true,granosReales:true};
+  libro.mundos.mundo_chile_laserena=partida;
+  libro.actual='mundo_chile_laserena';
+  libro.plata=partida.plata;libro.vidrio=partida.vidrio;libro.conchas=partida.conchas.slice();
+  libro.mejoras=null;libro.materialesPropios=true;libro.herramientasPropias=true;
+  try{
+   localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));
+   localStorage.setItem('vacia_playa',JSON.stringify(partida));
+  }catch(e){}
+ }
+ try{history.replaceState(null,'',location.pathname);}catch(e){}
+}
 recalcular();actualizar();
+cargarPlayaDelEnlace();
 try{let m=localStorage.getItem('vacia_modo');if(m==='pc'||m==='celular')elegirModo(m);}catch(e){}
 pintarPlayas();animar();
 addEventListener('beforeunload',guardarPartida);

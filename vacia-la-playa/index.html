@@ -3917,8 +3917,8 @@ function sacarArenaAspira(cx,cz,granos){
   let g=Math.max(1,granos||1);
   // La manguera baja la arena donde chupa, como en las otras playas. No deja un circulito.
   let nv=Math.max(1,nivelDe('aspiradora'));
-  // Cada nivel chupa más ancho y más hondo. Al 20 la arena baja mucho más que al empezar.
-  let radio=Math.min(4.8,.68+nv*.17);
+  // Cada nivel chupa más ancho y más hondo. Pasado el 20 la arena sigue bajando más.
+  let radio=Math.min(6.2,.68+nv*.17);
   let hondo=Math.min(fondoArena(),.14+nv*.13);
   let n=cavarHoyoFino(cx,cz,radio,hondo,Math.max(1.25,radio),fondoArena());
   let reales=anotarSacados(g);
@@ -6325,16 +6325,16 @@ function totalLaserena(){
  return nv&&nv.total?nv.total:7448000000000000;
 }
 function sacadosLaserenaAvanzada(){
- // Casi la mitad de los granitos ya no está: la arena se ve más baja en toda la playa.
- return Math.round(totalLaserena()*.45);
+ // La mayor parte de los granitos ya no está: la arena queda baja en toda la playa.
+ return Math.round(totalLaserena()*.72);
 }
 function cavasDePlayaAvanzada(){
- // Un tramo ya aspirado cerca del inicio, hasta el piso, para que se note el avance.
+ // Un tramo grande ya aspirado desde el inicio hasta el piso, para que se vea el avance.
  let largo=2586,ancho=1738,centroZ=-10+ancho/2,zSur=centroZ-ancho/2;
- let hondo=Math.max(.4,fondoArena()*(1-.45));
+ let hondo=Math.max(.4,fondoArena()*(1-.72));
  let cavas={};
- for(let z=2;z<=36;z+=0.5){
-  for(let x=-18;x<=18;x+=0.5){
+ for(let z=-2;z<=140;z+=0.5){
+  for(let x=-70;x<=70;x+=0.5){
    let ix=Math.floor((x+largo/2)/24),iz=Math.floor((z-zSur)/24);
    let k=ix+','+iz;
    let lx=Math.floor((x+largo/2)/0.5)-ix*48;
@@ -6365,7 +6365,8 @@ function partidaLaserenaAvanzada(){
   vidrio:800000,plata:48000000,restoVidrio:0,
   conchas:[4,2,1,0,0],
   // balde, pala, guantes, horno, rapido, puesto, botas, lupa, aspiradora, palaMetal, maquina, retro, cargador, topadora, traje, barreta, robot
-  mejoras:[20,20,20,20,20,0,20,20,20,20,20,20,20,20,0,0,8],
+  // La aspiradora va al 24: caben más de 859 millones. Los robots van al máximo de esta playa.
+  mejoras:[20,20,20,20,20,0,20,20,24,20,20,20,20,20,0,0,8],
   x:0,z:8,yaw:0,pitch:-.18,horaDia:.36,numeroDia:4,
   hoyos:'',hoyosFinos:[],cavas:cavasDePlayaAvanzada(),
   maquinas:maquinasLaserenaAvanzada(),
@@ -6381,7 +6382,7 @@ function cargarPlayaDelEnlace(){
  let libro=leerLibro();
  let ya=libro.mundos&&libro.mundos.mundo_chile_laserena;
  let partida=partidaLaserenaAvanzada();
- // El enlace anterior dejaba solo 8 millones. Si esa playa todavía va atrás, se reemplaza.
+ // Si esa playa todavía va atrás de esta partida, se reemplaza.
  // Si ya sacaste más que esta partida, se queda la tuya.
  if(!(ya&&(+ya.sacados||0)>=partida.sacados)){
   libro.mundos=libro.mundos||{};

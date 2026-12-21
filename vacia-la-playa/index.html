@@ -69,6 +69,13 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 #listaPaises button,#listaPlayasMundo button{width:100%;margin:6px 0;padding:14px 12px;border:none;border-radius:14px;background:rgba(255,255,255,.94);color:#0f172a;font-weight:bold;font-size:16px;text-align:left;cursor:pointer;touch-action:manipulation}
 #listaPlayasMundo button{background:linear-gradient(#fff7d6,#ffe29a);box-shadow:0 3px 0 #b45309}
 #listaPlayasMundo button small{display:block;font-weight:normal;color:#475569;margin-top:3px}
+#cajaCodigo{width:100%;max-width:520px;margin:14px auto 6px;padding:14px 12px;border-radius:18px;background:rgba(15,23,42,.55);color:#fff;text-align:center}
+#cajaCodigo b{display:block;font-size:18px;margin-bottom:6px}
+#cajaCodigo small{display:block;font-weight:normal;line-height:1.4;margin-bottom:8px}
+#codigoVista{display:none;margin:8px 0;padding:10px;border-radius:12px;background:#0f172a;font-size:26px;letter-spacing:2px;user-select:text;-webkit-user-select:text}
+#codigoEntrada{width:100%;margin:8px 0;padding:12px;border:none;border-radius:12px;font-size:18px;font-weight:bold;text-align:center;user-select:text;-webkit-user-select:text}
+#cajaCodigo button{width:100%;margin:6px 0 0;padding:12px;border:none;border-radius:14px;background:#f59e0b;color:#1f2937;font-weight:bold;font-size:16px}
+#btnAbrirCodigo{background:#38bdf8!important;color:#082f49!important}
 #volverDestino,#cerrarMapa{margin-top:8px;padding:12px 18px;border:none;border-radius:18px;background:#7f1d1d;color:#fff;font-weight:bold}
 #barraAspira{display:none;height:12px;border-radius:8px;margin-top:6px;background:#1e293b;overflow:hidden}
 #rellenoAspira{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#facc15);transition:width .08s linear}
@@ -85,6 +92,14 @@ body.pc #accion{width:auto;height:auto;border-radius:16px;padding:12px 16px;font
 </div>
 <div id="eligePlaya">
 <button class="nivel" id="btnContinuar" style="display:none;background:linear-gradient(90deg,#0f766e,#115e59)" onclick="continuarPartida()">▶️ CONTINUAR<small>Retoma la playa, la plata, las herramientas y las conchas guardadas</small></button>
+<div id="cajaCodigo">
+<b>🔐 Código de seguridad</b>
+<small>Muéstralo en esta playa. En otra cuenta, escríbelo y apareces aquí con todo guardado.</small>
+<div id="codigoVista"></div>
+<button type="button" id="btnMostrarCodigo" onclick="mostrarCodigoSeguridad()">MOSTRAR CÓDIGO</button>
+<input id="codigoEntrada" maxlength="20" placeholder="Escribe el código de seguridad" autocomplete="off" spellcheck="false">
+<button type="button" id="btnAbrirCodigo" onclick="abrirConCodigo()">ABRIR CON EL CÓDIGO</button>
+</div>
 <p id="avisoPlayas" style="display:none">Termina la playa que empezaste para elegir otro tamaño.</p>
 <div id="listaMundos"></div>
 <button class="nivel" id="nivelChica" onclick="empezar('chica')">🏖️ PLAYA CHICA<small>100.000 granitos • Cada grano vale $1 • Mejoras hasta NIVEL 5<br>🐚 Conchas bajo la arena</small></button>
@@ -2624,7 +2639,116 @@ function guardarPartida(){
   libro.mejoras=null;
   localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));
   localStorage.setItem('vacia_playa',JSON.stringify(datosPartida()));
+  subirCodigoSiHay();
  }catch(e){msg('No se pudo guardar. El navegador no tiene más espacio.');}
+}
+const PLAYA_API=(location.protocol==='file:'||location.hostname!=='tim.strivexlatam.com')?'https://tim.strivexlatam.com/api/playa':'/api/playa';
+let codigoSubida=0,codigoSubiendo=false;
+function codigoLocal(){
+ try{return String(localStorage.getItem('vacia_codigo')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}catch(e){return '';}
+}
+function guardarCodigoLocal(code){
+ try{localStorage.setItem('vacia_codigo',code);}catch(e){}
+}
+function libroParaCodigo(){
+ let libro=leerLibro();
+ if(playaClave){
+  libro.actual=playaClave;
+  libro.plata=plata;libro.vidrio=vidrio;
+  libro.conchas=conchasGuardadas.slice();
+  libro.mundos=libro.mundos||{};
+  libro.mundos[playaClave]=datosPartida();
+ }
+ return libro;
+}
+function libroTienePlaya(libro){
+ return !!(libro&&libro.mundos&&Object.keys(libro.mundos).some(k=>libro.mundos[k]));
+}
+function pintarCodigoVista(code){
+ let vista=document.getElementById('codigoVista');
+ if(!vista)return;
+ if(!code){vista.style.display='none';vista.textContent='';return;}
+ vista.style.display='block';
+ vista.textContent=code.slice(0,5)+'-'+code.slice(5);
+}
+async function pedirPlaya(body){
+ let r=await fetch(PLAYA_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ let d={};
+ try{d=await r.json();}catch(e){}
+ if(!r.ok)throw new Error(d.error||'No se pudo usar el código');
+ return d;
+}
+function subirCodigoSiHay(){
+ let code=codigoLocal();
+ if(!code||codigoSubiendo)return;
+ clearTimeout(codigoSubida);
+ codigoSubida=setTimeout(()=>{subirCodigoAhora(code);},2500);
+}
+async function subirCodigoAhora(code){
+ if(!code||codigoSubiendo)return;
+ let libro=libroParaCodigo();
+ if(!libroTienePlaya(libro))return;
+ codigoSubiendo=true;
+ try{await pedirPlaya({action:'save',code:code,save:libro});}
+ catch(e){}
+ codigoSubiendo=false;
+}
+async function mostrarCodigoSeguridad(){
+ let libro=libroParaCodigo();
+ if(!libroTienePlaya(libro)){msg('Primero entra a una playa. Después el código guarda todo.');return;}
+ let btn=document.getElementById('btnMostrarCodigo');
+ if(btn)btn.disabled=true;
+ try{
+  let d;
+  try{d=await pedirPlaya({action:'save',code:codigoLocal()||undefined,save:libro});}
+  catch(e){
+   if(!codigoLocal())throw e;
+   d=await pedirPlaya({action:'save',save:libro});
+  }
+  guardarCodigoLocal(d.code);
+  pintarCodigoVista(d.code);
+  msg('🔐 Código de seguridad: '+d.code.slice(0,5)+'-'+d.code.slice(5)+'. En otra cuenta, escríbelo y sigues con todo.');
+ }catch(e){msg(e.message||'No se pudo crear el código. Revisa internet.');}
+ if(btn)btn.disabled=false;
+}
+function aplicarLibroCodigo(libro,code){
+ libro.mundos=libro.mundos||{};
+ let clave=libro.actual&&libro.mundos[libro.actual]?libro.actual:null;
+ if(!clave){
+  let claves=Object.keys(libro.mundos);
+  clave=claves.length?claves[0]:null;
+ }
+ if(!clave)throw new Error('Ese código no trae una playa');
+ libro.actual=clave;
+ localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));
+ localStorage.setItem('vacia_playa',JSON.stringify(libro.mundos[clave]));
+ guardarCodigoLocal(code);
+ try{sessionStorage.setItem('vacia_abrir_codigo','1');}catch(e){}
+}
+async function abrirConCodigo(){
+ let input=document.getElementById('codigoEntrada');
+ let code=String(input&&input.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(code.length<8){msg('Escribe el código de seguridad completo.');return;}
+ let local=leerLibro();
+ if(libroTienePlaya(local)&&!confirm('Esta cuenta ya tiene una playa. ¿Cambiarla por la del código, con todo guardado?'))return;
+ let btn=document.getElementById('btnAbrirCodigo');
+ if(btn)btn.disabled=true;
+ try{
+  let d=await pedirPlaya({action:'load',code:code});
+  if(!d.save||!libroTienePlaya(d.save))throw new Error('Ese código no trae una playa');
+  aplicarLibroCodigo(d.save,d.code||code);
+  location.reload();
+ }catch(e){
+  msg(e.message||'No se pudo abrir ese código.');
+  if(btn)btn.disabled=false;
+ }
+}
+function abrirPlayaDelCodigo(){
+ let abrir=false;
+ try{abrir=sessionStorage.getItem('vacia_abrir_codigo')==='1';sessionStorage.removeItem('vacia_abrir_codigo');}catch(e){}
+ if(!abrir)return;
+ if(!modoJuego){mostrarModos();return;}
+ continuarPartida();
 }
 function cargarPartida(){
  let libro=leerLibro();
@@ -2762,6 +2886,7 @@ function abrirMenuPlayas(){
  elMenu.style.display='block';
  pintarMira();
  pintarPlayas();
+ pintarCodigoVista(codigoLocal());
 }
 function continuarPartida(){
  if(!modoJuego){mostrarModos();return;}
@@ -5688,6 +5813,8 @@ function elegirModo(m){
  document.getElementById('eligeModo').style.display='none';
  document.getElementById('eligePlaya').style.display='block';
  pintarPlayas();
+ pintarCodigoVista(codigoLocal());
+ abrirPlayaDelCodigo();
 }
 function mostrarModos(){
  document.getElementById('eligeModo').style.display='block';
@@ -6501,9 +6628,11 @@ function cargarPlayaDelEnlace(){
 recalcular();actualizar();
 cargarPlayaDelEnlace();
 try{let m=localStorage.getItem('vacia_modo');if(m==='pc'||m==='celular')elegirModo(m);}catch(e){}
-pintarPlayas();animar();
-addEventListener('beforeunload',guardarPartida);
-document.addEventListener('visibilitychange',()=>{sumarTiempoJuego();if(document.hidden)guardarPartida();});
+pintarPlayas();
+pintarCodigoVista(codigoLocal());
+animar();
+addEventListener('beforeunload',()=>{guardarPartida();let code=codigoLocal();if(code)subirCodigoAhora(code);});
+document.addEventListener('visibilitychange',()=>{sumarTiempoJuego();if(document.hidden){guardarPartida();let code=codigoLocal();if(code)subirCodigoAhora(code);}});
 </script>
 </body>
 </html>

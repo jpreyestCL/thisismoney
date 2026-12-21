@@ -64,3 +64,11 @@ jobs:
             'https://tim.strivexlatam.com/api/saves?name=Prueba')
           echo "partidas en la nube -> HTTP $save_code"
           test "$save_code" = "200"
+          playa_code=$(curl -s -o /tmp/playa-codigo.json -w '%{http_code}' \
+            --resolve tim.strivexlatam.com:443:127.0.0.1 \
+            -H 'content-type: application/json' \
+            -d '{"action":"load","code":"NOEXISTE12"}' \
+            https://tim.strivexlatam.com/api/playa)
+          echo "código de la playa -> HTTP $playa_code"
+          test "$playa_code" = "404"
+          grep -q 'No hay una playa con ese código' /tmp/playa-codigo.json

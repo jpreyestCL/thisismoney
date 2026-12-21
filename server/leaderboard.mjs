@@ -269,6 +269,69 @@ async function saveLoad(req, res, body) {
   }
   return json(res, 200, { ok: true, name: row.display_name, save: row.save });
 }
+const PLAYA_MAX_BYTES = 4_000_000;
+const PLAYA_ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function normalizarCodigoPlaya(raw) {
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length < 8 || code.length > 16) return null;
+  return code;
+}
+function hashCodigoPlaya(code) {
+  return crypto.createHash('sha256').update('playa:' + code).digest('hex');
+}
+function nuevoCodigoPlaya() {
+  const bytes = crypto.randomBytes(10);
+  let code = '';
+  for (const b of bytes) code += PLAYA_ALFABETO[b % PLAYA_ALFABETO.length];
+  return code;
+}
+function validPlayaSave(save) {
+  if (!save || typeof save !== 'object' || Array.isArray(save)) return null;
+  if (!save.mundos || typeof save.mundos !== 'object' || Array.isArray(save.mundos)) return null;
+  const raw = JSON.stringify(save);
+  if (raw.length > PLAYA_MAX_BYTES) return null;
+  return raw;
+}
+async function playaSave(req, res, body) {
+  const raw = validPlayaSave(body.save);
+  if (!raw) return json(res, 400, { error: 'La playa no se pudo guardar (está vacía o es muy grande)' });
+  let code = normalizarCodigoPlaya(body.code);
+  if (body.code && !code) return json(res, 400, { error: 'Ese código de seguridad no es válido' });
+  if (code) {
+    const hash = hashCodigoPlaya(code);
+    const existing = await pool.query('select code_hash from playa_saves where code_hash = $1', [hash]);
+    if (!existing.rowCount) return json(res, 404, { error: 'No hay una playa con ese código' });
+    await pool.query('update playa_saves set save = $2::jsonb, updated_at = now() where code_hash = $1', [hash, raw]);
+    return json(res, 200, { ok: true, code });
+  }
+  for (let intento = 0; intento < 6; intento++) {
+    code = nuevoCodigoPlaya();
+    const hash = hashCodigoPlaya(code);
+    try {
+      await pool.query('insert into playa_saves (code_hash, save) values ($1, $2::jsonb)', [hash, raw]);
+      return json(res, 200, { ok: true, code, created: true });
+    } catch (e) {
+      if (e && e.code === '23505') continue;
+      throw e;
+    }
+  }
+  return json(res, 500, { error: 'No se pudo crear el código. Prueba de nuevo.' });
+}
+async function playaLoad(req, res, body) {
+  const code = normalizarCodigoPlaya(body.code);
+  if (!code) return json(res, 400, { error: 'Escribe el código de seguridad' });
+  const row = await pool.query('select save from playa_saves where code_hash = $1', [hashCodigoPlaya(code)]);
+  if (!row.rowCount) return json(res, 404, { error: 'No hay una playa con ese código' });
+  return json(res, 200, { ok: true, code, save: row.rows[0].save });
+}
+async function handlePlaya(req, res) {
+  if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
+  if (saveRateLimited(req)) return json(res, 429, { error: 'Demasiados intentos. Espera un momento.' });
+  const body = await readBody(req, PLAYA_MAX_BYTES + 4096);
+  if (body.action === 'load') return await playaLoad(req, res, body);
+  return await playaSave(req, res, body);
+}
+
 async function handleSaves(req, res, url) {
   if (req.method === 'GET') return await saveAvailable(req, res, url);
   if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
@@ -290,6 +353,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 405, { error: 'Método no permitido' });
     }
     if (url.pathname === '/saves') return await handleSaves(req, res, url);
+    if (url.pathname === '/playa') return await handlePlaya(req, res);
     if (url.pathname !== '/leaderboard') return json(res, 404, { error: 'No encontrado' });
     if (req.method === 'GET') return await list(req, res, url);
     if (req.method === 'POST') return await submit(req, res);

@@ -77,3 +77,15 @@ create table if not exists cloud_saves (
 
 revoke all on cloud_saves from public;
 grant select, insert, update on cloud_saves to timleaderboard;
+
+-- VACÍA LA PLAYA: un código de seguridad abre la misma playa en otra cuenta, con todo guardado.
+create table if not exists playa_saves (
+  code_hash text primary key,
+  save jsonb not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (char_length(code_hash) = 64)
+);
+
+revoke all on playa_saves from public;
+grant select, insert, update on playa_saves to timleaderboard;

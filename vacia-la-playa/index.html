@@ -485,7 +485,7 @@ function baldeSirve(){return tieneBalde&&palaLista()&&!aspiraLista();}
 function cercaDelBalde(){return !!(balde&&Math.hypot(jugador.position.x-posBalde.x,jugador.position.z-posBalde.z)<4.2);}
 function enArenaDePlaya(){
  let p=jugador.position;
- if(Math.hypot(p.x-posHorno.x,p.z-posHorno.z)<5.4)return false;
+ if(Math.hypot(p.x-posHorno.x,p.z-posHorno.z)<alcanceHorno())return false;
  return p.z>LIMITE_Z-1&&p.z<ROCAS_Z+nivel.ancho;
 }
 function pintarBotonBalde(){
@@ -919,7 +919,7 @@ function actualizarCielo(dt){
 
 const M={};
 let mundo=null,espumaDatos=[],palmas=[],sombrillas=[],faroles=[],postesFarol=[],aguaUniforms=null;
-let balde,arenaBalde,castilloArena,horno,llamas=[],fuegoLuz=null,boca=null,botellas=[];
+let balde,arenaBalde,castilloArena,horno,llamas=[],fuegoLuz=null,boca=null,botellas=[],mesaBotellas=null;
 let rocasMeshes=[],espumaMesh=null,monticuloMesh=null,pastoMesh=null,estrellaMallas=[];
 let apoyos=[],rocaLista=[],rocaTodas=[],pastoLista=[],estrellaLista=[];
 let recorteX=1e9,recorteZ=1e9;
@@ -1177,7 +1177,7 @@ function botarMundo(){
   }
  });
  scene.remove(mundo);
- mundo=null;parcheArena=null;hoyosFinos=[];fuegoLuz=null;boca=null;balde=null;horno=null;arenaBalde=null;castilloArena=null;
+ mundo=null;parcheArena=null;hoyosFinos=[];fuegoLuz=null;boca=null;balde=null;horno=null;arenaBalde=null;castilloArena=null;mesaBotellas=null;
  palmaTronco=palmaHojas=palmaCocos=null;espumaMesh=null;monticuloMesh=null;pastoMesh=null;
  puntosDestellos=null;destelloPos=null;destelloCol=null;
  rocasMeshes=[];estrellaMallas=[];meshCapa=[];meshRayas=[];meshBisagra=[];
@@ -1855,6 +1855,24 @@ function actualizarVisuales(){
  matPiel.color.set(nivelDe('guantes')>0?0xfbbf24:0xf2b183);
  if(balde){balde.visible=tieneBalde;balde.scale.setScalar(.48+Math.min(nivelDe('balde'),20)*.035);}
  if(horno)horno.scale.setScalar(.85+Math.min(nivelDe('horno'),20)*.11);
+ acomodarMesaBotellas();
+}
+function escalaHorno(){return horno&&horno.scale.x?horno.scale.x:1;}
+function radioChoqueHorno(){return 2.7*escalaHorno();}
+function alcanceHorno(){return Math.max(5.4,radioChoqueHorno()+CUERPO+2.2);}
+function sitioMesaBotellas(){
+ // La mesa se corre hacia atrás cuando el horno crece, para que quede un paso hasta la boca.
+ let z=posHorno.z+Math.max(6.5,radioChoqueHorno()+CUERPO+1.25+1.5);
+ return {x:posHorno.x,z:z};
+}
+function acomodarMesaBotellas(){
+ if(!mesaBotellas||enCiudad)return;
+ let s=sitioMesaBotellas();
+ mesaBotellas.position.x=s.x;
+ mesaBotellas.position.z=s.z;
+ for(let i=0;i<apoyos.length;i++){
+  if(apoyos[i].obj===mesaBotellas){apoyos[i].x=s.x;apoyos[i].z=s.z;break;}
+ }
 }
 
 function ponerSitioHorno(){
@@ -2266,6 +2284,7 @@ function construirPlaya(){
  horno.position.copy(posHorno);mundo.add(horno);apoyar(horno,0);
  construirPuente();
  let mesaGrupo=new THREE.Group();
+ mesaBotellas=mesaGrupo;
  mesaGrupo.position.set(20,0,13.5);
  let mesa=new THREE.Mesh(new THREE.BoxGeometry(4.6,.28,2.2),
   new THREE.MeshStandardMaterial({map:texMadera,bumpMap:texMadera,bumpScale:.05,roughness:.8}));
@@ -2282,7 +2301,7 @@ function construirPlaya(){
   let tapa=new THREE.Mesh(M.geoBotella[3],M.matTapa);tapa.position.y=1.76;b.add(tapa);
   b.position.set(18.2+i*.72-20,1.1,0);b.visible=false;mesaGrupo.add(b);botellas.push(b);
  }
- mundo.add(mesaGrupo);apoyar(mesaGrupo,0);
+ mundo.add(mesaGrupo);apoyar(mesaGrupo,0);acomodarMesaBotellas();
  scene.add(mundo);
 
  const N=Math.max(1,nivel.conchas||6);
@@ -4516,7 +4535,7 @@ const CUERPO=.4;
 function pegaEn(x,z,cx,cz,radio){return Math.hypot(x-cx,z-cz)<radio+CUERPO;}
 function sacarDelHorno(){
  if(!horno||!jugador)return;
- let r=2.7*(horno.scale.x||1)+CUERPO+.08;
+ let r=radioChoqueHorno()+CUERPO+.08;
  let dx=jugador.position.x-posHorno.x,dz=jugador.position.z-posHorno.z,d=Math.hypot(dx,dz);
  if(d>=r)return;
  if(d<.05){dx=1;dz=0;d=1;}
@@ -4531,9 +4550,9 @@ function sacarDelHorno(){
 }
 function chocaCosa(x,z){
  if(enCiudad&&(sobreNave||enAguaNave))return !dentroCascoNave(x,z);
- if(horno&&pegaEn(x,z,posHorno.x,posHorno.z,2.7*(horno.scale.x||1)))return true;
+ if(horno&&pegaEn(x,z,posHorno.x,posHorno.z,radioChoqueHorno()))return true;
  if(balde&&balde.visible&&pegaEn(x,z,balde.position.x,balde.position.z,.78))return true;
- if(!enCiudad&&pegaEn(x,z,20,13.5,1.25))return true;
+ if(!enCiudad&&mesaBotellas&&pegaEn(x,z,mesaBotellas.position.x,mesaBotellas.position.z,1.25))return true;
  for(let i=0;i<palmas.length;i++){
   let p=palmas[i];
   if(!p.muerto&&pegaEn(x,z,p.x,p.z,.46*p.esc))return true;
@@ -5180,7 +5199,7 @@ addEventListener('pointerup',e=>{if(e.pointerId===mirarId)mirarId=null;});
 addEventListener('pointercancel',e=>{if(e.pointerId===mirarId)mirarId=null;});
 function zonaActual(){
  let p=jugador.position;
- if(Math.hypot(p.x-posHorno.x,p.z-posHorno.z)<5.4)return 'horno';
+ if(Math.hypot(p.x-posHorno.x,p.z-posHorno.z)<alcanceHorno())return 'horno';
  if(baldeSirve()&&!baldeSigue&&cercaDelBalde())return 'balde';
  return 'playa';
 }
@@ -5257,7 +5276,7 @@ function dejarEnHorno(){
  enHorno+=echo;
  if(desdeBalde)enBalde-=echo;
  else{enMano-=echo;if(enMano<=0){granitoMano.visible=false;palaFP.getObjectByName('arenita').visible=false;}}
- lluviaArena(new THREE.Vector3(posHorno.x,0,posHorno.z+2.4));
+ lluviaArena(new THREE.Vector3(posHorno.x,0,posHorno.z+2.1*escalaHorno()));
  msg('🔥 ¡'+fmt(echo)+' granitos al horno DE UNA!');
  derretir();
  entregarUltimoAlHorno();
@@ -5298,7 +5317,7 @@ elAccion.addEventListener('click',()=>{
   enHorno+=echo;
   if(desdeBalde)enBalde-=echo;
   else{enMano-=echo;if(enMano<=0){granitoMano.visible=false;palaFP.getObjectByName('arenita').visible=false;}}
-  lluviaArena(new THREE.Vector3(posHorno.x,0,posHorno.z+2.4));
+  lluviaArena(new THREE.Vector3(posHorno.x,0,posHorno.z+2.1*escalaHorno()));
   msg('🔥 ¡'+fmt(echo)+' granitos al horno DE UNA!');
   derretir();
   entregarUltimoAlHorno();

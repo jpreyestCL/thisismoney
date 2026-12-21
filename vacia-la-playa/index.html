@@ -1862,9 +1862,12 @@ function construirPlaya(){
  // La arena de arriba usa el UV del plano. En las paredes del hoyo ese UV se estira:
  // ahí el grano se proyecta desde el mundo para que se vea arena y no rayas.
  matSuelo.customProgramCacheKey=function(){return 'arena-hoyo-tierra';};
+ matSuelo.userData.shaderArena=null;
  matSuelo.onBeforeCompile=function(shader){
   shader.uniforms.uArenaEsc={value:new THREE.Vector2(1/8,1/8.6)};
   shader.uniforms.uTierra={value:texTierra};
+  shader.uniforms.uParche={value:new THREE.Vector3(0,0,0)};
+  matSuelo.userData.shaderArena=shader;
   shader.vertexShader=shader.vertexShader
    .replace('#include <uv_pars_vertex>','#include <uv_pars_vertex>\nvarying float vOrilla;\nvarying float vTierra;\nvarying vec3 vArenaPos;')
    .replace('#include <uv_vertex>','#include <uv_vertex>\nvOrilla=uv.y;')
@@ -1876,6 +1879,7 @@ function construirPlaya(){
     varying vec3 vArenaPos;
     uniform vec2 uArenaEsc;
     uniform sampler2D uTierra;
+    uniform vec3 uParche;
     vec3 caraArena(){return normalize(cross(dFdx(vArenaPos),dFdy(vArenaPos)));}
     float paredArena(){return smoothstep(0.16,0.46,1.0-abs(caraArena().y));}
     vec2 uvParedArena(){
@@ -1892,6 +1896,8 @@ function construirPlaya(){
      float esc=det==0.0?0.0:lado*inversesqrt(det);
      return normalize(T*(mapa.x*esc)+B*(mapa.y*esc)+n*mapa.z);
     }`)
+   .replace('void main() {',`void main() {
+    if(uParche.z>0.0&&abs(vArenaPos.x-uParche.x)<uParche.z&&abs(vArenaPos.z-uParche.y)<uParche.z)discard;`)
    .replace('#include <map_fragment>',`#ifdef USE_MAP
     float paredMapa=paredArena();
     vec2 uvArena=vec2(vArenaPos.x/8.0,vArenaPos.z/8.6);
@@ -3038,13 +3044,27 @@ function armarParcheArena(mat){
  geo.setAttribute('color',new THREE.BufferAttribute(colores,3));
  let fino=mat.clone();
  fino.map=mat.map.clone();fino.normalMap=mat.normalMap.clone();fino.roughnessMap=mat.roughnessMap.clone();
- fino.onBeforeCompile=mat.onBeforeCompile;
- fino.customProgramCacheKey=mat.customProgramCacheKey;
+ fino.userData.esParcheArena=true;
+ fino.onBeforeCompile=function(shader){
+  let shaderBase=mat.userData.shaderArena;
+  mat.onBeforeCompile(shader);
+  mat.userData.shaderArena=shaderBase;
+  shader.uniforms.uParche.value.set(0,0,0);
+ };
+ fino.customProgramCacheKey=function(){return 'arena-parche-fino';};
+ fino.polygonOffset=true;
+ fino.polygonOffsetFactor=-2;
+ fino.polygonOffsetUnits=-2;
  fino.map.needsUpdate=fino.normalMap.needsUpdate=fino.roughnessMap.needsUpdate=true;
  parcheArena=new THREE.Mesh(geo,fino);
  parcheArena.rotation.x=-Math.PI/2;
  parcheArena.receiveShadow=true;
- parcheArena.position.set(jugador?jugador.position.x:0,.012,jugador?jugador.position.z:4);
+ parcheArena.renderOrder=1;
+ parcheArena.position.set(jugador?jugador.position.x:0,.02,jugador?jugador.position.z:4);
+ mat.polygonOffset=true;
+ mat.polygonOffsetFactor=1;
+ mat.polygonOffsetUnits=1;
+ seguirHuecoParche();
  mundo.add(parcheArena);
  pintarParcheArena();
 }
@@ -3084,6 +3104,13 @@ function pintarParcheArena(){
  parcheArena.geometry.computeVertexNormals();
  parcheSucio=false;
 }
+function seguirHuecoParche(){
+ if(!parcheArena||!arenaMesh||!arenaMesh.material||!arenaMesh.material.userData.shaderArena)return;
+ // La malla grande se abre bajo el parche: si las dos se dibujan juntas, pelean y la arena parpadea.
+ arenaMesh.material.userData.shaderArena.uniforms.uParche.value.set(
+  parcheArena.position.x,parcheArena.position.z,PARCHE_LADO/2-.45
+ );
+}
 function actualizarParcheArena(){
  if(!parcheArena||!jugador)return;
  let dx=jugador.position.x-parcheArena.position.x;
@@ -3094,6 +3121,7 @@ function actualizarParcheArena(){
   parcheSucio=true;
  }
  if(parcheSucio)pintarParcheArena();
+ seguirHuecoParche();
 }
 function cavarHoyoFino(cx,cz,radio,hondo){
  if(!arenaMesh||!(hondo>0))return 0;

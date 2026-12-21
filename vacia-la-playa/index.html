@@ -6392,37 +6392,83 @@ function partidaLaserenaAvanzada(){
   playaAvisada:false,granosReales:true,tiempoJuego:18000,tiempoFinal:null,ultimo:null
  };
 }
+function mapaCavaGuardada(tile){
+ let a=new Float32Array(CAVA_N*CAVA_N);
+ if(typeof tile==='number'&&tile>0){a.fill(tile);return a;}
+ if(!Array.isArray(tile))return a;
+ for(let i=0;i+1<tile.length;i+=2){
+  let idx=+tile[i],p=+tile[i+1];
+  if(idx>=0&&idx<a.length&&p>a[idx])a[idx]=p;
+ }
+ return a;
+}
+function juntarCavas(base,extra){
+ let out={},claves={};
+ Object.keys(base||{}).forEach(k=>{claves[k]=1;});
+ Object.keys(extra||{}).forEach(k=>{claves[k]=1;});
+ Object.keys(claves).forEach(k=>{
+  let a=mapaCavaGuardada(base&&base[k]),b=mapaCavaGuardada(extra&&extra[k]);
+  let trozos=[],llenas=0,min=99,max=0;
+  for(let i=0;i<a.length;i++){
+   let p=Math.max(a[i],b[i]);
+   if(p>.02){trozos.push(i,+p.toFixed(2));llenas++;if(p<min)min=p;if(p>max)max=p;}
+  }
+  if(!trozos.length)return;
+  out[k]=(llenas===a.length&&max-min<.08)?+max.toFixed(2):trozos;
+ });
+ return out;
+}
+function subirLaserenaGuardada(ya){
+ let prep=partidaLaserenaAvanzada();
+ if(!ya)return prep;
+ let out={};
+ for(let k in ya)out[k]=ya[k];
+ out.clave='mundo_chile_laserena';
+ // Nunca baja lo que ya llevabas: granitos, plata, mejoras ni hoyos.
+ out.sacados=Math.max(+ya.sacados||0,prep.sacados);
+ out.plata=Math.max(+ya.plata||0,prep.plata);
+ out.vidrio=Math.max(+ya.vidrio||0,prep.vidrio);
+ out.mejoras=Array.isArray(ya.mejoras)?ya.mejoras.slice():prep.mejoras.slice();
+ while(out.mejoras.length<prep.mejoras.length)out.mejoras.push(0);
+ for(let i=0;i<prep.mejoras.length;i++)out.mejoras[i]=Math.max(+out.mejoras[i]||0,+prep.mejoras[i]||0);
+ if(Array.isArray(ya.conchas)&&ya.conchas.length===5){
+  out.conchas=ya.conchas.map((n,i)=>Math.max(+n||0,+prep.conchas[i]||0));
+ }else out.conchas=prep.conchas.slice();
+ out.cavas=juntarCavas(ya.cavas,prep.cavas);
+ if(!Array.isArray(ya.maquinas)||ya.maquinas.length<prep.maquinas.length)out.maquinas=prep.maquinas;
+ out.granosReales=true;
+ return out;
+}
+function guardarLaserenaSubida(libro,partida,ponerActual){
+ libro.mundos=libro.mundos||{};
+ libro.mundos.extrema=libro.mundos.extrema||{clave:'extrema',sacados:10000000,playaAvisada:true,granosReales:true};
+ libro.mundos.mundo_chile_laserena=partida;
+ if(ponerActual){
+  libro.actual='mundo_chile_laserena';
+  libro.plata=Math.max(+libro.plata||0,+partida.plata||0);
+  libro.vidrio=Math.max(+libro.vidrio||0,+partida.vidrio||0);
+  if(!Array.isArray(libro.conchas)||libro.conchas.length!==5)libro.conchas=partida.conchas.slice();
+  else libro.conchas=libro.conchas.map((n,i)=>Math.max(+n||0,+partida.conchas[i]||0));
+ }
+ libro.mejoras=null;libro.materialesPropios=true;libro.herramientasPropias=true;
+ try{
+  localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));
+  if(ponerActual||libro.actual==='mundo_chile_laserena')localStorage.setItem('vacia_playa',JSON.stringify(partida));
+ }catch(e){}
+}
 function cargarPlayaDelEnlace(){
  let pedida='';
  try{pedida=new URLSearchParams(location.search).get('playa')||'';}catch(e){}
- if(pedida!=='laserena-avanzada')return;
  let libro=leerLibro();
  let ya=libro.mundos&&libro.mundos.mundo_chile_laserena;
- let partida=partidaLaserenaAvanzada();
- // Si esa playa todavía va atrás de esta partida, se reemplaza.
- // Si ya sacaste más, se queda tu avance, pero la aspiradora sube al nivel 50.
- let atras=!(ya&&(+ya.sacados||0)>=partida.sacados);
- let aspiraBaja=ya&&ya.mejoras&&(+ya.mejoras[8]||0)<50;
- if(atras||aspiraBaja){
-  libro.mundos=libro.mundos||{};
-  libro.mundos.extrema=libro.mundos.extrema||{clave:'extrema',sacados:10000000,playaAvisada:true,granosReales:true};
-  if(atras){
-   libro.mundos.mundo_chile_laserena=partida;
-   libro.plata=partida.plata;libro.vidrio=partida.vidrio;libro.conchas=partida.conchas.slice();
-  }else{
-   ya.mejoras=ya.mejoras.slice();
-   ya.mejoras[8]=50;
-   libro.mundos.mundo_chile_laserena=ya;
-   partida=ya;
-  }
-  libro.actual='mundo_chile_laserena';
-  libro.mejoras=null;libro.materialesPropios=true;libro.herramientasPropias=true;
-  try{
-   localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));
-   localStorage.setItem('vacia_playa',JSON.stringify(partida));
-  }catch(e){}
+ // El enlace arma la partida. Si ya hay una La Serena guardada, también se sube
+ // al abrir el juego normal, sin quitar granitos, plata, mejoras ni hoyos.
+ if(pedida!=='laserena-avanzada'&&!ya)return;
+ let partida=subirLaserenaGuardada(ya);
+ guardarLaserenaSubida(libro,partida,pedida==='laserena-avanzada');
+ if(pedida==='laserena-avanzada'){
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
  }
- try{history.replaceState(null,'',location.pathname);}catch(e){}
 }
 recalcular();actualizar();
 cargarPlayaDelEnlace();

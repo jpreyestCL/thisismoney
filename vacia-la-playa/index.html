@@ -219,14 +219,23 @@ function alcancePlayaEntera(){
  let largo=nivel&&nivel.largo||arenaL||128,ancho=nivel&&nivel.ancho||arenaA||86;
  return Math.hypot(largo,ancho)+220;
 }
+function alcancePropsMundo(){
+ // La arena se ve hasta el otro extremo. Palmeras, rocas y pasto lejanos no hace falta dibujarlos todos.
+ return 280;
+}
+function radioCieloPlaya(){
+ if(playaClave&&esPlayaMundo(playaClave))return Math.max(900,alcancePlayaEntera());
+ return 420;
+}
 function ajustarVistaPlaya(){
  let alcance=Math.max(nivel&&nivel.largo||128,nivel&&nivel.ancho||86);
  let grande=playaClave&&esPlayaMundo(playaClave);
- // La playa del mundo se ve entera: la cámara llega al otro extremo y la niebla solo suaviza el borde.
+ // El cielo medía 420 y tapaba la arena lejana: parecía que la playa se cortaba.
+ if(cielo)cielo.scale.setScalar(radioCieloPlaya()/420);
  camera.near=grande?.28:.1;
- camera.far=grande?Math.max(1200,alcancePlayaEntera()):Math.max(700,alcance*1.7+500);
+ camera.far=grande?radioCieloPlaya()+260:Math.max(700,alcance*1.7+500);
  camera.updateProjectionMatrix();
- if(scene.fog)scene.fog.density=grande?0.00032:0.0038*Math.min(1,240/alcance);
+ if(scene.fog)scene.fog.density=grande?0.00028:0.0038*Math.min(1,240/alcance);
  if(renderer){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,grande?1:2));
   renderer.setSize(innerWidth,innerHeight);
@@ -862,7 +871,8 @@ function actualizarCielo(dt){
  let anguloSol=(horaDia-.25)/.5*Math.PI;
  _dirSol.set(Math.cos(anguloSol),Math.sin(anguloSol),-.55).normalize();
  cieloUniforms.dirSol.value.copy(_dirSol);
- sol.position.copy(_dirSol).multiplyScalar(380);sol.visible=_dirSol.y>-.06;
+ let lejosAstro=Math.max(380,radioCieloPlaya()*.78);
+ sol.position.copy(_dirSol).multiplyScalar(lejosAstro);sol.visible=_dirSol.y>-.06;
  let cerca=1-Math.min(1,Math.abs(Math.sin(anguloSol))*2.1);
  _mezcla.copy(_solDia).lerp(_solTarde,cerca);
  cieloUniforms.colorSol.value.copy(_mezcla);
@@ -876,16 +886,20 @@ function actualizarCielo(dt){
   aguaUniforms.colorCielo.value.copy(cieloUniforms.colorHorizonte.value);}
  let anguloLuna=((horaDia+.25)%1)/.5*Math.PI;
  _dirLuna.set(Math.cos(anguloLuna),Math.sin(anguloLuna),-.55).normalize();
- luna.position.copy(_dirLuna).multiplyScalar(375);luna.lookAt(0,0,0);luna.visible=_dirLuna.y>-.05;
+ luna.position.copy(_dirLuna).multiplyScalar(Math.max(375,radioCieloPlaya()*.76));luna.lookAt(0,0,0);luna.visible=_dirLuna.y>-.05;
  lunaLuz.position.set(jugador.position.x+_dirLuna.x*90,Math.max(10,_dirLuna.y*90),jugador.position.z+_dirLuna.z*90);
  lunaLuz.target.position.copy(jugador.position);
  oscuridadActual=THREE.MathUtils.clamp(1-(luzCielo.intensity-.17)/.72,0,1);
  lunaLuz.intensity=oscuridadActual*.58;
  // De noche la luna viene de lado y el relieve fuerte del grano se vuelve un ruido áspero.
  // Se baja solo de noche; de día la arena sigue igual.
- if(arenaMesh){
+ if(arenaMesh&&arenaMesh.material.normalMap){
   let relieve=1.35-oscuridadActual*.9;
   arenaMesh.material.normalScale.set(relieve,relieve);
+ }
+ if(parcheArena&&parcheArena.material.normalMap){
+  let relieve=1.35-oscuridadActual*.9;
+  parcheArena.material.normalScale.set(relieve,relieve);
  }
  estrellasMat.opacity=oscuridadActual;estrellas.rotation.y+=dt*.004;
  if(M.matAmpolleta){
@@ -1453,7 +1467,7 @@ function actualizarPalmas(t){
  for(let i=0;i<palmas.length;i++){
   const p=palmas[i];
   const sway=Math.sin(t*1.25+i)*.028;
-  if(p.muerto||(mundo&&lejosDelJugador(p.x,p.z,alcancePlayaEntera()))){
+  if(p.muerto||(mundo&&lejosDelJugador(p.x,p.z,alcancePropsMundo()))){
    if(!mundo){
     matrizEn(palmaTronco,i,p.x,-80,p.z,0,p.rot,0,0,0,0);
     matrizEn(palmaHojas,i,p.x,-80,p.z,0,p.rot,0,0,0,0);
@@ -1512,7 +1526,7 @@ function pintarSombrillas(){
  let usados=[0,0,0,0],n=0;
  for(let i=0;i<sombrillas.length;i++){
   let s=sombrillas[i];
-  let lejos=mundo&&lejosDelJugador(s.x,s.z,alcancePlayaEntera());
+  let lejos=mundo&&lejosDelJugador(s.x,s.z,alcancePropsMundo());
   if(s.muerto||lejos){
    if(!mundo){
     matrizEn(sombrillaPalo,i,s.x,-80,s.z,0,s.rot,.04,0,0,0);
@@ -1552,7 +1566,7 @@ function pintarPropsMundo(forzar){
  let usados=rocasMeshes.map(()=>0);
  for(let i=0;i<rocaTodas.length;i++){
   let r=rocaTodas[i];
-  if(r.muerto||lejosDelJugador(r.x,r.z,alcancePlayaEntera()))continue;
+  if(r.muerto||lejosDelJugador(r.x,r.z,alcancePropsMundo()))continue;
   let k=usados[r.lote]++;
   matrizEn(r.mesh,k,r.x,r.y==null?r.y0:r.y,r.z,r.rx,r.ry,r.rz,r.sx,r.sy,r.sz);
  }
@@ -1564,7 +1578,7 @@ function pintarPropsMundo(forzar){
   let n=0;
   for(let i=0;i<pastoLista.length;i++){
    let p=pastoLista[i];
-   if(p.muerto||lejosDelJugador(p.x,p.z,alcancePlayaEntera()))continue;
+   if(p.muerto||lejosDelJugador(p.x,p.z,alcancePropsMundo()))continue;
    matrizEn(pastoMesh,n++,p.x,p.y==null?p.y0:p.y,p.z,p.rx,0,p.rz,1,p.sy,1);
   }
   pastoMesh.count=n;
@@ -1574,7 +1588,7 @@ function pintarPropsMundo(forzar){
   let n=0,mesh=estrellaMallas[m];
   for(let i=0;i<estrellaLista.length;i++){
    let e=estrellaLista[i];
-   if(e.mesh!==mesh||e.muerto||lejosDelJugador(e.x,e.z,alcancePlayaEntera()))continue;
+   if(e.mesh!==mesh||e.muerto||lejosDelJugador(e.x,e.z,alcancePropsMundo()))continue;
    matrizEn(mesh,n++,e.x,e.y==null?0:e.y,e.z,0,e.rot,0,1,1,1);
   }
   mesh.count=n;
@@ -1756,74 +1770,129 @@ function cabina(g,pintura,vidrio,fierro,y,z){
  pieza(g,new THREE.BoxGeometry(1.85,.12,1.7),fierro,0,y+.74,z);
  pieza(g,new THREE.CylinderGeometry(.08,.1,.7,8),fierro,.7,y+.7,z-.55);
 }
+function cabinaReal(g,pintura,vidrio,fierro,y,z){
+ pieza(g,new THREE.BoxGeometry(1.55,1.15,1.4),pintura,0,y,z);
+ pieza(g,new THREE.BoxGeometry(1.38,.72,1.22),vidrio,0,y+.08,z+.02);
+ pieza(g,new THREE.BoxGeometry(1.7,.1,1.55),fierro,0,y+.64,z);
+ pieza(g,new THREE.BoxGeometry(.08,.78,1.24),fierro,-.7,y+.08,z);
+ pieza(g,new THREE.BoxGeometry(.08,.78,1.24),fierro,.7,y+.08,z);
+ pieza(g,new THREE.BoxGeometry(1.42,.08,.08),fierro,0,y+.42,z+.62);
+ pieza(g,new THREE.CylinderGeometry(.06,.08,.62,8),fierro,.62,y+.78,z-.48);
+ pieza(g,new THREE.BoxGeometry(.7,.08,.55),fierro,0,y-.42,z+.85);
+}
+function piston(g,metal,fierro,x,y,z,largo,giro){
+ let tubo=pieza(g,new THREE.CylinderGeometry(.07,.07,largo,8),fierro,x,y,z);
+ tubo.rotation.x=giro;
+ let vastago=pieza(g,new THREE.CylinderGeometry(.04,.04,largo*.72,8),metal,x,y+.08,z+.12);
+ vastago.rotation.x=giro;
+}
 function crearMaquina(tipo){
  let f=FICHA_MAQUINA[tipo]||FICHA_MAQUINA.maquina;
  let id=FICHA_MAQUINA[tipo]?tipo:'maquina';
  let g=new THREE.Group();
  g.userData.tipo=id;
- let pintura=new THREE.MeshStandardMaterial({color:f.color,roughness:.38,metalness:.28});
- let metal=new THREE.MeshStandardMaterial({color:0xcfd6de,metalness:.85,roughness:.24});
- let fierro=new THREE.MeshStandardMaterial({color:0x3f4754,metalness:.7,roughness:.36});
- let vidrio=new THREE.MeshStandardMaterial({color:0x9fd4ef,transparent:true,opacity:.45,roughness:.06,metalness:.15});
- let negro=new THREE.MeshStandardMaterial({color:0x1a1f27,roughness:.86});
- let luz=new THREE.MeshStandardMaterial({color:0xfff4c2,emissive:0xffe08a,emissiveIntensity:.55,roughness:.3});
+ let pintura=new THREE.MeshStandardMaterial({color:f.color,roughness:.34,metalness:.32});
+ let metal=new THREE.MeshStandardMaterial({color:0xd5dde6,metalness:.88,roughness:.22});
+ let fierro=new THREE.MeshStandardMaterial({color:0x3a4350,metalness:.72,roughness:.34});
+ let vidrio=new THREE.MeshStandardMaterial({color:0x8ecae6,transparent:true,opacity:.42,roughness:.05,metalness:.12});
+ let negro=new THREE.MeshStandardMaterial({color:0x171b22,roughness:.88});
+ let goma=new THREE.MeshStandardMaterial({color:0x2a3038,roughness:.8});
+ let luz=new THREE.MeshStandardMaterial({color:0xfff4c2,emissive:0xffe08a,emissiveIntensity:.7,roughness:.28});
+ let rojo=new THREE.MeshStandardMaterial({color:0xef4444,emissive:0x991b1b,emissiveIntensity:.25,roughness:.4});
  if(id==='retro'){
-  pieza(g,new THREE.BoxGeometry(1.7,.7,3.3),pintura,0,1.15,.1,'cuerpo');
-  pieza(g,new THREE.BoxGeometry(1.5,.55,1.1),fierro,0,1.05,-1.35);
-  cabina(g,pintura,vidrio,fierro,2.15,.15);
-  rueda(g,-.95,.55,1.25,.48,.38,negro,metal);
-  rueda(g,.95,.55,1.25,.48,.38,negro,metal);
-  rueda(g,-1.05,.78,-1.15,.78,.5,negro,metal);
-  rueda(g,1.05,.78,-1.15,.78,.5,negro,metal);
-  let brazo=pieza(g,new THREE.BoxGeometry(.28,.3,2.2),fierro,0,1.55,2.15,'brazo');
-  brazo.rotation.x=-.35;
-  pieza(g,new THREE.CylinderGeometry(.07,.07,1.5,8),metal,.22,1.7,1.7).rotation.x=.7;
-  pieza(g,new THREE.BoxGeometry(1.7,.7,.85),metal,0,.7,3.35);
-  pieza(g,new THREE.BoxGeometry(.22,.28,1.8),fierro,0,1.85,-2.15).rotation.x=.8;
-  pieza(g,new THREE.BoxGeometry(.18,.22,1.5),fierro,0,1.15,-3.15).rotation.x=-.4;
-  pieza(g,new THREE.BoxGeometry(.95,.55,.7),metal,0,.55,-3.85);
-  [-1.15,1.15].forEach(x=>{
-   pieza(g,new THREE.BoxGeometry(.16,.16,1.1),fierro,x,.7,-1.7).rotation.z=x>0?-.5:.5;
-   pieza(g,new THREE.BoxGeometry(.55,.12,.4),metal,x*1.25,.18,-2.15);
+  pieza(g,new THREE.BoxGeometry(1.85,.62,3.5),pintura,0,1.22,.05,'cuerpo');
+  pieza(g,new THREE.BoxGeometry(1.55,.7,1.15),pintura,0,1.55,-1.45);
+  pieza(g,new THREE.BoxGeometry(1.7,.42,.7),fierro,0,1.05,-1.85);
+  cabinaReal(g,pintura,vidrio,fierro,2.28,.05);
+  rueda(g,-1.02,.58,1.28,.5,.4,negro,metal);
+  rueda(g,1.02,.58,1.28,.5,.4,negro,metal);
+  rueda(g,-1.12,.82,-1.2,.84,.54,negro,metal);
+  rueda(g,1.12,.82,-1.2,.84,.54,negro,metal);
+  pieza(g,new THREE.BoxGeometry(.18,.55,1.5),goma,-1.12,1.15,1.28);
+  pieza(g,new THREE.BoxGeometry(.18,.55,1.5),goma,1.12,1.15,1.28);
+  let brazo=pieza(g,new THREE.BoxGeometry(.34,.36,2.35),pintura,0,1.72,2.2,'brazo');
+  brazo.rotation.x=-.42;
+  pieza(g,new THREE.BoxGeometry(.22,.24,1.7),fierro,0,1.15,3.35).rotation.x=.55;
+  piston(g,metal,fierro,.28,1.85,1.55,1.45,.85);
+  pieza(g,new THREE.BoxGeometry(1.85,.62,.95),metal,0,.62,3.55);
+  pieza(g,new THREE.BoxGeometry(1.7,.1,.22),fierro,0,.34,3.95);
+  for(let i=-2;i<=2;i++)pieza(g,new THREE.BoxGeometry(.12,.22,.2),fierro,i*.32,.28,4.05);
+  pieza(g,new THREE.BoxGeometry(.26,.3,1.9),pintura,0,1.95,-2.25).rotation.x=.72;
+  pieza(g,new THREE.BoxGeometry(.2,.24,1.55),fierro,0,1.2,-3.25).rotation.x=-.48;
+  pieza(g,new THREE.BoxGeometry(1.05,.5,.75),metal,0,.52,-3.95);
+  for(let i=-2;i<=2;i++)pieza(g,new THREE.BoxGeometry(.1,.2,.16),fierro,i*.18,.28,-4.28);
+  [-1.2,1.2].forEach(x=>{
+   pieza(g,new THREE.BoxGeometry(.18,.18,1.25),fierro,x,.78,-1.75).rotation.z=x>0?-.55:.55;
+   pieza(g,new THREE.BoxGeometry(.62,.14,.46),metal,x*1.28,.16,-2.25);
+   pieza(g,new THREE.CylinderGeometry(.08,.08,.7,8),metal,x,.55,-1.55);
   });
-  pieza(g,new THREE.BoxGeometry(.22,.16,.12),luz,-.55,1.55,1.7);
-  pieza(g,new THREE.BoxGeometry(.22,.16,.12),luz,.55,1.55,1.7);
+  pieza(g,new THREE.BoxGeometry(.26,.18,.12),luz,-.58,1.62,1.78);
+  pieza(g,new THREE.BoxGeometry(.26,.18,.12),luz,.58,1.62,1.78);
+  pieza(g,new THREE.BoxGeometry(.18,.12,.08),rojo,-.7,1.35,-1.95);
+  pieza(g,new THREE.BoxGeometry(.18,.12,.08),rojo,.7,1.35,-1.95);
  }else if(id==='cargador'){
-  pieza(g,new THREE.BoxGeometry(2.15,1.05,3.4),pintura,0,1.55,-.15,'cuerpo');
-  pieza(g,new THREE.BoxGeometry(1.3,.8,1.1),fierro,0,1.45,-1.7);
-  cabina(g,pintura,vidrio,fierro,2.7,-.2);
-  [[-1.15,1.35],[1.15,1.35],[-1.15,-1.45],[1.15,-1.45]].forEach(p=>rueda(g,p[0],.82,p[1],.82,.52,negro,metal));
-  let brazo=pieza(g,new THREE.BoxGeometry(1.7,.22,2.3),fierro,0,1.85,1.55,'brazo');
-  brazo.rotation.x=-.25;
-  pieza(g,new THREE.CylinderGeometry(.08,.08,1.6,8),metal,-.55,1.7,1.2).rotation.x=.9;
-  pieza(g,new THREE.CylinderGeometry(.08,.08,1.6,8),metal,.55,1.7,1.2).rotation.x=.9;
-  pieza(g,new THREE.BoxGeometry(2.7,.95,1.05),metal,0,1.05,3.35);
-  pieza(g,new THREE.BoxGeometry(2.5,.12,.2),fierro,0,.62,3.8);
-  pieza(g,new THREE.BoxGeometry(.24,.18,.12),luz,-.7,2.15,1.45);
-  pieza(g,new THREE.BoxGeometry(.24,.18,.12),luz,.7,2.15,1.45);
+  pieza(g,new THREE.BoxGeometry(2.05,.95,1.7),pintura,0,1.62,.55,'cuerpo');
+  pieza(g,new THREE.BoxGeometry(1.9,1.05,1.85),pintura,0,1.7,-1.15);
+  pieza(g,new THREE.CylinderGeometry(.16,.16,.7,10),fierro,0,1.45,-.25).rotation.z=Math.PI/2;
+  pieza(g,new THREE.BoxGeometry(1.35,.85,1.15),fierro,0,1.55,-2.05);
+  cabinaReal(g,pintura,vidrio,fierro,2.78,-.15);
+  [[-1.22,1.35],[1.22,1.35],[-1.22,-1.5],[1.22,-1.5]].forEach(p=>{
+   rueda(g,p[0],.86,p[1],.86,.56,negro,metal);
+   pieza(g,new THREE.BoxGeometry(.2,.7,1.7),goma,p[0],1.2,p[1]);
+  });
+  let brazo=pieza(g,new THREE.BoxGeometry(.28,.26,2.5),pintura,-.7,2.05,1.45,'brazo');
+  brazo.rotation.x=-.28;
+  let brazo2=pieza(g,new THREE.BoxGeometry(.28,.26,2.5),pintura,.7,2.05,1.45);
+  brazo2.rotation.x=-.28;
+  piston(g,metal,fierro,-.55,1.7,1.05,1.55,.95);
+  piston(g,metal,fierro,.55,1.7,1.05,1.55,.95);
+  pieza(g,new THREE.BoxGeometry(2.85,.85,1.15),metal,0,1.0,3.4);
+  pieza(g,new THREE.BoxGeometry(2.7,.55,.18),fierro,0,1.35,3.9);
+  pieza(g,new THREE.BoxGeometry(2.55,.12,.28),metal,0,.58,3.95);
+  for(let i=-3;i<=3;i++)pieza(g,new THREE.BoxGeometry(.12,.16,.18),fierro,i*.36,.5,4.08);
+  pieza(g,new THREE.BoxGeometry(.28,.2,.12),luz,-.75,2.2,1.4);
+  pieza(g,new THREE.BoxGeometry(.28,.2,.12),luz,.75,2.2,1.4);
+  pieza(g,new THREE.CylinderGeometry(.08,.1,.7,8),fierro,.7,2.55,-1.7);
  }else if(id==='topadora'){
-  oruga(g,-1.2,negro,fierro);oruga(g,1.2,negro,fierro);
-  pieza(g,new THREE.BoxGeometry(2.05,1.0,3.0),pintura,0,1.4,-.15,'cuerpo');
-  cabina(g,pintura,vidrio,fierro,2.4,-.25);
-  pieza(g,new THREE.BoxGeometry(.9,.7,.8),fierro,0,1.35,-1.7);
-  let brazo=pieza(g,new THREE.BoxGeometry(.22,.2,1.4),fierro,-.7,1.05,1.55,'brazo');
-  pieza(g,new THREE.BoxGeometry(.22,.2,1.4),fierro,.7,1.05,1.55);
-  pieza(g,new THREE.BoxGeometry(3.5,1.15,.22),metal,0,.85,2.45);
-  pieza(g,new THREE.BoxGeometry(3.5,.18,.35),fierro,0,.32,2.5);
-  pieza(g,new THREE.CylinderGeometry(.07,.07,.8,8),fierro,0,2.9,-.7);
+  oruga(g,-1.25,negro,fierro);oruga(g,1.25,negro,fierro);
+  pieza(g,new THREE.BoxGeometry(2.15,.85,3.15),pintura,0,1.48,-.1,'cuerpo');
+  pieza(g,new THREE.BoxGeometry(1.7,.55,1.1),pintura,0,1.95,-1.15);
+  cabinaReal(g,pintura,vidrio,fierro,2.55,-.2);
+  pieza(g,new THREE.BoxGeometry(1.05,.75,.9),fierro,0,1.45,-1.85);
+  let brazo=pieza(g,new THREE.BoxGeometry(.24,.22,1.55),fierro,-.85,1.15,1.6,'brazo');
+  pieza(g,new THREE.BoxGeometry(.24,.22,1.55),fierro,.85,1.15,1.6);
+  piston(g,metal,fierro,-.55,1.35,1.35,.9,.2);
+  piston(g,metal,fierro,.55,1.35,1.35,.9,.2);
+  pieza(g,new THREE.BoxGeometry(3.7,1.25,.28),metal,0,.95,2.55);
+  pieza(g,new THREE.BoxGeometry(3.7,.22,.42),fierro,0,.32,2.62);
+  pieza(g,new THREE.BoxGeometry(.22,1.15,.7),metal,-1.8,.95,2.4);
+  pieza(g,new THREE.BoxGeometry(.22,1.15,.7),metal,1.8,.95,2.4);
+  pieza(g,new THREE.BoxGeometry(.9,.7,.35),fierro,0,.7,-2.35);
+  pieza(g,new THREE.CylinderGeometry(.08,.08,.85,8),fierro,.55,2.95,-.85);
+  pieza(g,new THREE.BoxGeometry(.24,.16,.1),luz,-.7,1.85,1.45);
+  pieza(g,new THREE.BoxGeometry(.24,.16,.1),luz,.7,1.85,1.45);
  }else{
-  oruga(g,-1.15,negro,fierro);oruga(g,1.15,negro,fierro);
-  pieza(g,new THREE.BoxGeometry(2.15,.85,2.6),pintura,0,1.25,-.35,'cuerpo');
-  pieza(g,new THREE.BoxGeometry(1.5,.7,1.1),fierro,0,1.2,-1.7);
-  cabina(g,pintura,vidrio,fierro,2.25,-.15);
-  let brazo=pieza(g,new THREE.BoxGeometry(.32,.34,2.6),fierro,0,2.05,1.35,'brazo');
-  brazo.rotation.x=-.55;
-  pieza(g,new THREE.CylinderGeometry(.08,.08,1.8,8),metal,.28,2.15,.7).rotation.x=-.2;
-  pieza(g,new THREE.BoxGeometry(.26,.28,1.7),fierro,0,1.35,2.85).rotation.x=.7;
-  pieza(g,new THREE.BoxGeometry(1.25,.7,.9),metal,0,.85,3.7);
-  for(let i=-2;i<=2;i++)pieza(g,new THREE.BoxGeometry(.12,.28,.18),fierro,i*.22,.48,4.15);
-  pieza(g,new THREE.CylinderGeometry(.07,.07,.75,8),fierro,.55,2.85,-.8);
+  oruga(g,-1.2,negro,fierro);oruga(g,1.2,negro,fierro);
+  pieza(g,new THREE.BoxGeometry(2.25,.7,2.5),pintura,0,1.28,-.45,'cuerpo');
+  pieza(g,new THREE.BoxGeometry(1.7,.85,1.2),pintura,0,1.7,-1.45);
+  pieza(g,new THREE.BoxGeometry(1.55,.55,1.05),fierro,0,1.25,-1.9);
+  cabinaReal(g,pintura,vidrio,fierro,2.42,-.05);
+  pieza(g,new THREE.CylinderGeometry(.42,.42,.28,12),fierro,0,1.85,.15);
+  let brazo=pieza(g,new THREE.BoxGeometry(.38,.4,2.7),pintura,0,2.35,1.15,'brazo');
+  brazo.rotation.x=-.62;
+  piston(g,metal,fierro,.32,2.15,.55,1.7,-.15);
+  pieza(g,new THREE.BoxGeometry(.3,.32,1.85),fierro,0,1.45,2.85).rotation.x=.62;
+  piston(g,metal,fierro,-.22,1.7,2.2,1.15,.7);
+  pieza(g,new THREE.BoxGeometry(1.35,.72,.95),metal,0,.78,3.75);
+  pieza(g,new THREE.BoxGeometry(1.2,.1,.2),fierro,0,.42,4.15);
+  for(let i=-2;i<=2;i++)pieza(g,new THREE.BoxGeometry(.12,.3,.2),fierro,i*.24,.4,4.22);
+  pieza(g,new THREE.CylinderGeometry(.08,.08,.8,8),fierro,.62,2.95,-.7);
+  pieza(g,new THREE.BoxGeometry(.24,.16,.1),luz,-.62,1.7,1.15);
+  pieza(g,new THREE.BoxGeometry(.24,.16,.1),luz,.62,1.7,1.15);
  }
+ let boca=pieza(g,new THREE.CylinderGeometry(.16,.22,.42,10),fierro,0,.55,1.15,'bocaChupa');
+ boca.rotation.x=Math.PI/2;
+ pieza(g,new THREE.TorusGeometry(.2,.045,8,14),metal,0,.55,1.38).rotation.x=Math.PI/2;
  return g;
 }
 let maquinaArena=crearMaquina();
@@ -1956,8 +2025,8 @@ function construirPlaya(){
  ponerMar(margen,A,mundoGrande?20:48,marLado,-L/2-margen/2,ROCAS_Z+A/2);
  ponerMar(margen,A,mundoGrande?20:48,marLado,L/2+margen/2,ROCAS_Z+A/2);
  // La malla grande también muestra los hoyos lejos. El parche fino solo afina lo que tienes cerca.
- let segX=mundoGrande?Math.min(520,Math.max(140,Math.round(L/5))):Math.min(180,Math.max(96,Math.round(L*1.05)));
- let segZ=mundoGrande?Math.min(340,Math.max(90,Math.round(A/5))):Math.min(110,Math.max(48,Math.round(A)));
+ let segX=mundoGrande?Math.min(280,Math.max(120,Math.round(L/9))):Math.min(180,Math.max(96,Math.round(L*1.05)));
+ let segZ=mundoGrande?Math.min(180,Math.max(80,Math.round(A/9))):Math.min(110,Math.max(48,Math.round(A)));
  let arenaGeo=new THREE.PlaneGeometry(L,A,segX,segZ);
  let ap=arenaGeo.attributes.position;
  let coloresArena=new Float32Array(ap.count*3);
@@ -2003,9 +2072,14 @@ function construirPlaya(){
   return t;
  }
  let matSuelo=new THREE.MeshStandardMaterial({
-  map:arenaRepetida(texArena),normalMap:arenaRepetida(texArenaNormal),normalScale:new THREE.Vector2(1.35,1.35),
-  roughnessMap:arenaRepetida(texArenaRug),roughness:.92,metalness:.02,vertexColors:true
+  map:arenaRepetida(texArena),roughness:.92,metalness:.02,vertexColors:true
  });
+ // De lejos el grano lo da la textura. El relieve fino queda en el parche de cerca, que es lo que se mira.
+ if(!mundoGrande){
+  matSuelo.normalMap=arenaRepetida(texArenaNormal);
+  matSuelo.normalScale=new THREE.Vector2(1.35,1.35);
+  matSuelo.roughnessMap=arenaRepetida(texArenaRug);
+ }
  // La arena de arriba usa el UV del plano. En las paredes del hoyo ese UV se estira:
  // ahí el grano se proyecta desde el mundo para que se vea arena y no rayas.
  matSuelo.customProgramCacheKey=function(){return 'arena-hoyo-tierra-piso';};
@@ -2102,7 +2176,7 @@ function construirPlaya(){
  };
  let arena=new THREE.Mesh(arenaGeo,matSuelo);
  // Por los dos lados: si cavas hondo y la cámara queda bajo el borde, se ve arena y no el horno ni las palmeras.
- arena.material.side=THREE.DoubleSide;
+ arena.material.side=mundoGrande?THREE.FrontSide:THREE.DoubleSide;
  arena.rotation.x=-Math.PI/2;arena.position.set(0,0,ROCAS_Z+A/2);
  arena.receiveShadow=true;
  // La playa entera tiene que dibujarse, aunque la esfera vieja no cubra un hoyo hondo.
@@ -3416,7 +3490,16 @@ function armarParcheArena(mat){
  geo.setAttribute('color',new THREE.BufferAttribute(colores,3));
  asegurarTierra(geo);
  let fino=mat.clone();
- fino.map=mat.map.clone();fino.normalMap=mat.normalMap.clone();fino.roughnessMap=mat.roughnessMap.clone();
+ fino.map=mat.map.clone();
+ fino.normalMap=(mat.normalMap||texArenaNormal).clone();
+ fino.roughnessMap=(mat.roughnessMap||texArenaRug).clone();
+ if(!mat.normalMap){
+  fino.normalMap.wrapS=fino.normalMap.wrapT=THREE.RepeatWrapping;
+  fino.normalMap.repeat.set(arenaL/8,arenaA/8.6);
+  fino.roughnessMap.wrapS=fino.roughnessMap.wrapT=THREE.RepeatWrapping;
+  fino.roughnessMap.repeat.set(arenaL/8,arenaA/8.6);
+  fino.normalScale=new THREE.Vector2(1.35,1.35);
+ }
  fino.userData.esParcheArena=true;
  fino.onBeforeCompile=function(shader){
   let shaderBase=mat.userData.shaderArena;
@@ -4743,7 +4826,7 @@ function actualizarCiudad(dt){
   }
  }
  if(!enCiudad){
-  if(scene.fog)scene.fog.density=(playaClave&&esPlayaMundo(playaClave))?0.00032:.0038;
+  if(scene.fog)scene.fog.density=(playaClave&&esPlayaMundo(playaClave))?0.00028:.0038;
   let agua=document.getElementById('aguaCiudad');
   if(agua)agua.style.display='none';
   return;
@@ -5035,6 +5118,77 @@ function puntoCinta(u){
  if(u<.42)return a.clone().lerp(b,u/.42);
  return b.clone().lerp(c,(u-.42)/.58);
 }
+ let matManguera=null,matBocaChupa=null,matAroChupa=null,matPosteChupa=null;
+const _ejeManguera=new THREE.Vector3(0,1,0);
+const _dirManguera=new THREE.Vector3();
+function asegurarManguera(m){
+ if(m.manguera)return m.manguera;
+ if(!matManguera){
+  matManguera=new THREE.MeshStandardMaterial({color:0x1f2937,roughness:.62,metalness:.18});
+  matBocaChupa=new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:.45,roughness:.32});
+  matAroChupa=new THREE.MeshBasicMaterial({color:0xfde68a,transparent:true,opacity:.95,depthWrite:false});
+  matPosteChupa=new THREE.MeshBasicMaterial({color:0xf59e0b});
+ }
+ let g=new THREE.Group();
+ let tubo=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,1,8),matManguera);
+ tubo.name='tubo';
+ let boca=new THREE.Mesh(new THREE.CylinderGeometry(.38,.22,.42,10),matBocaChupa);
+ boca.name='boca';
+ let aro=new THREE.Mesh(new THREE.TorusGeometry(2.15,.14,8,22),matAroChupa);
+ aro.name='aro';
+ aro.rotation.x=Math.PI/2;
+ let marca=new THREE.Mesh(new THREE.CircleGeometry(1.9,18),new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}));
+ marca.name='marca';
+ marca.rotation.x=-Math.PI/2;
+ let poste=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.4,8),matPosteChupa);
+ poste.name='poste';
+ g.add(tubo);g.add(boca);g.add(aro);g.add(marca);g.add(poste);
+ g.visible=false;
+ scene.add(g);
+ m.manguera=g;
+ return g;
+}
+function quitarManguera(m){
+ if(!m||!m.manguera)return;
+ scene.remove(m.manguera);
+ m.manguera.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+ m.manguera=null;
+}
+function actualizarMangueras(){
+ let t=performance.now()*.004;
+ for(let i=0;i<maquinas.length;i++){
+  let m=maquinas[i];
+  let g=asegurarManguera(m);
+  if(m.cavaX==null||m.cavaZ==null||!m.mesh){g.visible=false;continue;}
+  let boca=m.mesh.getObjectByName('bocaChupa');
+  let origen=new THREE.Vector3();
+  if(boca)boca.getWorldPosition(origen);
+  else origen.set(m.mesh.position.x,m.mesh.position.y+.7,m.mesh.position.z+1.2);
+  let piso=sueloArena(m.cavaX,m.cavaZ);
+  // El aro se ve en el borde del hoyo, no en el fondo, para saber dónde está chupando.
+  let borde=zEn(m.cavaX+3.1,m.cavaZ);
+  if(borde==null||!isFinite(borde))borde=piso==null?.1:piso;
+  let destino=new THREE.Vector3(m.cavaX,borde+.35,m.cavaZ);
+  _dirManguera.copy(destino).sub(origen);
+  let largo=Math.max(.4,_dirManguera.length());
+  let tubo=g.getObjectByName('tubo');
+  tubo.position.copy(origen).add(destino).multiplyScalar(.5);
+  tubo.scale.set(1,largo,1);
+  tubo.quaternion.setFromUnitVectors(_ejeManguera,_dirManguera.normalize());
+  let boquilla=g.getObjectByName('boca');
+  boquilla.position.copy(destino);
+  boquilla.position.y+=.12;
+  let aro=g.getObjectByName('aro');
+  aro.position.set(m.cavaX,borde+.12,m.cavaZ);
+  let pulso=1+Math.sin(t+i)*.08;
+  aro.scale.set(pulso,pulso,pulso);
+  let marca=g.getObjectByName('marca');
+  marca.position.set(m.cavaX,borde+.06,m.cavaZ);
+  let poste=g.getObjectByName('poste');
+  poste.position.set(m.cavaX,borde+1.25,m.cavaZ);
+  g.visible=true;
+ }
+}
 function lanzarChupada(m,cuantos){
  asegurarGranosCinta();
  let dest=new THREE.Vector3(m.x,m.mesh.position.y+1.8,m.z);
@@ -5183,7 +5337,10 @@ function seguirBalde(){
  }
 }
 function limpiarMaquinas(){
- for(let i=0;i<maquinas.length;i++)scene.remove(maquinas[i].mesh);
+ for(let i=0;i<maquinas.length;i++){
+  quitarManguera(maquinas[i]);
+  scene.remove(maquinas[i].mesh);
+ }
  maquinas=[];
 }
 function montarMaquinas(){
@@ -5293,12 +5450,14 @@ function absorber(m,paso){
 function actualizarMaquinas(dt){
  if(elMenu.style.display!=='none')return;
  if(enCiudad){if(maquinas.length)limpiarMaquinas();return;}
+ actualizarMangueras();
  if(!palaLista())return;
  let ids=tiposMaquina();
  for(let t=0;t<ids.length;t++){
   let cupo=nivelDe(ids[t]);
   for(let i=maquinas.length-1;i>=0&&colocadasDe(ids[t])>cupo;i--){
    if(maquinas[i].tipo!==ids[t])continue;
+   quitarManguera(maquinas[i]);
    scene.remove(maquinas[i].mesh);maquinas.splice(i,1);
   }
  }
@@ -5961,7 +6120,8 @@ function animar(){
   if(camera.position.y<pisoVista)camera.position.y=pisoVista;
   let borde=arenaAlrededor(camera.position.x,camera.position.z)+.36;
   if(camera.position.y<borde)camera.position.y=borde;
-  let cerca=camera.position.y<zMalla(camera.position.x,camera.position.z)+.15?.045:.1;
+  let mundoVista=playaClave&&esPlayaMundo(playaClave);
+  let cerca=camera.position.y<zMalla(camera.position.x,camera.position.z)+.15?.045:(mundoVista?.28:.1);
   if(camera.near!==cerca){camera.near=cerca;camera.updateProjectionMatrix();}
  }
  let aguaVista=document.getElementById('aguaCiudad');

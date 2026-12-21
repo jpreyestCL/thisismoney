@@ -1922,7 +1922,7 @@ for(let i=0;i<14;i++){
 }
 let succionFx=[];
 for(let i=0;i<42;i++){
- let m=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),new THREE.MeshStandardMaterial({color:0xf0d59a,roughness:.85,emissive:0xc4a15a,emissiveIntensity:.18}));
+ let m=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),new THREE.MeshStandardMaterial({color:0xfff4cc,roughness:.8,emissive:0xf0d080,emissiveIntensity:.45}));
  m.visible=false;scene.add(m);succionFx.push({m:m,vida:0,t:0});
 }
 const _boquillaMundo=new THREE.Vector3();
@@ -2195,7 +2195,8 @@ function construirPlaya(){
  };
  let arena=new THREE.Mesh(arenaGeo,matSuelo);
  // Por los dos lados: si cavas hondo y la cámara queda bajo el borde, se ve arena y no el horno ni las palmeras.
- arena.material.side=mundoGrande?THREE.FrontSide:THREE.DoubleSide;
+ // Por los dos lados también en la playa del mundo: dentro del hoyo la pared se ve, y el rayo de la mira la toca.
+ arena.material.side=THREE.DoubleSide;
  arena.rotation.x=-Math.PI/2;arena.position.set(0,0,ROCAS_Z+A/2);
  arena.receiveShadow=true;
  // La playa entera tiene que dibujarse, aunque la esfera vieja no cubra un hoyo hondo.
@@ -3181,16 +3182,22 @@ function pintarEnergiaAspira(){
 }
 function lanzarSuccionFx(){
  let mira=puntoMira(ALCANCE_ASPIRA);
+ if(mira&&mira.lejos)mira=null;
  let x=mira?mira.x:jugador.position.x-Math.sin(yaw)*1.35;
  let z=mira?mira.z:jugador.position.z-Math.cos(yaw)*1.35;
- let y=zEn(x,z)+.06;
+ // La altura es la de la pared o el piso que se está mirando, no la arena de arriba.
+ let y=(mira&&mira.y!=null?mira.y:zEn(x,z))+.06;
  let libres=0;
  for(let i=0;i<succionFx.length&&libres<7;i++){
   let f=succionFx[i];
   if(f.m.visible)continue;
   f.m.visible=true;f.vida=.5;f.t=0;
-  // La arena sale del punto que se está chupando, también si es la pared del hoyo.
-  f.m.position.set(x+(Math.random()-.5)*.42,y+(Math.random()-.5)*.08,z+(Math.random()-.5)*.42);
+  // La arena sale de la pared o del piso que se mira, un poco hacia la cámara para que no quede metida en la arena.
+  let haciaX=camera.position.x-x,haciaZ=camera.position.z-z,hacia=Math.hypot(haciaX,haciaZ)||1;
+  f.m.position.set(x+haciaX/hacia*.08+(Math.random()-.5)*.28,y+(Math.random()-.5)*.16,z+haciaZ/hacia*.08+(Math.random()-.5)*.28);
+  // De cerca el grano no puede tapar la pared.
+  let lejos=f.m.position.distanceTo(camera.position);
+  f.m.scale.setScalar(Math.max(.4,Math.min(1,lejos/1.05)));
   libres++;
  }
 }
@@ -3203,8 +3210,11 @@ function actualizarSuccionFx(dt){
   f.t=Math.min(1,f.t+dt*3.4);f.vida-=dt;
   f.m.position.lerp(_boquillaMundo,Math.min(1,dt*7));
   f.m.position.y+=Math.sin(f.t*Math.PI)*.08;
-  f.m.scale.setScalar(1-f.t*.7);
   if(f.vida<=0||f.t>=1){f.m.visible=false;f.m.scale.setScalar(1);}
+  else{
+   let lejos=f.m.position.distanceTo(camera.position);
+   f.m.scale.setScalar(Math.max(.35,Math.min(1,lejos/1.05))*(1-f.t*.7));
+  }
  }
 }
 function chuparArenaHoyo(granos){
@@ -3403,9 +3413,24 @@ function ponerCamaraVista(){
   if(borde-local<.55){
    let alto=borde+.36;
    if(camera.position.y<alto)camera.position.y=alto;
+  }else if(camera.position.y>borde-.16){
+   // Dentro del hoyo la vista baja con el jugador. Si se queda arriba, el lado se ve como arena del cielo.
+   camera.position.y=Math.max(local+.42,borde-.16);
   }
  }
+ ajustarCercaCamara();
  camera.updateMatrixWorld();
+}
+function ajustarCercaCamara(){
+ // En la playa grande el plano cercano queda en 0,28. Dentro del hoyo la pared está más cerca y se recorta: se ve el cielo al lado y la arena parece salir de arriba.
+ if(!camera||!jugador||!arenaMesh)return;
+ if(alturaPuente(jugador.position.x,jugador.position.z)!=null||sobreNave||enAguaNave)return;
+ let mundoVista=playaClave&&esPlayaMundo(playaClave);
+ let borde=arenaAlrededor(camera.position.x,camera.position.z);
+ let dentroHoyo=mundoVista&&borde-camera.position.y>.18;
+ let bajoMalla=camera.position.y<zMalla(camera.position.x,camera.position.z)+.15;
+ let cerca=(dentroHoyo||bajoMalla)?.045:(mundoVista?.28:.1);
+ if(camera.near!==cerca){camera.near=cerca;camera.updateProjectionMatrix();}
 }
 function puntoMira(alcance){
  if(!arenaMesh||!camera)return null;
@@ -3422,13 +3447,63 @@ function puntoMira(alcance){
   let finos=rayoMira.intersectObject(tile,false);
   if(finos.length&&(!golpes.length||finos[0].distance<=golpes[0].distance+.05))golpes=finos;
  });
- if(golpes.length){
-  let g=golpes[0];
-  return {x:g.point.x,z:g.point.z,dist:g.distance,lejos:g.distance>(alcance||alcanceMira())};
- }
  // Si el rayo roza la malla y no la toca, igual se apunta a la arena que se ve.
  let cruce=cruzarArenaRayo(rayoMira.ray,alcance||alcanceMira());
- return cruce;
+ if(golpes.length){
+  let g=golpes[0];
+  // Dentro del hoyo el rayo puede saltarse el piso cercano y pegarle a la arena de más allá, arriba. Esa arena queda en el cielo.
+  if(cruce&&cruce.dist+.2<g.distance)return miraDelHoyo(cruce,alcance||alcanceMira());
+  return miraDelHoyo({x:g.point.x,y:g.point.y,z:g.point.z,dist:g.distance,lejos:g.distance>(alcance||alcanceMira())},alcance||alcanceMira());
+ }
+ return miraDelHoyo(cruce,alcance||alcanceMira());
+}
+function miraDelHoyo(mira,alcance){
+ // Mirando abajo el hoyo tiene que seguir bajando. Mirando al lado, la arena sale de la pared.
+ if(!mira||!jugador||!camera||!playaClave||!esPlayaMundo(playaClave))return mira;
+ let dir=new THREE.Vector3();
+ camera.getWorldDirection(dir);
+ let piso=zEn(jugador.position.x,jugador.position.z);
+ let borde=arenaAlrededor(jugador.position.x,jugador.position.z);
+ let hitY=mira.y!=null?mira.y:zEn(mira.x,mira.z);
+ if(dir.y<-.62){
+  // El piso más hondo cerca de los pies. Si la mira se va al borde de adelante, el hoyo no baja.
+  let fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+  let mejor=null,bajo=1e9;
+  for(let d=0;d<=1.35;d+=.18){
+   let x=jugador.position.x+fx*d;
+   let z=jugador.position.z+fz*d;
+   if(Math.abs(x)>arenaL/2+1||z<zSurCava()-1||z>zSurCava()+arenaA+1)continue;
+   let h=zEn(x,z);
+   if(h<bajo-.01){
+    bajo=h;
+    let dist=Math.hypot(x-camera.position.x,h-camera.position.y,z-camera.position.z);
+    mejor={x:x,y:h,z:z,dist:dist,lejos:dist>(alcance||ALCANCE_ASPIRA)};
+   }
+  }
+  return mejor||mira;
+ }
+ // Solo se corrige si la mira se fue a la arena de arriba. Si ya toca la pared cercana, se cava ahí.
+ let miraLejos=Math.hypot(mira.x-jugador.position.x,mira.z-jugador.position.z)>1.7;
+ if(borde-piso>.4&&(miraLejos||hitY>borde-.28)&&hitY>piso+.36){
+  let largo=Math.hypot(dir.x,dir.z);
+  if(largo<.08)return mira;
+  let dx=dir.x/largo,dz=dir.z/largo,prev=piso;
+  let elegido=null;
+  for(let d=.22;d<=2.8;d+=.1){
+   let x=jugador.position.x+dx*d;
+   let z=jugador.position.z+dz*d;
+   let h=zEn(x,z);
+   if(h>piso+.22&&h>prev+.06){
+    let dist=Math.hypot(x-camera.position.x,h-camera.position.y,z-camera.position.z);
+    elegido={x:x,y:h,z:z,dist:dist,lejos:dist>(alcance||ALCANCE_ASPIRA)};
+    // La pared que se ve queda a la altura de la mirada, no al fondo del hoyo.
+    if(h>=camera.position.y-.55)return elegido;
+   }
+   prev=h;
+  }
+  if(elegido)return elegido;
+ }
+ return mira;
 }
 function cruzarArenaRayo(ray,alcance){
  if(!ray||!arenaMesh)return null;
@@ -3449,7 +3524,7 @@ function cruzarArenaRayo(ray,alcance){
     x=ray.origin.x+ray.direction.x*dist;
     z=ray.origin.z+ray.direction.z*dist;
    }
-   return {x:x,z:z,dist:dist,lejos:dist>(alcance||alcanceMira())};
+   return {x:x,y:zEn(x,z),z:z,dist:dist,lejos:dist>(alcance||alcanceMira())};
   }
   antes={d:d,y:y,suelo:suelo};
  }
@@ -3797,7 +3872,8 @@ function asegurarTileHoyo(x,z){
  let tile=new THREE.Mesh(geo,mat);
  tile.rotation.x=-Math.PI/2;
  // En la playa del mundo el hoyo se mira desde arriba. Un solo lado y el recorte de cámara bajan el dibujo.
- tile.material.side=THREE.FrontSide;
+ // Desde dentro del hoyo se mira el revés de la pared. Si es de un solo lado, el rayo la atraviesa y la arena parece salir del cielo.
+ tile.material.side=THREE.DoubleSide;
  tile.receiveShadow=false;
  tile.renderOrder=1;
  tile.frustumCulled=true;
@@ -4164,6 +4240,8 @@ function abrirPasoAspira(){
 function bajarParedAspira(cx,cz,radio,paso,tope){
  // En la pared el hoyo es más alto alrededor. Se come esa arena del lado, no solo el piso.
  let aqui=zEn(cx,cz);
+ let pisoJ=jugador?zEn(jugador.position.x,jugador.position.z):aqui;
+ if(aqui>pisoJ+.28)cavarHoyoFino(cx,cz,Math.max(.36,radio),paso,Math.max(.46,radio),tope,'plano',tope);
  let mejor=null,alto=aqui;
  for(let i=0;i<8;i++){
   let a=i*Math.PI/4;
@@ -6552,11 +6630,7 @@ function animar(){
  pintarMira();
  cielo.position.copy(camera.position);
  ponerCamaraVista();
- if(arenaMesh&&alturaPuente(jugador.position.x,jugador.position.z)==null&&!sobreNave&&!enAguaNave){
-  let mundoVista=playaClave&&esPlayaMundo(playaClave);
-  let cerca=camera.position.y<zMalla(camera.position.x,camera.position.z)+.15?.045:(mundoVista?.28:.1);
-  if(camera.near!==cerca){camera.near=cerca;camera.updateProjectionMatrix();}
- }
+ ajustarCercaCamara();
  let aguaVista=document.getElementById('aguaCiudad');
  if(aguaVista&&enCiudad)aguaVista.style.background=enAguaNave?'radial-gradient(ellipse at center,rgba(8,70,120,.28),rgba(2,24,48,.62))':'radial-gradient(ellipse at center,rgba(14,90,130,.05),rgba(2,28,52,.42))';
  camera.rotation.order='YXZ';

@@ -3918,7 +3918,7 @@ function sacarArenaAspira(cx,cz,granos){
   // La manguera baja la arena donde chupa, como en las otras playas. No deja un circulito.
   let nv=Math.max(1,nivelDe('aspiradora'));
   // Cada nivel chupa más ancho y más hondo. Pasado el 20 la arena sigue bajando más.
-  let radio=Math.min(6.2,.68+nv*.17);
+  let radio=Math.min(8.4,.68+nv*.17);
   let hondo=Math.min(fondoArena(),.14+nv*.13);
   let n=cavarHoyoFino(cx,cz,radio,hondo,Math.max(1.25,radio),fondoArena());
   let reales=anotarSacados(g);
@@ -4973,7 +4973,7 @@ function cavarRobotPlaya(cx,cz,granos){
   // El robot aspira la arena de donde está, pareja, hasta el suelo. No deja un circulito.
   let nv=Math.max(1,nivelDe('aspiradora'));
   // El robot sigue a la aspiradora: si ella está alta, él también baja más arena.
-  let radio=Math.min(2.6,1.05+nv*.06);
+  let radio=Math.min(4.2,1.05+nv*.06);
   let hondo=Math.min(fondoArena(),.12+nv*.09);
   cavarCeldasMundo(cx,cz,radio,hondo,'plano');
   return anotarSacados(g);
@@ -5027,7 +5027,7 @@ function actualizarRobots(dt){
  }
  if(hubo){
   if(mundo){
-   for(let i=0;i<robotsNave.length;i++)asentarArenaCava(robotsNave[i].x,robotsNave[i].z,Math.min(2.6,1.05+Math.max(1,nivelDe('aspiradora'))*.06));
+   for(let i=0;i<robotsNave.length;i++)asentarArenaCava(robotsNave[i].x,robotsNave[i].z,Math.min(4.2,1.05+Math.max(1,nivelDe('aspiradora'))*.06));
    pintarCavasSucias();ajustarArenaMundo();
   }
   sincronizarArena();actualizar();
@@ -6365,8 +6365,8 @@ function partidaLaserenaAvanzada(){
   vidrio:800000,plata:48000000,restoVidrio:0,
   conchas:[4,2,1,0,0],
   // balde, pala, guantes, horno, rapido, puesto, botas, lupa, aspiradora, palaMetal, maquina, retro, cargador, topadora, traje, barreta, robot
-  // La aspiradora va al 24: caben más de 859 millones. Los robots van al máximo de esta playa.
-  mejoras:[20,20,20,20,20,0,20,20,24,20,20,20,20,20,0,0,8],
+  // En La Serena la aspiradora iba como al nivel 38. Los robots van al máximo de esta playa.
+  mejoras:[20,20,20,20,20,0,20,20,38,20,20,20,20,20,0,0,8],
   x:0,z:8,yaw:0,pitch:-.18,horaDia:.36,numeroDia:4,
   hoyos:'',hoyosFinos:[],cavas:cavasDePlayaAvanzada(),
   maquinas:maquinasLaserenaAvanzada(),
@@ -6383,13 +6383,22 @@ function cargarPlayaDelEnlace(){
  let ya=libro.mundos&&libro.mundos.mundo_chile_laserena;
  let partida=partidaLaserenaAvanzada();
  // Si esa playa todavía va atrás de esta partida, se reemplaza.
- // Si ya sacaste más que esta partida, se queda la tuya.
- if(!(ya&&(+ya.sacados||0)>=partida.sacados)){
+ // Si ya sacaste más, se queda tu avance, pero la aspiradora sube al nivel 38.
+ let atras=!(ya&&(+ya.sacados||0)>=partida.sacados);
+ let aspiraBaja=ya&&ya.mejoras&&(+ya.mejoras[8]||0)<38;
+ if(atras||aspiraBaja){
   libro.mundos=libro.mundos||{};
   libro.mundos.extrema=libro.mundos.extrema||{clave:'extrema',sacados:10000000,playaAvisada:true,granosReales:true};
-  libro.mundos.mundo_chile_laserena=partida;
+  if(atras){
+   libro.mundos.mundo_chile_laserena=partida;
+   libro.plata=partida.plata;libro.vidrio=partida.vidrio;libro.conchas=partida.conchas.slice();
+  }else{
+   ya.mejoras=ya.mejoras.slice();
+   ya.mejoras[8]=38;
+   libro.mundos.mundo_chile_laserena=ya;
+   partida=ya;
+  }
   libro.actual='mundo_chile_laserena';
-  libro.plata=partida.plata;libro.vidrio=partida.vidrio;libro.conchas=partida.conchas.slice();
   libro.mejoras=null;libro.materialesPropios=true;libro.herramientasPropias=true;
   try{
    localStorage.setItem('vacia_playa_mundos',JSON.stringify(libro));

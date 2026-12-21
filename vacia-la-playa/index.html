@@ -3191,8 +3191,12 @@ function puntoEnParche(x,z){
  return Math.abs(x-parcheArena.position.x)<=PARCHE_LADO/2-.2&&Math.abs(z-parcheArena.position.z)<=PARCHE_LADO/2-.2;
 }
 function alturaBaseMundo(){
- let frac=TOTAL>0?Math.max(0,Math.min(1,(TOTAL-sacados)/TOTAL)):0;
- return fondoArena()*frac;
+ let quedan=Math.max(0,TOTAL-sacados);
+ // En playas de billones la cuenta baja la arena a cero antes de sacar el último grano.
+ // Mientras quede arena, se ve y se puede sacar. Solo al llegar a cero queda el piso.
+ if(quedan<=0)return 0;
+ let frac=TOTAL>0?Math.min(1,quedan/TOTAL):0;
+ return Math.max(fondoArena()*frac,.12);
 }
 function rehacerCubosHoyo(){
  hoyoCubos={};
@@ -3695,8 +3699,7 @@ function ajustarArenaMundo(){
  if(!playaClave||!esPlayaMundo(playaClave)||!arenaMesh||!arenaBase)return;
  if(arenaMundoSacados===sacados)return;
  arenaMundoSacados=sacados;
- let frac=TOTAL>0?Math.max(0,Math.min(1,(TOTAL-sacados)/TOTAL)):0;
- let alto=fondoArena()*frac;
+ let alto=alturaBaseMundo();
  // En playas de billones, una palada casi no baja la arena entera. No rehacer la malla por eso.
  if(arenaMundoAlto>=0&&Math.abs(alto-arenaMundoAlto)<0.0015&&alto>0.02)return;
  let primera=arenaMundoAlto<0;

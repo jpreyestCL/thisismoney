@@ -502,7 +502,7 @@ function mejoraLibre(m){return !motivoCandado(m);}
 let puedoAgarrar=1,capacidadCarga=1,tieneBalde=false,capacidadBalde=0,capacidadHorno=10,tiempoDerretir=3000,precioVidrio=5,velocidad=1;
 let baldeSigue=true;
 const ASPIRA_USO=20,ASPIRA_RECARGA=10;
-let aspiraEnergia=ASPIRA_USO,aspiraRecarga=0,chupando=false,aspiraApretado=false,aspiraAcum=0,avisoAspira=0,capacidadAspira=0,ritmoAspira=0;
+let aspiraEnergia=ASPIRA_USO,aspiraRecarga=0,chupando=false,aspiraApretado=false,aspiraAcum=0,avisoAspira=0,capacidadAspira=0,ritmoAspira=0,aspiraHoyoT=0;
 function palaLista(){return nivelDe('pala')>0;}
 function aspiraLista(){return palaLista()&&nivelDe('aspiradora')>0&&aspiraRecarga<=0;}
 function baldeSirve(){return tieneBalde&&palaLista()&&!aspiraLista();}
@@ -3384,21 +3384,71 @@ function anotarHoyo(i,z){
 const ALCANCE_PALA=4.6,ALCANCE_ASPIRA=11;
 let rayoMira=new THREE.Raycaster(),centroMira=new THREE.Vector2(0,0);
 function alcanceMira(){return aspiraLista()?ALCANCE_ASPIRA:ALCANCE_PALA;}
-function puntoMira(alcance){
- if(!arenaMesh||!camera)return null;
+function ponerCamaraVista(){
+ if(!camera||!jugador)return;
  camera.position.set(jugador.position.x,jugador.position.y+1.28,jugador.position.z);
  camera.rotation.order='YXZ';
  camera.rotation.y=yaw;camera.rotation.x=pitch;camera.rotation.z=0;
+ if(arenaMesh&&alturaPuente(jugador.position.x,jugador.position.z)==null&&!sobreNave&&!enAguaNave){
+  let pisoVista=zEn(camera.position.x,camera.position.z)+.28;
+  if(camera.position.y<pisoVista)camera.position.y=pisoVista;
+  // En un hoyo hondo la cámara baja con el jugador. Si se queda en el borde, parece que flota y no se toca el fondo.
+  let local=zEn(jugador.position.x,jugador.position.z);
+  let borde=arenaAlrededor(jugador.position.x,jugador.position.z);
+  if(borde-local<.55){
+   let alto=borde+.36;
+   if(camera.position.y<alto)camera.position.y=alto;
+  }
+ }
  camera.updateMatrixWorld();
+}
+function puntoMira(alcance){
+ if(!arenaMesh||!camera)return null;
+ ponerCamaraVista();
  rayoMira.setFromCamera(centroMira,camera);
  let golpes=rayoMira.intersectObject(arenaMesh,false);
  if(parcheArena&&parcheArena.visible){
   let finos=rayoMira.intersectObject(parcheArena,false);
   if(finos.length&&(!golpes.length||finos[0].distance<=golpes[0].distance+.05))golpes=finos;
  }
- if(!golpes.length)return null;
- let g=golpes[0];
- return {x:g.point.x,z:g.point.z,dist:g.distance,lejos:g.distance>(alcance||alcanceMira())};
+ Object.keys(tilesHoyo).forEach(k=>{
+  let tile=tilesHoyo[k];
+  if(!tile||!tile.visible)return;
+  let finos=rayoMira.intersectObject(tile,false);
+  if(finos.length&&(!golpes.length||finos[0].distance<=golpes[0].distance+.05))golpes=finos;
+ });
+ if(golpes.length){
+  let g=golpes[0];
+  return {x:g.point.x,z:g.point.z,dist:g.distance,lejos:g.distance>(alcance||alcanceMira())};
+ }
+ // Si el rayo roza la malla y no la toca, igual se apunta a la arena que se ve.
+ let cruce=cruzarArenaRayo(rayoMira.ray,alcance||alcanceMira());
+ return cruce;
+}
+function cruzarArenaRayo(ray,alcance){
+ if(!ray||!arenaMesh)return null;
+ let tope=Math.max(14,(alcance||11)+3);
+ let antes=null;
+ for(let d=.25;d<=tope;d+=.28){
+  let x=ray.origin.x+ray.direction.x*d;
+  let y=ray.origin.y+ray.direction.y*d;
+  let z=ray.origin.z+ray.direction.z*d;
+  let dentro=Math.abs(x)<=arenaL/2+1&&z>=zSurCava()-1&&z<=zSurCava()+arenaA+1;
+  if(!dentro){antes=null;continue;}
+  let suelo=zEn(x,z);
+  if(y<=suelo+.02){
+   let dist=d;
+   if(antes&&antes.y>antes.suelo){
+    let t=(antes.y-antes.suelo)/Math.max(.0001,(antes.y-antes.suelo)-(y-suelo));
+    dist=antes.d+(d-antes.d)*Math.max(0,Math.min(1,t));
+    x=ray.origin.x+ray.direction.x*dist;
+    z=ray.origin.z+ray.direction.z*dist;
+   }
+   return {x:x,z:z,dist:dist,lejos:dist>(alcance||alcanceMira())};
+  }
+  antes={d:d,y:y,suelo:suelo};
+ }
+ return null;
 }
 function miraLista(alcance){
  let m=puntoMira(alcance);
@@ -4051,14 +4101,29 @@ function sacarArenaGranos(cx,cz,granos){
  let reales=anotarSacados(granos);
  return {bajo:bajo,fondo:reales<=0,n:n,suma:sacado,granos:reales};
 }
+function aplanarPasoAspira(cx,cz,radio,hasta){
+ // Deja el paso a la misma hondura que ya abrió la aspiradora. No sigue bajando en cada cuadro.
+ if(!(hasta>.04))return;
+ let r=Math.max(CAVA_CELDA,radio||1);
+ let cx0=Math.floor((cx-r+arenaL/2)/CAVA_CELDA),cx1=Math.floor((cx+r+arenaL/2)/CAVA_CELDA);
+ let cz0=Math.floor((cz-r-zSurCava())/CAVA_CELDA),cz1=Math.floor((cz+r-zSurCava())/CAVA_CELDA);
+ for(let iz=cz0;iz<=cz1;iz++){
+  for(let ix=cx0;ix<=cx1;ix++){
+   let x=-arenaL/2+(ix+.5)*CAVA_CELDA;
+   let z=zSurCava()+(iz+.5)*CAVA_CELDA;
+   if(Math.hypot(x-cx,z-cz)>r)continue;
+   let ya=leerCavaCelda(ix,iz);
+   if(hasta>ya+.01)bajarCeldaCava(ix,iz,hasta-ya);
+  }
+ }
+}
 function abrirPasoAspira(){
- // Con la aspiradora alta el piso queda parejo y se puede seguir derecho, tocando el suelo.
+ // Con la aspiradora el piso queda parejo y se puede seguir derecho, tocando el suelo.
  if(!chupando&&!aspiraApretado)return;
  if(!playaClave||!esPlayaMundo(playaClave)||!jugador)return;
  if(nivelDe('aspiradora')<=0||enMano>=capacidadAspira)return;
  let nv=Math.max(1,nivelDe('aspiradora'));
  let radio=Math.min(12,.68+nv*.17);
- let hondo=Math.min(fondoArena(),.14+nv*.13);
  let adel=-(typeof joyY==='number'?joyY:0),lad=typeof joyX==='number'?joyX:0;
  if(teclas['w']||(modoJuego!=='pc'&&teclas['arrowup']))adel+=1;
  if(teclas['s']||(modoJuego!=='pc'&&teclas['arrowdown']))adel-=1;
@@ -4070,9 +4135,15 @@ function abrirPasoAspira(){
  if(largo>.12){mx/=largo;mz/=largo;}
  else{mx=fx;mz=fz;}
  let alcance=Math.max(2.6,Math.min(radio,1.6+velocidad*1.1));
+ let hasta=bajaHoyoArena(jugador.position.x,jugador.position.z);
  for(let d=0;d<=alcance;d+=1.3){
-  cavarHoyoFino(jugador.position.x+mx*d,jugador.position.z+mz*d,Math.max(1.6,radio*.55),hondo,Math.max(1.25,radio),fondoArena(),'plano');
+  hasta=Math.max(hasta,bajaHoyoArena(jugador.position.x+mx*d,jugador.position.z+mz*d));
  }
+ if(hasta<.05)return;
+ for(let d=0;d<=alcance;d+=1.3){
+  aplanarPasoAspira(jugador.position.x+mx*d,jugador.position.z+mz*d,Math.max(1.6,radio*.55),hasta);
+ }
+ if(Object.keys(cavasSucias).length)pintarCavasSucias();
 }
 function sacarArenaAspira(cx,cz,granos){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
@@ -4083,7 +4154,12 @@ function sacarArenaAspira(cx,cz,granos){
   // Cada nivel chupa más ancho y más hondo. Pasado el 20 la arena sigue bajando más.
   let radio=Math.min(12,.68+nv*.17);
   let hondo=Math.min(fondoArena(),.14+nv*.13);
-  let n=cavarHoyoFino(cx,cz,radio,hondo,Math.max(1.25,radio),fondoArena(),'plano');
+  let ahora=performance.now();
+  let pasoT=aspiraHoyoT?Math.min(.12,(ahora-aspiraHoyoT)/1000):1/60;
+  aspiraHoyoT=ahora;
+  // La hondura baja por segundo. Si bajara el hoyo entero en cada cuadro, en un momento se llega al fondo y la cámara se queda arriba.
+  let paso=Math.max(.012,hondo*pasoT);
+  let n=cavarHoyoFino(cx,cz,radio,paso,Math.max(1.25,radio),fondoArena(),'plano');
   let reales=anotarSacados(g);
   ajustarArenaMundo();
   return {bajo:hondo,fondo:reales<=0,n:n,suma:hondo,granos:reales};
@@ -6442,12 +6518,8 @@ function animar(){
  arrastrarAspiradora();
  pintarMira();
  cielo.position.copy(camera.position);
- camera.position.set(jugador.position.x,jugador.position.y+1.28,jugador.position.z);
+ ponerCamaraVista();
  if(arenaMesh&&alturaPuente(jugador.position.x,jugador.position.z)==null&&!sobreNave&&!enAguaNave){
-  let pisoVista=zEn(camera.position.x,camera.position.z)+.28;
-  if(camera.position.y<pisoVista)camera.position.y=pisoVista;
-  let borde=arenaAlrededor(camera.position.x,camera.position.z)+.36;
-  if(camera.position.y<borde)camera.position.y=borde;
   let mundoVista=playaClave&&esPlayaMundo(playaClave);
   let cerca=camera.position.y<zMalla(camera.position.x,camera.position.z)+.15?.045:(mundoVista?.28:.1);
   if(camera.near!==cerca){camera.near=cerca;camera.updateProjectionMatrix();}

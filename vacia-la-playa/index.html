@@ -3236,7 +3236,7 @@ function restaurarHoyosFinos(){
   let x=+h[0],z=+h[1],r=+h[2],p=+h[3];
   if(!Number.isFinite(x)||!Number.isFinite(z)||!(r>0)||!(p>0))continue;
   if(Math.abs(x)>nivel.largo/2+2||z<LIMITE_Z-2||z>ROCAS_Z+nivel.ancho+2)continue;
-  hoyosFinos.push({x:x,z:z,r:Math.min(5.2,r),p:Math.min(fondoArena(),p)});
+  hoyosFinos.push({x:x,z:z,r:Math.min(9,r),p:Math.min(fondoArena(),p)});
  }
  hoyosFinosPendientes=null;
  rehacerCubosHoyo();
@@ -3484,7 +3484,7 @@ function cavarHoyoFino(cx,cz,radio,hondo,topeR,topeP){
  }
  if(junto){
   junto.p=Math.min(fondoArena(),junto.p+p*.55);
-  junto.r=Math.min(5.2,Math.max(junto.r,r));
+  junto.r=Math.min(9,Math.max(junto.r,r));
  }else{
   hoyosFinos.push({x:cx,z:cz,r:r,p:p});
   if(hoyosFinos.length>480){hoyosFinos.shift();quitoViejo=true;}
@@ -3504,10 +3504,10 @@ function sacarArenaGranos(cx,cz,granos){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
  if(playaClave&&esPlayaMundo(playaClave)){
   let g=Math.max(1,granos||1);
-  let medida=medidaHoyo(g);
-  let radio=g<=1?.18:Math.min(.62,medida.radio);
-  let hondo=g<=1?.07:Math.min(.3,Math.max(.2,medida.hondo+.08));
-  let n=cavarHoyoFino(cx,cz,radio,hondo);
+  // Cada mejora saca más granitos, y el hoyo también crece para que se note.
+  let radio=g<=1?.18:Math.min(3.4,.2+Math.pow(g,.2)*.16);
+  let hondo=g<=1?.07:Math.min(2.4,.14+Math.log10(g+1)*.2);
+  let n=cavarHoyoFino(cx,cz,radio,hondo,Math.max(1.15,radio),Math.max(.55,hondo));
   let reales=anotarSacados(g);
   ajustarArenaMundo();
   return {bajo:hondo,fondo:reales<=0,n:n,suma:hondo,granos:reales};
@@ -3571,9 +3571,10 @@ function sacarArenaAspira(cx,cz,granos){
  if(playaClave&&esPlayaMundo(playaClave)){
   let g=Math.max(1,granos||1);
   // La manguera baja la arena donde chupa, como en las otras playas. No deja un circulito.
-  let radio=Math.min(1.2,.95+nivelDe('aspiradora')*.02);
-  let hondo=Math.min(.48,.28+Math.min(g,50)*.003);
-  let n=cavarHoyoFino(cx,cz,radio,hondo,1.25,fondoArena());
+  let nv=Math.max(1,nivelDe('aspiradora'));
+  let radio=Math.min(3.6,.82+nv*.09);
+  let hondo=Math.min(2.2,.2+nv*.05+Math.min(g,400)*.0004);
+  let n=cavarHoyoFino(cx,cz,radio,hondo,Math.max(1.25,radio),fondoArena());
   let reales=anotarSacados(g);
   ajustarArenaMundo();
   return {bajo:hondo,fondo:reales<=0,n:n,suma:hondo,granos:reales};
@@ -3618,9 +3619,9 @@ function tocarArena(cx,cz,radio,cuanto,soloSobre){
  if(playaClave&&esPlayaMundo(playaClave)){
   // El hoyo de la máquina crece con lo que chupa. Si no, aunque la mejores, deja siempre el mismo pocito.
   let fuerza=Math.max(.12,cuanto||.12);
-  let radioHoyo=Math.min(4.6,Math.max(1.15,radio*.42+fuerza*.85));
-  let hondoHoyo=Math.min(1.35,Math.max(.2,fuerza*.62));
-  let n=cavarHoyoFino(cx,cz,radioHoyo,hondoHoyo,4.6,1.35);
+  let radioHoyo=Math.min(8.5,Math.max(1.15,radio*.48+fuerza*1.05));
+  let hondoHoyo=Math.min(2.8,Math.max(.2,fuerza*.72));
+  let n=cavarHoyoFino(cx,cz,radioHoyo,hondoHoyo,8.5,2.8);
   ajustarArenaMundo();
   return {bajo:hondoHoyo,fondo:false,n:n,suma:hondoHoyo};
  }
@@ -5160,9 +5161,9 @@ function absorber(m,paso){
  let nivelM=Math.max(1,nivelDe(m.tipo));
  // En playas de billones el volumen casi no mueve el hoyo. El tamaño sigue el nivel de la máquina.
  let cuanto=playaClave&&esPlayaMundo(playaClave)
-  ?Math.min(2.4,.28+nivelM*.11+Math.log10(1+ritmo)*.08)
+  ?Math.min(6.5,.28+nivelM*.16+Math.log10(1+ritmo)*.1)
   :Math.min(1.15,Math.max(.12,(ritmo*paso)/(TOTAL/Math.max(1,nivel.largo*nivel.ancho*fondoArena()))/(Math.PI*2.6*2.6)));
- let cava=tocarArena(m.cavaX,m.cavaZ,ficha.radio+.15*Math.min(nivelM,18),cuanto,null);
+ let cava=tocarArena(m.cavaX,m.cavaZ,ficha.radio+.18*nivelM,cuanto,null);
  m.acum=(m.acum||0)+ritmo*paso;
  let n=Math.floor(m.acum);
  if(n>0){

@@ -2492,7 +2492,7 @@ function datosPartida(){
   conchas:conchasGuardadas.slice(),mejoras:mejoras.map(m=>m.nivel),
   x:jugador.position.x,z:jugador.position.z,yaw,pitch,horaDia,numeroDia,
   hoyos:serializarHoyos(),
-  hoyosFinos:hoyosFinos.map(h=>[+h.x.toFixed(2),+h.z.toFixed(2),+h.r.toFixed(2),+h.p.toFixed(3)]),
+  hoyosFinos:hoyosFinos.map(h=>h.plano?[+h.x.toFixed(2),+h.z.toFixed(2),+h.r.toFixed(2),+h.p.toFixed(3),1]:[+h.x.toFixed(2),+h.z.toFixed(2),+h.r.toFixed(2),+h.p.toFixed(3)]),
   maquinas:maquinas.map(m=>({x:+m.x.toFixed(2),z:+m.z.toFixed(2),tipo:m.tipo||'maquina'})),
   baldeSigue,baldeX:posBalde.x,baldeZ:posBalde.z,
   aspiraEnergia,aspiraRecarga,enCinta,playaAvisada,
@@ -3289,8 +3289,8 @@ function bajarVertice(pos,col,i,quita){
 }
 let parcheArena=null,hoyosFinos=[],parcheSucio=false;
 let tilesHoyo={},mascaraHuecos=null,mascaraDatos=null,mascaraW=0,mascaraH=0,matTileHoyo=null;
-const PARCHE_LADO=24,PARCHE_SEG=56;
-const TILE_HOYO=24,TILE_SEG=40,TILE_HOYO_MAX=140;
+const PARCHE_LADO=24,PARCHE_SEG=96;
+const TILE_HOYO=24,TILE_SEG=80,TILE_HOYO_MAX=140;
 const HOYO_CELDA=2;
 let hoyoCubos={},parcheBase=null,parcheBaseX=1e9,parcheBaseZ=1e9,parcheAlto=-1;
 function puntoEnParche(x,z){
@@ -3327,8 +3327,13 @@ function bajaHoyoFino(x,z){
   let d=Math.hypot(x-h.x,z-h.z);
   if(d>=h.r)continue;
   let t=1-d/h.r;
-  // Mientras queda arena el hoyo es un cuenco. Al llegar al suelo el fondo se aplana y ahí se ve la tierra.
-  let forma=h.p>=fondoArena()-.35?Math.min(1,Math.pow(t,.42)):t*t;
+  // La máquina aspira un disco parejo hasta el suelo. La mano y la aspiradora siguen en cuenco.
+  let forma;
+  if(h.plano){
+   // El piso queda limpio y el borde baja en pendiente. Si el corte es vertical, la malla deja picos.
+   let borde=h.r*.52;
+   forma=d<=borde?1:Math.max(0,(h.r-d)/(h.r-borde));
+  }else forma=h.p>=fondoArena()-.35?Math.min(1,Math.pow(t,.42)):t*t;
   baja=Math.max(baja,h.p*forma);
  }
  return baja;
@@ -3345,7 +3350,7 @@ function restaurarHoyosFinos(){
   let x=+h[0],z=+h[1],r=+h[2],p=+h[3];
   if(!Number.isFinite(x)||!Number.isFinite(z)||!(r>0)||!(p>0))continue;
   if(Math.abs(x)>nivel.largo/2+2||z<LIMITE_Z-2||z>ROCAS_Z+nivel.ancho+2)continue;
-  hoyosFinos.push({x:x,z:z,r:Math.min(9,r),p:Math.min(fondoArena(),p)});
+  hoyosFinos.push({x:x,z:z,r:Math.min(9,r),p:Math.min(fondoArena(),p),plano:!!h[4]});
  }
  hoyosFinosPendientes=null;
  rehacerCubosHoyo();
@@ -3382,6 +3387,7 @@ function pintarMascaraHuecos(){
   let ix1=Math.min(mascaraW-1,Math.floor((x1+arenaL/2)/arenaL*mascaraW));
   let iy0=Math.max(0,Math.floor((z0-zSur)/arenaA*mascaraH));
   let iy1=Math.min(mascaraH-1,Math.floor((z1-zSur)/arenaA*mascaraH));
+  if(!tile.visible)return;
   for(let iy=iy0;iy<=iy1;iy++)for(let ix=ix0;ix<=ix1;ix++){
    let o=(iy*mascaraW+ix)*4;
    mascaraDatos[o]=255;mascaraDatos[o+1]=255;mascaraDatos[o+2]=255;mascaraDatos[o+3]=255;
@@ -3441,10 +3447,11 @@ function asegurarTileHoyo(x,z){
  asegurarTierra(geo);
  let tile=new THREE.Mesh(geo,mat);
  tile.rotation.x=-Math.PI/2;
- tile.material.side=THREE.DoubleSide;
- tile.receiveShadow=true;
+ // En la playa del mundo el hoyo se mira desde arriba. Un solo lado y el recorte de cámara bajan el dibujo.
+ tile.material.side=THREE.FrontSide;
+ tile.receiveShadow=false;
  tile.renderOrder=1;
- tile.frustumCulled=false;
+ tile.frustumCulled=true;
  tile.position.set(-arenaL/2+(ix+.5)*TILE_HOYO,.02,zSur+(iz+.5)*TILE_HOYO);
  mundo.add(tile);
  tilesHoyo[k]=tile;
@@ -3457,16 +3464,36 @@ function tileTieneHoyo(tile){
  }
  return false;
 }
-function sincronizarTilesHoyo(){
+function alcanceTilesHoyo(){
+ // Los hoyos finos se dibujan cerca. Más lejos alcanza la malla grande, y no se pintan 100 baldosas.
+ return 120;
+}
+function hoyoCercaDelJugador(h){
+ if(!jugador||!h)return true;
+ return Math.hypot(h.x-jugador.position.x,h.z-jugador.position.z)<=alcanceTilesHoyo()+TILE_HOYO;
+}
+function tileCercaDelJugador(tile){
+ if(!jugador||!tile)return true;
+ return Math.hypot(tile.position.x-jugador.position.x,tile.position.z-jugador.position.z)<=alcanceTilesHoyo()+TILE_HOYO*.75;
+}
+function pedirTilesDeHoyo(h){
+ if(!h||!hoyoCercaDelJugador(h))return;
+ let r=h.r+1.2;
+ asegurarTileHoyo(h.x,h.z);
+ asegurarTileHoyo(h.x-r,h.z);
+ asegurarTileHoyo(h.x+r,h.z);
+ asegurarTileHoyo(h.x,h.z-r);
+ asegurarTileHoyo(h.x,h.z+r);
+}
+function tileTocaHoyo(tile,hoyo){
+ if(!tile||!hoyo)return false;
+ let r=hoyo.r+1.5;
+ return Math.abs(hoyo.x-tile.position.x)<=TILE_HOYO/2+r&&Math.abs(hoyo.z-tile.position.z)<=TILE_HOYO/2+r;
+}
+function sincronizarTilesHoyo(hoyo){
  if(!playaClave||!esPlayaMundo(playaClave)||!parcheArena)return;
- for(let i=0;i<hoyosFinos.length;i++){
-  let h=hoyosFinos[i],r=h.r+1.2;
-  asegurarTileHoyo(h.x,h.z);
-  asegurarTileHoyo(h.x-r,h.z);
-  asegurarTileHoyo(h.x+r,h.z);
-  asegurarTileHoyo(h.x,h.z-r);
-  asegurarTileHoyo(h.x,h.z+r);
- }
+ if(hoyo)pedirTilesDeHoyo(hoyo);
+ else for(let i=0;i<hoyosFinos.length;i++)pedirTilesDeHoyo(hoyosFinos[i]);
  Object.keys(tilesHoyo).forEach(k=>{
   let tile=tilesHoyo[k];
   if(!tileTieneHoyo(tile)){
@@ -3475,14 +3502,44 @@ function sincronizarTilesHoyo(){
    delete tilesHoyo[k];
    return;
   }
+  let cerca=tileCercaDelJugador(tile);
+  tile.visible=cerca;
+  if(!cerca)return;
+  // Si solo cambió un hoyo, se repinta esa baldosa y no todas las de la playa.
+  if(hoyo&&!tileTocaHoyo(tile,hoyo))return;
   pintarTileHoyo(tile);
  });
  pintarMascaraHuecos();
  seguirHuecoParche();
 }
+let tilesVistaX=1e9,tilesVistaZ=1e9;
+function actualizarTilesCerca(){
+ if(!playaClave||!esPlayaMundo(playaClave)||!jugador||!parcheArena)return;
+ if(Math.hypot(jugador.position.x-tilesVistaX,jugador.position.z-tilesVistaZ)<8)return;
+ tilesVistaX=jugador.position.x;tilesVistaZ=jugador.position.z;
+ let cambio=false;
+ let ya=new Set(Object.keys(tilesHoyo));
+ for(let i=0;i<hoyosFinos.length;i++)pedirTilesDeHoyo(hoyosFinos[i]);
+ Object.keys(tilesHoyo).forEach(k=>{
+  if(ya.has(k))return;
+  let tile=tilesHoyo[k];
+  tile.visible=tileCercaDelJugador(tile);
+  if(tile.visible)pintarTileHoyo(tile);
+  cambio=true;
+ });
+ Object.keys(tilesHoyo).forEach(k=>{
+  let tile=tilesHoyo[k];
+  let cerca=tileCercaDelJugador(tile);
+  if(cerca===tile.visible)return;
+  tile.visible=cerca;
+  if(cerca)pintarTileHoyo(tile);
+  cambio=true;
+ });
+ if(cambio)pintarMascaraHuecos();
+}
 function armarParcheArena(mat){
  hoyosFinos=[];hoyoCubos={};parcheBase=null;parcheBaseX=1e9;parcheAlto=-1;
- tilesHoyo={};matTileHoyo=null;
+ tilesHoyo={};matTileHoyo=null;tilesVistaX=1e9;tilesVistaZ=1e9;
  parcheSucio=true;
  let geo=new THREE.PlaneGeometry(PARCHE_LADO,PARCHE_LADO,PARCHE_SEG,PARCHE_SEG);
  let colores=new Float32Array(geo.attributes.position.count*3);
@@ -3590,6 +3647,7 @@ function actualizarParcheArena(){
   parcheSucio=true;
  }
  if(parcheSucio)pintarParcheArena();
+ actualizarTilesCerca();
  seguirHuecoParche();
 }
 function cavarHoyoFino(cx,cz,radio,hondo,topeR,topeP){
@@ -3612,7 +3670,7 @@ function cavarHoyoFino(cx,cz,radio,hondo,topeR,topeP){
  rehacerCubosHoyo();
  parcheSucio=true;
  aplicarHoyosMalla(quitoViejo?null:(junto||hoyosFinos[hoyosFinos.length-1]));
- sincronizarTilesHoyo();
+ sincronizarTilesHoyo(quitoViejo?null:(junto||hoyosFinos[hoyosFinos.length-1]));
  // El parche se queda con el jugador. Si una máquina cava lejos, no hay que saltar la vista al horno.
  if(parcheArena&&jugador&&Math.hypot(cx-jugador.position.x,cz-jugador.position.z)<PARCHE_LADO/2-1&&!puntoEnParche(cx,cz)){
   parcheArena.position.x=jugador.position.x;
@@ -3734,31 +3792,47 @@ function sacarArenaAspira(cx,cz,granos){
  let reales=anotarSacados(granos);
  return {bajo:bajo,fondo:reales<=0,n:n,suma:sacado,granos:reales};
 }
+function arenaQuedaEnDisco(cx,cz,radio){
+ let alto=alturaBaseMundo();
+ let queda=Math.max(0,alto-bajaHoyoFino(cx,cz));
+  let r=Math.max(.6,radio||2.6);
+ for(let i=0;i<8;i++){
+  let a=i/8*Math.PI*2;
+  queda=Math.max(queda,Math.max(0,alto-bajaHoyoFino(cx+Math.cos(a)*r*.4,cz+Math.sin(a)*r*.4)));
+ }
+ return queda;
+}
 function tocarArena(cx,cz,radio,cuanto,soloSobre){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
  if(playaClave&&esPlayaMundo(playaClave)){
-  // La máquina baja la arena en su radio, como antes. No abre un círculo hondo hasta la tierra.
-  let radioHoyo=Math.max(.8,radio||2.6);
-  let hondoHoyo=Math.max(.06,Math.min(1.15,cuanto||.12));
-  let queda=Math.max(0,alturaBaseMundo()-bajaHoyoFino(cx,cz));
+  // La máquina aspira la arena del lugar, pareja, hasta tocar el suelo. No deja un pinchito.
+  let radioHoyo=Math.max(4.4,radio||2.6);
+  let hondoHoyo=Math.max(.08,Math.min(1.35,cuanto||.12));
+  let queda=arenaQuedaEnDisco(cx,cz,radioHoyo);
   if(queda<=.045)return {bajo:0,fondo:true,n:0,suma:0};
   hondoHoyo=Math.min(hondoHoyo,queda);
   let junto=null;
   for(let i=0;i<hoyosFinos.length;i++){
-   if(Math.hypot(hoyosFinos[i].x-cx,hoyosFinos[i].z-cz)<Math.max(1.1,radioHoyo*.45)){junto=hoyosFinos[i];break;}
+   let h=hoyosFinos[i];
+   if(!h.plano)continue;
+   if(Math.hypot(h.x-cx,h.z-cz)<Math.max(1.1,radioHoyo*.45)){junto=h;break;}
   }
-  let n=1;
   if(junto){
-   // Cada pasada baja la arena lo mismo que antes, sin saltar de golpe al fondo.
+   junto.plano=true;
    junto.p=Math.min(fondoArena(),junto.p+hondoHoyo);
    junto.r=Math.max(junto.r,radioHoyo);
-   rehacerCubosHoyo();
-   parcheSucio=true;
-   aplicarHoyosMalla(junto);
-   sincronizarTilesHoyo();
-  }else n=cavarHoyoFino(cx,cz,radioHoyo,hondoHoyo,radioHoyo,fondoArena());
+  }else{
+   hoyosFinos.push({x:cx,z:cz,r:radioHoyo,p:hondoHoyo,plano:true});
+   if(hoyosFinos.length>480)hoyosFinos.shift();
+   junto=hoyosFinos[hoyosFinos.length-1];
+  }
+  rehacerCubosHoyo();
+  parcheSucio=true;
+  aplicarHoyosMalla(junto);
+  sincronizarTilesHoyo(junto);
   ajustarArenaMundo();
-  return {bajo:hondoHoyo,fondo:queda-hondoHoyo<=.045,n:n,suma:hondoHoyo};
+  let quedaDespues=arenaQuedaEnDisco(cx,cz,radioHoyo);
+  return {bajo:hondoHoyo,fondo:quedaDespues<=.045,n:1,suma:hondoHoyo};
  }
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
@@ -3877,7 +3951,8 @@ function marcarHoyoChico(hoyo,alto,paso){
  let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ;
  let zSur=arenaCentroZ-arenaA/2;
  // El hoyo de la mano es más chico que un cuadro de la malla. Se marca un poco más ancho para verlo de lejos.
- let radioVista=Math.max(hoyo.r,paso*.72);
+ // El disco de la máquina no baja un anillo de vértices lejanos: eso dejaba pinchitos en la malla grande.
+ let radioVista=hoyo.plano?hoyo.r:Math.max(hoyo.r,paso*.72);
  let ix0=Math.max(0,Math.floor((hoyo.x-radioVista-paso+arenaL/2)/pasoX));
  let ix1=Math.min(arenaSegX,Math.ceil((hoyo.x+radioVista+paso+arenaL/2)/pasoX));
  // En esta malla la fila 0 queda al sur: la fila sube cuando sube z.
@@ -3896,9 +3971,12 @@ function marcarHoyoChico(hoyo,alto,paso){
   for(let ix=ix0;ix<=ix1;ix++){
    let i=iy*(arenaSegX+1)+ix;
    let d=Math.hypot(pos.getX(i)-hoyo.x,arenaCentroZ-pos.getY(i)-hoyo.z);
-   if(i!==mejor&&d>radioVista)continue;
-   let t=i===mejor?1:Math.max(.35,1-d/radioVista);
-   let baja=Math.min(alto,Math.max(bajaHoyoArena(pos.getX(i),arenaCentroZ-pos.getY(i)),hoyo.p*Math.max(.55,t)));
+   if(hoyo.plano){
+    // De lejos solo se marca si el vértice cae dentro del disco. Si no, la baldosa cercana muestra el hoyo de verdad.
+    if(d>hoyo.r)continue;
+   }else if(i!==mejor&&d>radioVista)continue;
+   let t=hoyo.plano?1:(i===mejor?1:Math.max(.35,1-d/radioVista));
+   let baja=Math.min(alto,Math.max(bajaHoyoArena(pos.getX(i),arenaCentroZ-pos.getY(i)),hoyo.p*(hoyo.plano?t:Math.max(.55,t))));
    if(baja<=.015)continue;
    let base=arenaBase[i]-fondoArena()+alto;
    pos.setZ(i,Math.min(pos.getZ(i),base-baja));
@@ -5118,77 +5196,6 @@ function puntoCinta(u){
  if(u<.42)return a.clone().lerp(b,u/.42);
  return b.clone().lerp(c,(u-.42)/.58);
 }
- let matManguera=null,matBocaChupa=null,matAroChupa=null,matPosteChupa=null;
-const _ejeManguera=new THREE.Vector3(0,1,0);
-const _dirManguera=new THREE.Vector3();
-function asegurarManguera(m){
- if(m.manguera)return m.manguera;
- if(!matManguera){
-  matManguera=new THREE.MeshStandardMaterial({color:0x1f2937,roughness:.62,metalness:.18});
-  matBocaChupa=new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:.45,roughness:.32});
-  matAroChupa=new THREE.MeshBasicMaterial({color:0xfde68a,transparent:true,opacity:.95,depthWrite:false});
-  matPosteChupa=new THREE.MeshBasicMaterial({color:0xf59e0b});
- }
- let g=new THREE.Group();
- let tubo=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,1,8),matManguera);
- tubo.name='tubo';
- let boca=new THREE.Mesh(new THREE.CylinderGeometry(.38,.22,.42,10),matBocaChupa);
- boca.name='boca';
- let aro=new THREE.Mesh(new THREE.TorusGeometry(2.15,.14,8,22),matAroChupa);
- aro.name='aro';
- aro.rotation.x=Math.PI/2;
- let marca=new THREE.Mesh(new THREE.CircleGeometry(1.9,18),new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}));
- marca.name='marca';
- marca.rotation.x=-Math.PI/2;
- let poste=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.4,8),matPosteChupa);
- poste.name='poste';
- g.add(tubo);g.add(boca);g.add(aro);g.add(marca);g.add(poste);
- g.visible=false;
- scene.add(g);
- m.manguera=g;
- return g;
-}
-function quitarManguera(m){
- if(!m||!m.manguera)return;
- scene.remove(m.manguera);
- m.manguera.traverse(o=>{if(o.geometry)o.geometry.dispose();});
- m.manguera=null;
-}
-function actualizarMangueras(){
- let t=performance.now()*.004;
- for(let i=0;i<maquinas.length;i++){
-  let m=maquinas[i];
-  let g=asegurarManguera(m);
-  if(m.cavaX==null||m.cavaZ==null||!m.mesh){g.visible=false;continue;}
-  let boca=m.mesh.getObjectByName('bocaChupa');
-  let origen=new THREE.Vector3();
-  if(boca)boca.getWorldPosition(origen);
-  else origen.set(m.mesh.position.x,m.mesh.position.y+.7,m.mesh.position.z+1.2);
-  let piso=sueloArena(m.cavaX,m.cavaZ);
-  // El aro se ve en el borde del hoyo, no en el fondo, para saber dónde está chupando.
-  let borde=zEn(m.cavaX+3.1,m.cavaZ);
-  if(borde==null||!isFinite(borde))borde=piso==null?.1:piso;
-  let destino=new THREE.Vector3(m.cavaX,borde+.35,m.cavaZ);
-  _dirManguera.copy(destino).sub(origen);
-  let largo=Math.max(.4,_dirManguera.length());
-  let tubo=g.getObjectByName('tubo');
-  tubo.position.copy(origen).add(destino).multiplyScalar(.5);
-  tubo.scale.set(1,largo,1);
-  tubo.quaternion.setFromUnitVectors(_ejeManguera,_dirManguera.normalize());
-  let boquilla=g.getObjectByName('boca');
-  boquilla.position.copy(destino);
-  boquilla.position.y+=.12;
-  let aro=g.getObjectByName('aro');
-  aro.position.set(m.cavaX,borde+.12,m.cavaZ);
-  let pulso=1+Math.sin(t+i)*.08;
-  aro.scale.set(pulso,pulso,pulso);
-  let marca=g.getObjectByName('marca');
-  marca.position.set(m.cavaX,borde+.06,m.cavaZ);
-  let poste=g.getObjectByName('poste');
-  poste.position.set(m.cavaX,borde+1.25,m.cavaZ);
-  g.visible=true;
- }
-}
 function lanzarChupada(m,cuantos){
  asegurarGranosCinta();
  let dest=new THREE.Vector3(m.x,m.mesh.position.y+1.8,m.z);
@@ -5338,7 +5345,6 @@ function seguirBalde(){
 }
 function limpiarMaquinas(){
  for(let i=0;i<maquinas.length;i++){
-  quitarManguera(maquinas[i]);
   scene.remove(maquinas[i].mesh);
  }
  maquinas=[];
@@ -5420,7 +5426,8 @@ function colocarMaquina(){
 function absorber(m,paso){
  let ritmo=ritmoTipo(m.tipo,nivelDe(m.tipo));
  if(ritmo<=0){m.chupando=false;return;}
- if(m.cavaX==null||!tieneArena(m.cavaX,m.cavaZ)){
+ let quedaAqui=m.cavaX!=null&&(playaClave&&esPlayaMundo(playaClave)?arenaQuedaEnDisco(m.cavaX,m.cavaZ,4.4)>.045:tieneArena(m.cavaX,m.cavaZ));
+ if(m.cavaX==null||!quedaAqui){
   let sitio=sitioRestante();
   if(!sitio){m.chupando=false;anunciarPlayaVacia();return;}
   m.cavaX=sitio.x;m.cavaZ=sitio.z;
@@ -5450,14 +5457,12 @@ function absorber(m,paso){
 function actualizarMaquinas(dt){
  if(elMenu.style.display!=='none')return;
  if(enCiudad){if(maquinas.length)limpiarMaquinas();return;}
- actualizarMangueras();
  if(!palaLista())return;
  let ids=tiposMaquina();
  for(let t=0;t<ids.length;t++){
   let cupo=nivelDe(ids[t]);
   for(let i=maquinas.length-1;i>=0&&colocadasDe(ids[t])>cupo;i--){
    if(maquinas[i].tipo!==ids[t])continue;
-   quitarManguera(maquinas[i]);
    scene.remove(maquinas[i].mesh);maquinas.splice(i,1);
   }
  }

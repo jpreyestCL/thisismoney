@@ -615,37 +615,39 @@ function texturaCanvas(tam,dibujar,repX,repY,lineal){
 const ARENA_S=512;
 const lienzoArena=document.createElement('canvas');lienzoArena.width=lienzoArena.height=ARENA_S;
 const ga=lienzoArena.getContext('2d');
-ga.fillStyle='#d7b57c';ga.fillRect(0,0,ARENA_S,ARENA_S);
-for(let i=0;i<22;i++){
- const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=28+Math.random()*70;
+ga.fillStyle='#d2b07a';ga.fillRect(0,0,ARENA_S,ARENA_S);
+for(let i=0;i<36;i++){
+ const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=18+Math.random()*90;
  const grd=ga.createRadialGradient(x,y,0,x,y,r);
- grd.addColorStop(0,['rgba(236,210,156,.38)','rgba(196,158,104,.22)','rgba(224,190,132,.28)'][i%3]);
- grd.addColorStop(1,'rgba(224,196,138,0)');
+ grd.addColorStop(0,['rgba(232,206,154,.34)','rgba(186,148,96,.2)','rgba(214,176,118,.26)','rgba(168,132,86,.16)'][i%4]);
+ grd.addColorStop(1,'rgba(210,176,122,0)');
  ga.fillStyle=grd;ga.beginPath();ga.arc(x,y,r,0,7);ga.fill();
 }
 const imgArena=ga.getImageData(0,0,ARENA_S,ARENA_S);
 for(let y=0;y<ARENA_S;y++){
  for(let x=0;x<ARENA_S;x++){
   const o=(y*ARENA_S+x)*4;
-  const fino=(Math.random()-.5)*34;
-  const medio=(Math.random()-.5)*14;
-  const onda=Math.sin(y*.31+Math.sin(x*.028)*2.1)*7+Math.sin(x*.07+y*.018)*3;
-  const veta=Math.sin((x+y)*.045)*4;
-  imgArena.data[o]=Math.max(0,Math.min(255,imgArena.data[o]+fino+medio+onda+veta));
-  imgArena.data[o+1]=Math.max(0,Math.min(255,imgArena.data[o+1]+fino*.86+medio*.8+onda*.7+veta*.6));
-  imgArena.data[o+2]=Math.max(0,Math.min(255,imgArena.data[o+2]+fino*.55+medio*.45+onda*.35));
+  const fino=(Math.random()-.5)*28;
+  const medio=(Math.random()-.5)*12;
+  // Ondas de viento, torcidas, como la arena seca de la playa.
+  const viento=Math.sin(y*.16+Math.sin(x*.018)*3.2+Math.sin(y*.011)*1.6)*14;
+  const rizo=Math.sin((x*.09+y*.04)+Math.sin(x*.025)*2.1)*6;
+  const veta=Math.sin((x*.7+y)*.038)*5;
+  imgArena.data[o]=Math.max(0,Math.min(255,imgArena.data[o]+fino+medio+viento+rizo+veta));
+  imgArena.data[o+1]=Math.max(0,Math.min(255,imgArena.data[o+1]+fino*.84+medio*.78+viento*.72+rizo*.6+veta*.55));
+  imgArena.data[o+2]=Math.max(0,Math.min(255,imgArena.data[o+2]+fino*.52+medio*.42+viento*.38+rizo*.28));
  }
 }
 ga.putImageData(imgArena,0,0);
-for(let i=0;i<6400;i++){
- const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=.35+Math.random()*.85;
+for(let i=0;i<14000;i++){
+ const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S,r=.28+Math.random()*.7;
  const tono=Math.random();
- ga.fillStyle=tono<.38?'rgba(156,122,74,.38)':(tono<.72?'rgba(246,230,190,.42)':(tono<.9?'rgba(186,150,96,.32)':'rgba(120,96,64,.28)'));
+ ga.fillStyle=tono<.34?'rgba(148,114,70,.34)':(tono<.68?'rgba(244,226,186,.4)':(tono<.88?'rgba(176,140,90,.3)':'rgba(112,88,58,.26)'));
  ga.beginPath();ga.arc(x,y,r,0,7);ga.fill();
 }
-for(let i=0;i<180;i++){
+for(let i=0;i<420;i++){
  const x=Math.random()*ARENA_S,y=Math.random()*ARENA_S;
- ga.fillStyle='rgba(255,248,230,.55)';
+ ga.fillStyle=Math.random()<.7?'rgba(255,246,220,.5)':'rgba(90,70,48,.28)';
  ga.fillRect(x,y,1,1);
 }
 const pixelesArena=ga.getImageData(0,0,ARENA_S,ARENA_S).data;
@@ -668,7 +670,7 @@ function luzArena(x,y){
 }
 for(let y=0;y<ARENA_S;y++)for(let x=0;x<ARENA_S;x++){
  const dx=luzArena(x+1,y)-luzArena(x-1,y), dy=luzArena(x,y+1)-luzArena(x,y-1);
- let nx=-dx*.028, ny=-dy*.028, nz=1;
+ let nx=-dx*.042, ny=-dy*.042, nz=1;
  const len=Math.hypot(nx,ny,nz)||1; nx/=len;ny/=len;nz/=len;
  const o=(y*ARENA_S+x)*4;
  imgN.data[o]=(nx*.5+.5)*255; imgN.data[o+1]=(ny*.5+.5)*255; imgN.data[o+2]=(nz*.5+.5)*255; imgN.data[o+3]=255;
@@ -1199,7 +1201,7 @@ function botarMundo(){
   }
  });
  scene.remove(mundo);
- mundo=null;parcheArena=null;hoyosFinos=[];tilesHoyo={};mascaraHuecos=null;mascaraDatos=null;fuegoLuz=null;boca=null;balde=null;horno=null;arenaBalde=null;castilloArena=null;mesaBotellas=null;
+ mundo=null;parcheArena=null;hoyosFinos=[];arenaCavas={};arenaCavaHay=false;cavasSucias={};tilesHoyo={};mascaraHuecos=null;mascaraDatos=null;fuegoLuz=null;boca=null;balde=null;horno=null;arenaBalde=null;castilloArena=null;mesaBotellas=null;
  palmaTronco=palmaHojas=palmaCocos=null;espumaMesh=null;monticuloMesh=null;pastoMesh=null;
  puntosDestellos=null;destelloPos=null;destelloCol=null;
  rocasMeshes=[];estrellaMallas=[];meshCapa=[];meshRayas=[];meshBisagra=[];
@@ -2141,8 +2143,12 @@ function construirPlaya(){
     vec4 texelColor=mix(mix(granoLejos,granoCerca,.68),texture2D(map,uvParedArena()),paredMapa);
     texelColor=mapTexelToLinear(texelColor);
     diffuseColor*=texelColor;
-    float chispa=step(0.94,granoCerca.r)* (1.0-paredMapa);
-    diffuseColor.rgb+=vec3(chispa*0.07,chispa*0.055,chispa*0.03);
+    float chispa=step(0.93,granoCerca.r)*(1.0-paredMapa);
+    diffuseColor.rgb+=vec3(chispa*0.055,chispa*0.042,chispa*0.022);
+    float mancha=sin(vArenaPos.x*0.045+sin(vArenaPos.z*0.03))*sin(vArenaPos.z*0.038);
+    diffuseColor.rgb*=0.93+mancha*0.07;
+    float humeda=smoothstep(0.62,0.92,vOrilla);
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.78,0.74,0.66),humeda*0.55);
     float tierra=smoothstep(0.15,0.85,vTierra);
     if(tierra>0.001){
      vec4 tierraTex=texture2D(uTierra,vArenaPos.xz*0.18);
@@ -2161,7 +2167,7 @@ function construirPlaya(){
     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.55,0.66,0.72),orilla);
     roughnessFactor=mix(roughnessFactor,0.96,smoothstep(0.15,0.85,vTierra));`)
    .replace('#include <normal_fragment_maps>',`#ifdef USE_NORMALMAP
-    float paredNor=paredArena();
+    float paredNor=smoothstep(0.08,0.38,1.0-abs(caraArena().y));
     vec2 uvP=uvParedArena();
     vec3 mapN=texture2D(normalMap,vec2(vArenaPos.x/3.4,vArenaPos.z/3.7)).xyz*2.0-1.0;
     vec3 mapP=texture2D(normalMap,uvP).xyz*2.0-1.0;
@@ -2469,6 +2475,7 @@ let hoyosFinosPendientes=null;
 function leerHoyos(d){
  hoyoProf={};
  hoyosFinosPendientes=Array.isArray(d&&d.hoyosFinos)?d.hoyosFinos:null;
+ cavasPendientes=d&&d.cavas&&typeof d.cavas==='object'?d.cavas:null;
  let crudo=d&&d.hoyos;
  if(typeof crudo==='string'){
   if(!crudo)return;
@@ -2492,7 +2499,8 @@ function datosPartida(){
   conchas:conchasGuardadas.slice(),mejoras:mejoras.map(m=>m.nivel),
   x:jugador.position.x,z:jugador.position.z,yaw,pitch,horaDia,numeroDia,
   hoyos:serializarHoyos(),
-  hoyosFinos:hoyosFinos.map(h=>h.plano?[+h.x.toFixed(2),+h.z.toFixed(2),+h.r.toFixed(2),+h.p.toFixed(3),1]:[+h.x.toFixed(2),+h.z.toFixed(2),+h.r.toFixed(2),+h.p.toFixed(3)]),
+  hoyosFinos:[],
+  cavas:serializarCavas(),
   maquinas:maquinas.map(m=>({x:+m.x.toFixed(2),z:+m.z.toFixed(2),tipo:m.tipo||'maquina'})),
   baldeSigue,baldeX:posBalde.x,baldeZ:posBalde.z,
   aspiraEnergia,aspiraRecarga,enCinta,playaAvisada,
@@ -3205,13 +3213,13 @@ function sombrearArenaHoyo(col,i,baja){
 }
 function pintarArenaCavada(col,i,prof,geo){
  let t=Math.min(1,Math.max(0,prof/fondoArena()));
- let piso=prof>=fondoArena()-.28;
- // Mientras queda arena, el hoyo sigue siendo arena. Al llegar al fondo, donde ya no se puede sacar más, se ve tierra café.
- if(piso)col.setXYZ(i,.46,.30,.16);
- else col.setXYZ(i,1-t*.04,1-t*.05,1-t*.03);
+ // El café entra de a poco al llegar al fondo. Un corte duro dejaba el borde del hoyo en dientes.
+ let piso=Math.min(1,Math.max(0,(prof-(fondoArena()-.7))/.7));
+ let arenaR=1-t*.04, arenaG=1-t*.05, arenaB=1-t*.03;
+ col.setXYZ(i, arenaR+( .46-arenaR)*piso, arenaG+(.30-arenaG)*piso, arenaB+(.16-arenaB)*piso);
  if(geo){
   asegurarTierra(geo);
-  geo.attributes.tierra.setX(i,piso?1:0);
+  geo.attributes.tierra.setX(i,piso);
   geo.attributes.tierra.needsUpdate=true;
  }
 }
@@ -3289,10 +3297,12 @@ function bajarVertice(pos,col,i,quita){
 }
 let parcheArena=null,hoyosFinos=[],parcheSucio=false;
 let tilesHoyo={},mascaraHuecos=null,mascaraDatos=null,mascaraW=0,mascaraH=0,matTileHoyo=null;
-const PARCHE_LADO=24,PARCHE_SEG=96;
-const TILE_HOYO=24,TILE_SEG=80,TILE_HOYO_MAX=140;
+const PARCHE_LADO=24,PARCHE_SEG=72;
+const TILE_HOYO=24,TILE_SEG=64,TILE_HOYO_MAX=140;
 const HOYO_CELDA=2;
+const CAVA_CELDA=.5,CAVA_N=48;
 let hoyoCubos={},parcheBase=null,parcheBaseX=1e9,parcheBaseZ=1e9,parcheAlto=-1;
+let arenaCavas={},arenaCavaHay=false,cavasSucias={},cavasPendientes=null,cavaPinturaLista=true;
 function puntoEnParche(x,z){
  if(!parcheArena)return false;
  return Math.abs(x-parcheArena.position.x)<=PARCHE_LADO/2-.2&&Math.abs(z-parcheArena.position.z)<=PARCHE_LADO/2-.2;
@@ -3307,57 +3317,176 @@ function alturaBaseMundo(){
 }
 function rehacerCubosHoyo(){
  hoyoCubos={};
- for(let i=0;i<hoyosFinos.length;i++){
-  let h=hoyosFinos[i];
-  let x0=Math.floor((h.x-h.r)/HOYO_CELDA),x1=Math.floor((h.x+h.r)/HOYO_CELDA);
-  let z0=Math.floor((h.z-h.r)/HOYO_CELDA),z1=Math.floor((h.z+h.r)/HOYO_CELDA);
-  for(let ix=x0;ix<=x1;ix++)for(let iz=z0;iz<=z1;iz++){
-   let k=ix+','+iz;
-   (hoyoCubos[k]||(hoyoCubos[k]=[])).push(h);
+}
+function zSurCava(){return arenaCentroZ-arenaA/2;}
+function claveCavaDe(x,z){
+ let ix=Math.floor((x+arenaL/2)/TILE_HOYO);
+ let iz=Math.floor((z-zSurCava())/TILE_HOYO);
+ return ix+','+iz;
+}
+function leerCavaCelda(cx,cz){
+ if(cx<0||cz<0)return 0;
+ let x=-arenaL/2+(cx+.5)*CAVA_CELDA;
+ let z=zSurCava()+(cz+.5)*CAVA_CELDA;
+ let a=arenaCavas[claveCavaDe(x,z)];
+ if(!a)return 0;
+ let ix=Math.floor((x+arenaL/2)/TILE_HOYO),iz=Math.floor((z-zSurCava())/TILE_HOYO);
+ let lx=cx-ix*CAVA_N,lz=cz-iz*CAVA_N;
+ if(lx<0||lz<0||lx>=CAVA_N||lz>=CAVA_N)return 0;
+ return a[lz*CAVA_N+lx]||0;
+}
+function bajaHoyoFino(x,z){
+ if(!arenaCavaHay)return 0;
+ let fx=(x+arenaL/2)/CAVA_CELDA-.5;
+ let fz=(z-zSurCava())/CAVA_CELDA-.5;
+ let x0=Math.floor(fx),z0=Math.floor(fz);
+ let tx=fx-x0,tz=fz-z0;
+ let d00=leerCavaCelda(x0,z0),d10=leerCavaCelda(x0+1,z0);
+ let d01=leerCavaCelda(x0,z0+1),d11=leerCavaCelda(x0+1,z0+1);
+ let a=d00+(d10-d00)*tx,b=d01+(d11-d01)*tx;
+ return a+(b-a)*tz;
+}
+function cavaTieneAlgo(k){
+ let a=arenaCavas[k];
+ if(!a)return false;
+ for(let i=0;i<a.length;i++)if(a[i]>.02)return true;
+ return false;
+}
+function bajarCeldaCava(cx,cz,cuanto){
+ if(!(cuanto>0))return 0;
+ let x=-arenaL/2+(cx+.5)*CAVA_CELDA;
+ let z=zSurCava()+(cz+.5)*CAVA_CELDA;
+ if(Math.abs(x)>arenaL/2||z<zSurCava()||z>zSurCava()+arenaA)return 0;
+ let k=claveCavaDe(x,z);
+ let ix=Math.floor((x+arenaL/2)/TILE_HOYO),iz=Math.floor((z-zSurCava())/TILE_HOYO);
+ let lx=cx-ix*CAVA_N,lz=cz-iz*CAVA_N;
+ if(lx<0||lz<0||lx>=CAVA_N||lz>=CAVA_N)return 0;
+ let a=arenaCavas[k]||(arenaCavas[k]=new Float32Array(CAVA_N*CAVA_N));
+ let i=lz*CAVA_N+lx;
+ let tope=alturaBaseMundo();
+ let queda=Math.max(0,tope-a[i]);
+ let real=Math.min(cuanto,queda);
+ if(real<=.0004)return 0;
+ a[i]+=real;
+ arenaCavaHay=true;
+ cavasSucias[k]=true;
+ return real;
+}
+function cavarCeldasMundo(cx,cz,radio,cuanto,forma){
+ let bajo=0,n=0,mirados=0,enFondo=0;
+ let r=Math.max(CAVA_CELDA,radio||1);
+ let cx0=Math.floor((cx-r+arenaL/2)/CAVA_CELDA),cx1=Math.floor((cx+r+arenaL/2)/CAVA_CELDA);
+ let cz0=Math.floor((cz-r-zSurCava())/CAVA_CELDA),cz1=Math.floor((cz+r-zSurCava())/CAVA_CELDA);
+ for(let iz=cz0;iz<=cz1;iz++){
+  for(let ix=cx0;ix<=cx1;ix++){
+   let x=-arenaL/2+(ix+.5)*CAVA_CELDA;
+   let z=zSurCava()+(iz+.5)*CAVA_CELDA;
+   let d=Math.hypot(x-cx,z-cz);
+   if(d>r)continue;
+   mirados++;
+   let t=1-d/Math.max(r,.001);
+   let baja=forma==='cuenco'?cuanto*Math.max(.28,t*t):cuanto;
+   let real=bajarCeldaCava(ix,iz,baja);
+   if(real>0){bajo=Math.max(bajo,real);n++;}
+   else if(alturaBaseMundo()-leerCavaCelda(ix,iz)<=.045)enFondo++;
+  }
+ }
+ return {bajo:bajo,n:n,fondo:mirados>0&&n===0&&enFondo===mirados,suma:bajo,mirados:mirados};
+}
+function asentarArenaCava(cx,cz,radio){
+ // La arena de los lados se derrumba un poco, como en la playa, y el piso aspirado se queda limpio.
+ let alcance=(radio||2)+4.2;
+ let cx0=Math.floor((cx-alcance+arenaL/2)/CAVA_CELDA),cx1=Math.floor((cx+alcance+arenaL/2)/CAVA_CELDA);
+ let cz0=Math.floor((cz-alcance-zSurCava())/CAVA_CELDA),cz1=Math.floor((cz+alcance-zSurCava())/CAVA_CELDA);
+ let tope=alturaBaseMundo();
+ let pasoMax=.34;
+ for(let vuelta=0;vuelta<6;vuelta++){
+  for(let iz=cz0;iz<=cz1;iz++){
+   for(let ix=cx0;ix<=cx1;ix++){
+    let aqui=leerCavaCelda(ix,iz);
+    let altoAqui=tope-aqui;
+    let dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+    for(let n=0;n<4;n++){
+     let d=dirs[n];
+     let otro=leerCavaCelda(ix+d[0],iz+d[1]);
+     let altoOtro=tope-otro;
+     if(altoOtro-altoAqui<=pasoMax)continue;
+     let sobra=(altoOtro-altoAqui-pasoMax)*.45;
+     if(sobra>.01)bajarCeldaCava(ix+d[0],iz+d[1],sobra);
+    }
+   }
   }
  }
 }
-function bajaHoyoFino(x,z){
- if(!hoyosFinos.length)return 0;
- let lista=hoyoCubos[Math.floor(x/HOYO_CELDA)+','+Math.floor(z/HOYO_CELDA)];
- if(!lista)return 0;
- let baja=0;
- for(let i=0;i<lista.length;i++){
-  let h=lista[i];
-  let d=Math.hypot(x-h.x,z-h.z);
-  if(d>=h.r)continue;
-  let t=1-d/h.r;
-  // La máquina aspira un disco parejo hasta el suelo. La mano y la aspiradora siguen en cuenco.
-  let forma;
-  if(h.plano){
-   // El piso queda limpio y el borde baja en pendiente. Si el corte es vertical, la malla deja picos.
-   let borde=h.r*.52;
-   forma=d<=borde?1:Math.max(0,(h.r-d)/(h.r-borde));
-  }else forma=h.p>=fondoArena()-.35?Math.min(1,Math.pow(t,.42)):t*t;
-  baja=Math.max(baja,h.p*forma);
+function serializarCavas(){
+ let out={};
+ Object.keys(arenaCavas).forEach(k=>{
+  let a=arenaCavas[k],trozos=[];
+  for(let i=0;i<a.length;i++)if(a[i]>.02)trozos.push(i,+a[i].toFixed(2));
+  if(trozos.length)out[k]=trozos;
+ });
+ return out;
+}
+function cargarCavas(dato){
+ arenaCavas={};arenaCavaHay=false;
+ if(!dato||typeof dato!=='object')return;
+ Object.keys(dato).forEach(k=>{
+  let trozos=dato[k];
+  if(!Array.isArray(trozos))return;
+  let a=new Float32Array(CAVA_N*CAVA_N),hubo=false;
+  for(let i=0;i+1<trozos.length;i+=2){
+   let idx=+trozos[i],p=+trozos[i+1];
+   if(idx>=0&&idx<a.length&&p>0){a[idx]=Math.min(fondoArena(),p);hubo=true;}
+  }
+  if(hubo){arenaCavas[k]=a;arenaCavaHay=true;}
+ });
+}
+function estamparHoyoViejo(h){
+ if(!h)return;
+ let r=Math.max(.2,+h.r||1),p=Math.max(0,+h.p||0);
+ if(!(p>0))return;
+ let cx0=Math.floor((h.x-r+arenaL/2)/CAVA_CELDA),cx1=Math.floor((h.x+r+arenaL/2)/CAVA_CELDA);
+ let cz0=Math.floor((h.z-r-zSurCava())/CAVA_CELDA),cz1=Math.floor((h.z+r-zSurCava())/CAVA_CELDA);
+ for(let iz=cz0;iz<=cz1;iz++){
+  for(let ix=cx0;ix<=cx1;ix++){
+   let x=-arenaL/2+(ix+.5)*CAVA_CELDA;
+   let z=zSurCava()+(iz+.5)*CAVA_CELDA;
+   let d=Math.hypot(x-h.x,z-h.z);
+   if(d>=r)continue;
+   let t=1-d/r;
+   let forma=h.plano?(d<=r*.52?1:Math.max(0,(r-d)/(r-r*.52))):(p>=fondoArena()-.35?Math.min(1,Math.pow(t,.42)):t*t);
+   let quiere=p*forma;
+   let ya=leerCavaCelda(ix,iz);
+   if(quiere>ya)bajarCeldaCava(ix,iz,quiere-ya);
+  }
  }
- return baja;
 }
 function alturaParche(x,z){
  return alturaArenaSinHoyo(x,z)-bajaHoyoArena(x,z);
 }
 function restaurarHoyosFinos(){
- if(!hoyosFinosPendientes)return;
  hoyosFinos=[];
- for(let i=0;i<hoyosFinosPendientes.length;i++){
-  let h=hoyosFinosPendientes[i];
-  if(!h)continue;
-  let x=+h[0],z=+h[1],r=+h[2],p=+h[3];
-  if(!Number.isFinite(x)||!Number.isFinite(z)||!(r>0)||!(p>0))continue;
-  if(Math.abs(x)>nivel.largo/2+2||z<LIMITE_Z-2||z>ROCAS_Z+nivel.ancho+2)continue;
-  hoyosFinos.push({x:x,z:z,r:Math.min(9,r),p:Math.min(fondoArena(),p),plano:!!h[4]});
+ if(cavasPendientes){
+  cargarCavas(cavasPendientes);
+  cavasPendientes=null;
+  hoyosFinosPendientes=null;
+ }else if(hoyosFinosPendientes){
+  for(let i=0;i<hoyosFinosPendientes.length;i++){
+   let h=hoyosFinosPendientes[i];
+   if(!h)continue;
+   let x=+h[0],z=+h[1],r=+h[2],p=+h[3];
+   if(!Number.isFinite(x)||!Number.isFinite(z)||!(r>0)||!(p>0))continue;
+   if(Math.abs(x)>nivel.largo/2+2||z<LIMITE_Z-2||z>ROCAS_Z+nivel.ancho+2)continue;
+   estamparHoyoViejo({x:x,z:z,r:Math.min(9,r),p:Math.min(fondoArena(),p),plano:!!h[4]});
+  }
+  hoyosFinosPendientes=null;
  }
- hoyosFinosPendientes=null;
- rehacerCubosHoyo();
+ if(!arenaCavaHay)return;
  parcheSucio=true;
  if(parcheArena)pintarParcheArena();
  aplicarHoyosMalla();
  sincronizarTilesHoyo();
+ cavasSucias={};
 }
 function mascaraHuecosVacia(){
  let dato=new Uint8Array([0,0,0,255]);
@@ -3419,7 +3548,7 @@ function pintarTileHoyo(tile){
  for(let i=0;i<pos.count;i++){
   let x=tile.position.x+pos.getX(i);
   let z=tile.position.z-pos.getY(i);
-  let baja=hoyosFinos.length?bajaHoyoArena(x,z):0;
+  let baja=arenaCavaHay?bajaHoyoArena(x,z):0;
   pos.setZ(i,alturaArenaSinHoyo(x,z)-baja);
   let queda=Math.max(0,alto-baja);
   pintarArenaCavada(col,i,fondoArena()-queda,tile.geometry);
@@ -3458,11 +3587,7 @@ function asegurarTileHoyo(x,z){
  return tile;
 }
 function tileTieneHoyo(tile){
- for(let i=0;i<hoyosFinos.length;i++){
-  let h=hoyosFinos[i];
-  if(Math.abs(h.x-tile.position.x)<=TILE_HOYO/2+h.r&&Math.abs(h.z-tile.position.z)<=TILE_HOYO/2+h.r)return true;
- }
- return false;
+ return cavaTieneAlgo(claveCavaDe(tile.position.x,tile.position.z));
 }
 function alcanceTilesHoyo(){
  // Los hoyos finos se dibujan cerca. Más lejos alcanza la malla grande, y no se pintan 100 baldosas.
@@ -3477,13 +3602,19 @@ function tileCercaDelJugador(tile){
  return Math.hypot(tile.position.x-jugador.position.x,tile.position.z-jugador.position.z)<=alcanceTilesHoyo()+TILE_HOYO*.75;
 }
 function pedirTilesDeHoyo(h){
- if(!h||!hoyoCercaDelJugador(h))return;
- let r=h.r+1.2;
+ if(!h)return;
+ if(h.x!=null&&!hoyoCercaDelJugador(h))return;
  asegurarTileHoyo(h.x,h.z);
- asegurarTileHoyo(h.x-r,h.z);
- asegurarTileHoyo(h.x+r,h.z);
- asegurarTileHoyo(h.x,h.z-r);
- asegurarTileHoyo(h.x,h.z+r);
+}
+function pedirTilesCavados(){
+ Object.keys(arenaCavas).forEach(k=>{
+  if(!cavaTieneAlgo(k))return;
+  let p=k.split(','),ix=+p[0],iz=+p[1];
+  let x=-arenaL/2+(ix+.5)*TILE_HOYO;
+  let z=zSurCava()+(iz+.5)*TILE_HOYO;
+  if(jugador&&Math.hypot(x-jugador.position.x,z-jugador.position.z)>alcanceTilesHoyo()+TILE_HOYO)return;
+  asegurarTileHoyo(x,z);
+ });
 }
 function tileTocaHoyo(tile,hoyo){
  if(!tile||!hoyo)return false;
@@ -3492,8 +3623,9 @@ function tileTocaHoyo(tile,hoyo){
 }
 function sincronizarTilesHoyo(hoyo){
  if(!playaClave||!esPlayaMundo(playaClave)||!parcheArena)return;
- if(hoyo)pedirTilesDeHoyo(hoyo);
- else for(let i=0;i<hoyosFinos.length;i++)pedirTilesDeHoyo(hoyosFinos[i]);
+ if(hoyo&&hoyo.x!=null)pedirTilesDeHoyo(hoyo);
+ else pedirTilesCavados();
+ let solo=hoyo&&hoyo.clave?hoyo.clave:null;
  Object.keys(tilesHoyo).forEach(k=>{
   let tile=tilesHoyo[k];
   if(!tileTieneHoyo(tile)){
@@ -3505,12 +3637,29 @@ function sincronizarTilesHoyo(hoyo){
   let cerca=tileCercaDelJugador(tile);
   tile.visible=cerca;
   if(!cerca)return;
-  // Si solo cambió un hoyo, se repinta esa baldosa y no todas las de la playa.
-  if(hoyo&&!tileTocaHoyo(tile,hoyo))return;
+  if(solo&&k!==solo&&!cavasSucias[k])return;
+  if(!solo&&Object.keys(cavasSucias).length&&!cavasSucias[k]&&tile.userData.pintada)return;
   pintarTileHoyo(tile);
+  tile.userData.pintada=true;
  });
  pintarMascaraHuecos();
  seguirHuecoParche();
+}
+function pintarCavasSucias(){
+ if(!playaClave||!esPlayaMundo(playaClave))return;
+ let claves=Object.keys(cavasSucias);
+ if(!claves.length)return;
+ let cercaJugador=false;
+ for(let i=0;i<claves.length;i++){
+  let p=claves[i].split(','),ix=+p[0],iz=+p[1];
+  let x=-arenaL/2+(ix+.5)*TILE_HOYO,z=zSurCava()+(iz+.5)*TILE_HOYO;
+  if(parcheArena&&Math.hypot(x-parcheArena.position.x,z-parcheArena.position.z)<PARCHE_LADO)cercaJugador=true;
+  pedirTilesDeHoyo({x:x,z:z});
+ }
+ if(cercaJugador)parcheSucio=true;
+ aplicarHoyosMalla({sucias:claves});
+ sincronizarTilesHoyo();
+ cavasSucias={};
 }
 let tilesVistaX=1e9,tilesVistaZ=1e9;
 function actualizarTilesCerca(){
@@ -3519,7 +3668,7 @@ function actualizarTilesCerca(){
  tilesVistaX=jugador.position.x;tilesVistaZ=jugador.position.z;
  let cambio=false;
  let ya=new Set(Object.keys(tilesHoyo));
- for(let i=0;i<hoyosFinos.length;i++)pedirTilesDeHoyo(hoyosFinos[i]);
+ pedirTilesCavados();
  Object.keys(tilesHoyo).forEach(k=>{
   if(ya.has(k))return;
   let tile=tilesHoyo[k];
@@ -3538,7 +3687,7 @@ function actualizarTilesCerca(){
  if(cambio)pintarMascaraHuecos();
 }
 function armarParcheArena(mat){
- hoyosFinos=[];hoyoCubos={};parcheBase=null;parcheBaseX=1e9;parcheAlto=-1;
+ hoyosFinos=[];hoyoCubos={};arenaCavas={};arenaCavaHay=false;cavasSucias={};parcheBase=null;parcheBaseX=1e9;parcheAlto=-1;
  tilesHoyo={};matTileHoyo=null;tilesVistaX=1e9;tilesVistaZ=1e9;
  parcheSucio=true;
  let geo=new THREE.PlaneGeometry(PARCHE_LADO,PARCHE_LADO,PARCHE_SEG,PARCHE_SEG);
@@ -3555,7 +3704,7 @@ function armarParcheArena(mat){
   fino.normalMap.repeat.set(arenaL/8,arenaA/8.6);
   fino.roughnessMap.wrapS=fino.roughnessMap.wrapT=THREE.RepeatWrapping;
   fino.roughnessMap.repeat.set(arenaL/8,arenaA/8.6);
-  fino.normalScale=new THREE.Vector2(1.35,1.35);
+  fino.normalScale=new THREE.Vector2(1.7,1.7);
  }
  fino.userData.esParcheArena=true;
  fino.onBeforeCompile=function(shader){
@@ -3603,7 +3752,7 @@ function pintarParcheArena(){
   for(let i=0;i<parcheBase.length;i++)parcheBase[i]-=bajaArena;
  }
  parcheAlto=alto;
- let hayHoyos=hoyosFinos.length>0;
+ let hayHoyos=arenaCavaHay;
  for(let i=0;i<pos.count;i++){
   let baja=0;
   if(hayHoyos){
@@ -3656,27 +3805,9 @@ function cavarHoyoFino(cx,cz,radio,hondo,topeR,topeP){
  let pMax=topeP==null?.55:topeP;
  let r=Math.max(.16,Math.min(rMax,radio));
  let p=Math.max(.03,Math.min(pMax,hondo));
- let junto=null,quitoViejo=false;
- for(let i=0;i<hoyosFinos.length;i++){
-  if(Math.hypot(hoyosFinos[i].x-cx,hoyosFinos[i].z-cz)<Math.min(r,hoyosFinos[i].r)*.45){junto=hoyosFinos[i];break;}
- }
- if(junto){
-  junto.p=Math.min(fondoArena(),junto.p+p*.55);
-  junto.r=Math.min(9,Math.max(junto.r,r));
- }else{
-  hoyosFinos.push({x:cx,z:cz,r:r,p:p});
-  if(hoyosFinos.length>480){hoyosFinos.shift();quitoViejo=true;}
- }
- rehacerCubosHoyo();
- parcheSucio=true;
- aplicarHoyosMalla(quitoViejo?null:(junto||hoyosFinos[hoyosFinos.length-1]));
- sincronizarTilesHoyo(quitoViejo?null:(junto||hoyosFinos[hoyosFinos.length-1]));
- // El parche se queda con el jugador. Si una máquina cava lejos, no hay que saltar la vista al horno.
- if(parcheArena&&jugador&&Math.hypot(cx-jugador.position.x,cz-jugador.position.z)<PARCHE_LADO/2-1&&!puntoEnParche(cx,cz)){
-  parcheArena.position.x=jugador.position.x;
-  parcheArena.position.z=jugador.position.z;
- }
- return 1;
+  let cava=cavarCeldasMundo(cx,cz,r,p,'cuenco');
+ if(cavaPinturaLista){asentarArenaCava(cx,cz,r);pintarCavasSucias();}
+ return cava.n?1:0;
 }
 function sacarArenaGranos(cx,cz,granos){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
@@ -3805,34 +3936,13 @@ function arenaQuedaEnDisco(cx,cz,radio){
 function tocarArena(cx,cz,radio,cuanto,soloSobre){
  if(!arenaMesh||!arenaBase)return {bajo:0,fondo:true,n:0};
  if(playaClave&&esPlayaMundo(playaClave)){
-  // La máquina aspira la arena del lugar, pareja, hasta tocar el suelo. No deja un pinchito.
-  let radioHoyo=Math.max(4.4,radio||2.6);
+  // Igual que antes: baja la arena del lugar, pareja, hasta que no quede y se toque el suelo.
+  let radioHoyo=Math.max(.8,radio||2.6);
   let hondoHoyo=Math.max(.08,Math.min(1.35,cuanto||.12));
-  let queda=arenaQuedaEnDisco(cx,cz,radioHoyo);
-  if(queda<=.045)return {bajo:0,fondo:true,n:0,suma:0};
-  hondoHoyo=Math.min(hondoHoyo,queda);
-  let junto=null;
-  for(let i=0;i<hoyosFinos.length;i++){
-   let h=hoyosFinos[i];
-   if(!h.plano)continue;
-   if(Math.hypot(h.x-cx,h.z-cz)<Math.max(1.1,radioHoyo*.45)){junto=h;break;}
-  }
-  if(junto){
-   junto.plano=true;
-   junto.p=Math.min(fondoArena(),junto.p+hondoHoyo);
-   junto.r=Math.max(junto.r,radioHoyo);
-  }else{
-   hoyosFinos.push({x:cx,z:cz,r:radioHoyo,p:hondoHoyo,plano:true});
-   if(hoyosFinos.length>480)hoyosFinos.shift();
-   junto=hoyosFinos[hoyosFinos.length-1];
-  }
-  rehacerCubosHoyo();
-  parcheSucio=true;
-  aplicarHoyosMalla(junto);
-  sincronizarTilesHoyo(junto);
+  let cava=cavarCeldasMundo(cx,cz,radioHoyo,hondoHoyo,'plano');
+  if(cavaPinturaLista){asentarArenaCava(cx,cz,radioHoyo);pintarCavasSucias();}
   ajustarArenaMundo();
-  let quedaDespues=arenaQuedaEnDisco(cx,cz,radioHoyo);
-  return {bajo:hondoHoyo,fondo:quedaDespues<=.045,n:1,suma:hondoHoyo};
+  return {bajo:cava.bajo,fondo:cava.fondo,n:cava.n,suma:cava.suma};
  }
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
@@ -3937,7 +4047,7 @@ function pintarVerticeMundo(i,alto){
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
  let x=pos.getX(i),z=arenaCentroZ-pos.getY(i);
- let baja=hoyosFinos.length?bajaHoyoArena(x,z):0;
+  let baja=arenaCavaHay?bajaHoyoArena(x,z):0;
  let base=arenaBase[i]-fondoArena()+alto;
  pos.setZ(i,base-baja);
  pintarArenaCavada(col,i,fondoArena()-Math.max(0,alto-baja),arenaMesh.geometry);
@@ -3986,35 +4096,34 @@ function marcarHoyoChico(hoyo,alto,paso){
   }
  }
 }
-function remarcarHoyosChicos(alto,paso,cx,cz,alcance){
- for(let i=0;i<hoyosFinos.length;i++){
-  let h=hoyosFinos[i];
-  if(alcance!=null&&Math.hypot(h.x-cx,h.z-cz)>alcance+h.r+paso)continue;
-  marcarHoyoChico(h,alto,paso);
- }
-}
 function aplicarHoyosMalla(hoyo){
  if(!playaClave||!esPlayaMundo(playaClave)||!arenaMesh||!arenaBase)return;
  let pos=arenaMesh.geometry.attributes.position;
  let col=arenaMesh.geometry.attributes.color;
  let alto=alturaBaseMundo();
- let paso=Math.max(arenaL/Math.max(1,arenaSegX),arenaA/Math.max(1,arenaSegZ));
- if(!hoyo){
+ let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ,zSur=arenaCentroZ-arenaA/2;
+ if(!hoyo||!hoyo.sucias){
   for(let i=0;i<pos.count;i++)pintarVerticeMundo(i,alto);
-  remarcarHoyosChicos(alto,paso);
   arenaMesh.geometry.computeVertexNormals();
   arenaMesh.geometry.computeBoundingSphere();
   arenaMesh.geometry.computeBoundingBox();
  }else{
-  let pasoX=arenaL/arenaSegX,pasoY=arenaA/arenaSegZ,zSur=arenaCentroZ-arenaA/2;
-  let alcance=Math.max(hoyo.r,paso)+paso;
-  let ix0=Math.max(0,Math.floor((hoyo.x-alcance+arenaL/2)/pasoX));
-  let ix1=Math.min(arenaSegX,Math.ceil((hoyo.x+alcance+arenaL/2)/pasoX));
-  let iy0=Math.max(0,Math.floor((hoyo.z-alcance-zSur)/pasoY));
-  let iy1=Math.min(arenaSegZ,Math.ceil((hoyo.z+alcance-zSur)/pasoY));
-  for(let iy=iy0;iy<=iy1;iy++)for(let ix=ix0;ix<=ix1;ix++)pintarVerticeMundo(iy*(arenaSegX+1)+ix,alto);
-  // pintarVerticeMundo deja plano el vértice si el hoyo no cae justo encima. Hay que volver a marcar todos los hoyos chicos de alrededor.
-  remarcarHoyosChicos(alto,paso,hoyo.x,hoyo.z,alcance);
+  let visto={};
+  for(let n=0;n<hoyo.sucias.length;n++){
+   let p=hoyo.sucias[n].split(','),ix=+p[0],iz=+p[1];
+   let x0=-arenaL/2+ix*TILE_HOYO-pasoX,x1=x0+TILE_HOYO+pasoX*2;
+   let z0=zSur+iz*TILE_HOYO-pasoY,z1=z0+TILE_HOYO+pasoY*2;
+   let ix0=Math.max(0,Math.floor((x0+arenaL/2)/pasoX));
+   let ix1=Math.min(arenaSegX,Math.ceil((x1+arenaL/2)/pasoX));
+   let iy0=Math.max(0,Math.floor((z0-zSur)/pasoY));
+   let iy1=Math.min(arenaSegZ,Math.ceil((z1-zSur)/pasoY));
+   for(let iy=iy0;iy<=iy1;iy++)for(let ixv=ix0;ixv<=ix1;ixv++){
+    let i=iy*(arenaSegX+1)+ixv;
+    if(visto[i])continue;
+    visto[i]=1;
+    pintarVerticeMundo(i,alto);
+   }
+  }
   arenaMesh.geometry.computeBoundingSphere();
   arenaMesh.geometry.computeBoundingBox();
  }
@@ -4824,20 +4933,9 @@ function cavarRobotPlaya(cx,cz,granos){
  if(!arenaMesh||granosQueQuedan()<=0)return 0;
  let g=Math.max(1,Math.round(granos));
  if(playaClave&&esPlayaMundo(playaClave)){
-  let radio=1.25,hondo=Math.min(1.1,.16+Math.log10(g+1)*.07);
-  let junto=null;
-  for(let i=0;i<hoyosFinos.length;i++){
-   if(Math.hypot(hoyosFinos[i].x-cx,hoyosFinos[i].z-cz)<1.55){junto=hoyosFinos[i];break;}
-  }
-  if(junto){
-   junto.p=Math.min(fondoArena(),junto.p+hondo*.45);
-   junto.r=Math.min(9,Math.max(junto.r,radio));
-  }else{
-   hoyosFinos.push({x:cx,z:cz,r:radio,p:hondo});
-   if(hoyosFinos.length>900)hoyosFinos.shift();
-  }
-  rehacerCubosHoyo();
-  parcheSucio=true;
+  // El robot aspira la arena de donde está, pareja, hasta el suelo. No deja un circulito.
+  let hondo=Math.min(1.1,.16+Math.log10(g+1)*.07);
+  cavarCeldasMundo(cx,cz,1.15,hondo,'plano');
   return anotarSacados(g);
  }
  let antes=granosQueQuedan();
@@ -4888,7 +4986,10 @@ function actualizarRobots(dt){
   if(luz)luz.material.emissiveIntensity=.45+Math.sin(performance.now()*.012+i)*.35;
  }
  if(hubo){
-  if(mundo){aplicarHoyosMalla();sincronizarTilesHoyo();ajustarArenaMundo();}
+  if(mundo){
+   for(let i=0;i<robotsNave.length;i++)asentarArenaCava(robotsNave[i].x,robotsNave[i].z,1.15);
+   pintarCavasSucias();ajustarArenaMundo();
+  }
   sincronizarArena();actualizar();
  }
 }
@@ -5474,7 +5575,14 @@ function actualizarMaquinas(dt){
  acumMaquina+=dt;
  if(acumMaquina<0.45)return;
  let paso=acumMaquina;acumMaquina=0;
+ let mundoAhora=playaClave&&esPlayaMundo(playaClave);
+ if(mundoAhora)cavaPinturaLista=false;
  for(let i=0;i<maquinas.length;i++)absorber(maquinas[i],paso);
+ if(mundoAhora){
+  cavaPinturaLista=true;
+  for(let i=0;i<maquinas.length;i++)if(maquinas[i].cavaX!=null)asentarArenaCava(maquinas[i].cavaX,maquinas[i].cavaZ,2.6);
+  pintarCavasSucias();
+ }
  seguidoraChupa=false;seguidoraEstado.chupando=false;
  vaciarCinta();
 }
@@ -5524,7 +5632,7 @@ function empezar(clave,opts){
    msg('Termina '+(NIVELES[pendiente]?NIVELES[pendiente].nombre:'esta playa')+' antes de empezar otra. Los mundos guardados no se borran.');
    pintarPlayas();return;
   }
-  sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};hoyosFinos=[];hoyosFinosPendientes=null;maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;playaAvisada=false;sitioMaquina=0;ultimo=null;baldeSigue=true;posBalde.set(11,0,7);enCiudad=false;ciudadVacia=false;sobreNave=false;enAguaNave=false;tragando=0;tiempoJuego=0;tiempoFinal=null;tiempoMarca=performance.now();
+  sacados=0;enMano=0;enBalde=0;enHorno=0;enCinta=0;hoyos=[];hoyoProf={};hoyosFinos=[];hoyosFinosPendientes=null;arenaCavas={};arenaCavaHay=false;cavasPendientes=null;cavasSucias={};maquinasPos=[];aspiraEnergia=ASPIRA_USO;aspiraRecarga=0;chupando=false;aspiraAcum=0;playaAvisada=false;sitioMaquina=0;ultimo=null;baldeSigue=true;posBalde.set(11,0,7);enCiudad=false;ciudadVacia=false;sobreNave=false;enAguaNave=false;tragando=0;tiempoJuego=0;tiempoFinal=null;tiempoMarca=performance.now();
   mejoras.forEach(m=>{m.nivel=0;});
   conchasGuardadas=[0,0,0,0,0];
   plata=0;vidrio=0;restoVidrio=0;

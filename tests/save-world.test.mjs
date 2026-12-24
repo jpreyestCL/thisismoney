@@ -21,6 +21,7 @@ assert.match(html, /startEclipse\(\+d\.eclipse, \{ silent: true \}\)/);
 assert.match(html, /sigue de noche/);
 assert.doesNotMatch(html, /el clima no se guarda/);
 assert.match(html, /el clima no viaja contigo/);
-assert.match(sw, /tim-v68/);
+const version = sw.match(/const VERSION = 'tim-v(\d+)'/);
+assert.ok(version && Number(version[1]) >= 140, 'obsolete offline cache');
 
 console.log('save world clock: ok');

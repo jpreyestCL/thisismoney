@@ -23,7 +23,8 @@ assert.match(html, /Guardar nombre/);
 assert.match(html, /id="accountbox".*TYPING_BOXES|TYPING_BOXES = \[.*accountbox/);
 assert.match(html, /closeAccountBox/);
 assert.doesNotMatch(html, /GREATEST\(leaderboard\.best_money/);
-assert.match(sw, /tim-v68/);
+const version = sw.match(/const VERSION = 'tim-v(\d+)'/);
+assert.ok(version && Number(version[1]) >= 140, 'obsolete offline cache');
 
 assert.match(html, /id="nameInput"[^>]*maxlength="20"/);
 assert.match(html, /id="netName"[^>]*maxlength="20"/);

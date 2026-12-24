@@ -41,7 +41,8 @@ assert.match(schema, /password_hash text not null/);
 assert.match(nginx, /location = \/api\/saves/);
 assert.match(nginx, /client_max_body_size 2m/);
 
-assert.match(sw, /tim-v68/);
+const version = sw.match(/const VERSION = 'tim-v(\d+)'/);
+assert.ok(version && Number(version[1]) >= 140, 'obsolete offline cache');
 assert.match(html, /chat\.js\?v=5/);
 
 console.log('cloud save: ok');
